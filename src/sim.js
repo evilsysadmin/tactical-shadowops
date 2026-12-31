@@ -1,3 +1,4 @@
+import {gangFlankerPatrols} from './gangFlankers.js';
 import {isSuppressor} from './accessoryCatalog.js';
 import {companionRecoveryBonus} from './companionRecovery.js';
 import {createRescueTarget,rescueEscortPlan,followRescueTarget,rescueAtExit,validRescueSnapshot,rescueSpeedFactor,rescueTreatmentPlan} from './rescueTarget.js';
@@ -73,7 +74,7 @@ export const SEARCH_ROUNDS=ENEMY_STARTING_ROUNDS;
 // Every other guard (by roster order) carries a field medkit; an operative
 // carries at most MEDKIT_CAP.
 export const MEDKIT_CAP=3;
-export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===MAP?FURNITURE:[],mode='realtime',civilians=[],police=null,vents=map===MAP?BLACK_ENVELOPE.vents:[],builtins=map===MAP?BLACK_ENVELOPE.builtins:[],security=map===MAP?BLACK_ENVELOPE_SECURITY:null,objectiveTile={x:15,y:2},exitTile={x:1,y:1},patrols=null,openDoors=[],reinforcementStart=null,rescue=null,rescueOnly=false,eliminateAll=false,raid=null,siege=null,encounterTier='professional',encounterSeed=0}={}){
+export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===MAP?FURNITURE:[],mode='realtime',civilians=[],police=null,vents=map===MAP?BLACK_ENVELOPE.vents:[],builtins=map===MAP?BLACK_ENVELOPE.builtins:[],security=map===MAP?BLACK_ENVELOPE_SECURITY:null,objectiveTile={x:15,y:2},exitTile={x:1,y:1},patrols=null,openDoors=[],reinforcementStart=null,rescue=null,rescueOnly=false,eliminateAll=false,raid=null,siege=null,encounterTier='professional',encounterSeed=0,extraMelee=false}={}){
  const h=map.length,w=map[0].length;
  const cell=(x,y)=>map[y]?.[x]??"#";
  const key=(x,y)=>x+","+y;
@@ -147,7 +148,10 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  }
  const agent=(name,x,y)=>({name,serviceId:name,x,y,lures:LURES_PER_OPERATIVE,smokes:SMOKE.perOperative,jammers:CAMERA_JAM.perOperative,route:[],exposure:0,crouch:false,waypoints:[],angle:-Math.PI/2,stride:0,hp:100,maxHp:100,cooldown:0,target:null,holdAt:null,waiting:false,loadout:makeLoadout(),skills:baseSkills(),perks:[],apMax:AP_MAX,record:{shots:0,damageDealt:0,damageTaken:0,neutralizations:0,healing:0,reloads:0,doors:0,hacks:0},hack:null});
  const guard=(points)=>({...center(...points[0]),points,index:points.length>1?1:0,angle:0,route:[],stride:0,mode:"patrol",lastSeen:null,searchTime:0,hp:100,cooldown:0,engaged:false});
- const state={agents:[agent("Vega",2.5,1.5),agent("Echo",3.5,2.5)],guards:(patrols||[[[5,4],[8,4],[8,2],[5,2]],[[12,4],[17,4],[17,1],[12,1]],[[3,8],[8,8],[8,11],[3,11]],[[12,8],[17,8],[17,11],[12,11]]]).map((p,i)=>({...guard(p),...createEnemyProfile(i,{tier:encounterTier,seed:encounterSeed,role:Number.isSafeInteger(reinforcementStart)&&reinforcementStart>=0&&i>=reinforcementStart?'reinforcement':'baseline'})})),selected:0,paused:true,phase:"active",carrier:null,intel:null,time:0,alert:0,message:"Recupera el expediente y vuelve a la extracción.",events:[],doorEvents:0,warningEvents:0,shots:[],shotCount:0,combatRollSeed:Math.floor(Math.random()*4294967296),playerShots:0,neutralized:0,compromised:false};
+ const basePatrols=patrols||[[[5,4],[8,4],[8,2],[5,2]],[[12,4],[17,4],[17,1],[12,1]],[[3,8],[8,8],[8,11],[3,11]],[[12,8],[17,8],[17,11],[12,11]]];
+ const extra=extraMelee&&mode==='turns'&&encounterSeed&&!raid&&!siege&&!rescue?gangFlankerPatrols(basePatrols,encounterTier,geometry):[];
+ const state={agents:[agent("Vega",2.5,1.5),agent("Echo",3.5,2.5)],guards:[...basePatrols,...extra].map((p,i)=>({...guard(p),...createEnemyProfile(i>=basePatrols.length?1+4*i:i,{tier:encounterTier,seed:encounterSeed,forceSteel:i>=basePatrols.length,role:i<basePatrols.length&&Number.isSafeInteger(reinforcementStart)&&reinforcementStart>=0&&i>=reinforcementStart?'reinforcement':'baseline'})})),selected:0,paused:true,phase:"active",carrier:null,intel:null,time:0,alert:0,message:"Recupera el expediente y vuelve a la extracción.",events:[],doorEvents:0,warningEvents:0,shots:[],shotCount:0,combatRollSeed:Math.floor(Math.random()*4294967296),playerShots:0,neutralized:0,compromised:false};
+ if(extra.length)state.extraMeleeCount=extra.length;
  if(eliminateAll)state.eliminateAll=true;
  if(raid&&mode==='turns'){state.raid=createRaid(raid);for(const g of state.guards.slice(-raid.gang))g.outside=true;}
  if(siege&&mode==='turns'){state.siege=createSiege(siege,state.guards.length);for(const w of state.siege.waves)for(const g of waveGuards(state,w))g.outside=true;}
@@ -382,7 +386,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  }
  function previewDestinationProtection(destination,knownGuards=state.guards){
   if(!canOrderMove()||!destination||!Number.isFinite(destination.x)||!Number.isFinite(destination.y))return null;
-  return destinationProtection(geometry,destination,knownGuards,5);
+  return destinationProtection(geometry,destination,knownGuards,guardReach);
  }
  // `known` guards are the ones in sight: a hidden one must not leave a hole
  // in what is shown, so its tiles count as open until it is seen.
@@ -1568,7 +1572,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const people=state.rescue?.released&&state.rescue.hp>0?[...state.agents,state.rescue]:state.agents,inSight=closingTarget(g,people),round=state.turn.round;
   if(inSight)g.lastSeen={x:inSight.x,y:inSight.y};
   if(inSight&&dist(g,inSight)<=guardReach(g)){delete g.stalk;return false;}
-  if(g.stalk?.round===round)return g.stalk.wait===true;
+  if(g.stalk?.round===round)return true;
   const spot=g.lastSeen;
   if(!spot||(g.stalk?.rounds??0)>=STALK.rounds||!inSight&&dist(g,spot)<1.8&&clearSight(g,spot)){delete g.stalk;return false;}
   if(inSight&&breakDown(g,inSight,guardShaken(g,state.guards,o=>inView(g,o,BODY_SIGHT)&&clearSight(g,o)),dt))return true;
@@ -1899,7 +1903,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
     }
     g.angle=Math.atan2(target.y-g.y,target.x-g.x);if(g.cooldown===0){fire(g,target,true);if(turnMode)g.cooldown=ENEMY_SECONDS+1;}if(state.phase==="failed")return;continue;}
     // In sight but beyond its weapon: close in rather than let go.
-    const far=closingTarget(g,candidates);if(far){g.mode="combat";g.lastSeen={x:far.x,y:far.y};if(turnMode&&breakDown(g,far,guardShaken(g,state.guards,o=>inView(g,o,BODY_SIGHT)&&clearSight(g,o)),dt))continue;g.angle=Math.atan2(far.y-g.y,far.x-g.x);if(!g.route.length)g.route=closingRoute(g,far);move(g,(GUARD_TACTICS.speed)*paceFactor(g)*(steelOf(g)?1.6:1),dt);
+    const far=closingTarget(g,candidates);if(far){g.mode="combat";g.lastSeen={x:far.x,y:far.y};if(turnMode&&breakDown(g,far,guardShaken(g,state.guards,o=>inView(g,o,BODY_SIGHT)&&clearSight(g,o)),dt))continue;g.angle=Math.atan2(far.y-g.y,far.x-g.x);if(!g.route.length)g.route=closingRoute(g,far);move(g,(GUARD_TACTICS.speed)*paceFactor(g)*(steelOf(g)?2.1:1),dt);
      // Out of time to get closer: a long shot at whoever is in plain sight.
      if(turnMode&&!steelOf(g)&&g.cooldown===0&&state.turn.remaining<=.25&&clearSight(g,far)){g.angle=Math.atan2(far.y-g.y,far.x-g.x);g.route=[];fire(g,far,true);g.cooldown=ENEMY_SECONDS+1;if(state.phase==='failed')return;}
      continue;}

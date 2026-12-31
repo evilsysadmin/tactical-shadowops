@@ -37,3 +37,30 @@ export function publicMovePreview(plan,guards,observed){
  if(!hiddenObstacle)return plan;
  return {...plan,ok:false,reason:'blocked',route:[],...(plan.requestedRoute?{requestedRoute:[]}:{}),obstacles:[]};
 }
+
+// Sample the actually affordable route against current observations. Guards or
+// cameras outside the squad's observation range never contribute to this hint.
+export function routeSightRisk(sim,route,knownGuards){
+ const agent=sim.state.agents[sim.state.selected];
+ if(!agent||!Array.isArray(route)||!route.length)return null;
+ const guards=knownGuards.filter(g=>g.hp>0&&!g.outside);
+ const cameras=sim.state.security.sensors.filter(c=>sim.cameraPowered(c)&&squadObservesGuard(sim,c));
+ const seenGuards=new Set(),seenCameras=new Set(),segments=[];
+ const clearSight=(from,to)=>sim.sight(from,to)&&!sim.smokeBlocks(from,to);
+ let previous=agent;
+ for(const end of route){
+  const length=Math.hypot(end.x-previous.x,end.y-previous.y),steps=Math.max(1,Math.ceil(length/.35));
+  let from=previous;
+  for(let i=1;i<=steps;i++){
+   const at={x:previous.x+(end.x-previous.x)*i/steps,y:previous.y+(end.y-previous.y)*i/steps};
+   const projected=projectedAgentAtDestination(sim,at);if(!projected)return null;
+   const visible=guards.filter(g=>sim.sees(g,projected));
+   const underCamera=projected.disguised&&projected.dragging==null&&projected.carrying==null&&!projected.hack?[]:cameras.filter(c=>sensorSees(c,projected,sim.state.time,clearSight));
+   visible.forEach(g=>seenGuards.add(g));underCamera.forEach(c=>seenCameras.add(c));
+   if(visible.length||underCamera.length)segments.push({from:{x:from.x,y:from.y},to:at});
+   from=at;
+  }
+  previous=end;
+ }
+ return {guards:seenGuards.size,cameras:seenCameras.size,segments};
+}

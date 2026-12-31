@@ -47,6 +47,11 @@ export const SIDE_JOBS=Object.freeze([
  // Both patrons seek the same dossier. Committing to either is irreversible.
  {id:'mantis-disputed-file',scenario:'bank-v1',client:'Mantis',title:'Custodia exclusiva',brief:'El expediente de la Cámara y los registros de Dirección deben pasar a nuestro cliente. Y solo a nuestro cliente. La exclusividad va incluida en el precio.',minReputation:18,pay:780,conflictGroup:'disputed-file',requiresComputer:Object.freeze({id:'computer-office',label:'Dirección'})},
  {id:'cipher-disputed-file',scenario:'bank-v1',client:'Cipher',title:'Pruebas independientes',brief:'Otros quieren el expediente de la Cámara para que desaparezca. Yo lo quiero para que exista. Traed también lo del Archivo, y que nadie note la copia.',minReputation:18,pay:600,conflictGroup:'disputed-file',requiresIntel:true,requiresClean:true},
+ // The recovered manifest has two incompatible buyers. Each successful handoff opens its own follow-up.
+ {id:'rook-dock-ledger',scenario:'docks-v1',client:'Rook',title:'El manifiesto de nadie',brief:'El manifiesto que encontramos no era el único. La copia de Capitanía identifica a mis proveedores. Traédmela solo a mí; descargad también su lista de Oficinas y dejad el Taller a oscuras para que no circule.',minReputation:16,pay:420,tier:'street',conflictGroup:'dock-ledger',requiresCompletedJob:'rook-docks',requiresBreaker:Object.freeze({id:'breaker-workshop',label:'Taller'}),requiresComputer:Object.freeze({id:'computer-office',label:'Oficinas'})},
+ {id:'cipher-dock-ledger',scenario:'docks-v1',client:'Cipher',title:'La ruta del dinero',brief:'El manifiesto de Capitanía identifica la ruta de unas transferencias. Quiero la copia y los documentos de Radio. Rook preferiría que nadie los leyera. Sin ruido.',minReputation:16,pay:380,conflictGroup:'dock-ledger',requiresCompletedJob:'rook-docks',requiresIntel:true,requiresClean:true},
+ {id:'rook-dock-ledger-followup',scenario:'warehouse-v1',client:'Rook',title:'Una entrega cerrada',brief:'El manifiesto nos dio un almacén. Retirad el expediente del Archivo, descargad los datos del Almacén y dejad esa zona sin luz para que podamos desmontar la ruta.',minReputation:18,pay:480,tier:'street',requiresCompletedJob:'rook-dock-ledger',requiresComputer:Object.freeze({id:'computer-hall',label:'Almacén'}),requiresBreaker:Object.freeze({id:'breaker-east',label:'Almacén'})},
+ {id:'cipher-dock-ledger-followup',scenario:'bank-v1',client:'Cipher',title:'Partidas cruzadas',brief:'Las dos listas del muelle señalan cuentas de una misma firma. Necesito el expediente de la Cámara, los anexos del Archivo y los datos de Dirección para demostrarlo.',minReputation:18,pay:700,requiresCompletedJob:'cipher-dock-ledger',requiresIntel:true,requiresComputer:Object.freeze({id:'computer-office',label:'Dirección'})},
  {id:'rook-club-papers',scenario:'biker-club-v1',client:'Rook',title:'Visita al club',brief:'Los moteros tienen en el despacho del club unos papeles que no son suyos y los enseñan como un trofeo. No hay cámaras. No les hacen falta: va todo el mundo armado.',minReputation:12,pay:390,tier:'street',crew:'bikers'},
  {id:'rook-club-lights',scenario:'biker-club-v1',client:'Rook',title:'Avería general',brief:'Los moteros tienen fiesta y yo tengo un amigo que necesita que no se vea nada durante un rato. Cortad la luz desde el Taller, llevaos los papeles del despacho y que nadie la arregle hasta que estéis fuera.',minReputation:13,pay:410,tier:'street',crew:'bikers',requiresBreaker:Object.freeze({id:'breaker-club',label:'Taller'})},
  // The evidence is on a bystander: find, subdue and search, never harm.
@@ -183,17 +188,27 @@ export function sideJobConflictWarning(id){
 // The rival learns of the successful handoff only after two subsequent
 // distinct contracts have settled. Free operations and run-number gaps
 // cannot accelerate this authored consequence; no extra mutable ledger.
-export function disputedPatronFallout(record){
- const state=normalizeMercenary(record?.mercenary,record?.issued,record?.settled);
- const choice=state.commitments?.['disputed-file'];
- const delivered=choice&&state.closed?.[choice.id];
- if(!delivered?.success||delivered.run!==choice.run)return null;
- const chosen=jobFor(choice.id),rival=SIDE_JOBS.find(j=>j.conflictGroup===chosen.conflictGroup&&j.id!==chosen.id);
- const later=[...new Set(Object.values(state.closed??{}).filter(row=>row.run>choice.run).map(row=>row.run))].sort((a,b)=>a-b);
- const triggered=later.length>=2;
- return {client:rival.client,chosen:chosen.id,triggered,triggerRun:triggered?later[1]:null,
-  message:triggered?(rival.client==='Mantis'?'He sabido quién recibió el expediente del banco. Los anticipos y las contraofertas se acabaron. Si volvemos a trabajar, será pago contra entrega.':'Me han confirmado que entregasteis el expediente a Mantis. No habrá anticipos ni negociaciones. Si queréis otro contrato, será bajo condiciones estrictas.'):null};
+export function patronFallouts(record){
+ const state=normalizeMercenary(record?.mercenary,record?.issued,record?.settled),result=[];
+ for(const [group,choice] of Object.entries(state.commitments??{})){
+  const delivered=state.closed?.[choice.id];
+  if(!delivered?.success||delivered.run!==choice.run)continue;
+  const chosen=jobFor(choice.id),rival=SIDE_JOBS.find(j=>j.conflictGroup===group&&j.id!==choice.id);
+  if(!rival)continue;
+  const later=[...new Set(Object.values(state.closed??{}).filter(row=>row.run>choice.run).map(row=>row.run))].sort((a,b)=>a-b);
+  const triggered=later.length>=2;
+  const message=group==='disputed-file'?(rival.client==='Mantis'?'He sabido quién recibió el expediente del banco. Los anticipos y las contraofertas se acabaron. Si volvemos a trabajar, será pago contra entrega.':'Me han confirmado que entregasteis el expediente a Mantis. No habrá anticipos ni negociaciones. Si queréis otro contrato, será bajo condiciones estrictas.'):
+   rival.client==='Rook'?'He sabido dónde acabó el manifiesto. A partir de ahora os pago cuando vea los papeles. Se acabaron los favores.':'La copia del muelle ha desaparecido en manos de Rook. Si volvemos a trabajar, será sin anticipos ni negociación.';
+  result.push({group,client:rival.client,chosen:chosen.id,triggered,triggerRun:triggered?later[1]:null,message:triggered?message:null});
+ }
+ return result;
 }
+export function disputedPatronFallout(record){
+ const fallout=patronFallouts(record).find(row=>row.group==='disputed-file');
+ if(!fallout)return null;
+ const {group,...legacy}=fallout;return legacy;
+}
+export function patronFalloutFor(record,client){return patronFallouts(record).find(row=>row.triggered&&row.client===client)??null;}
 const activeCosts=(active,job)=>{const costs=normalizeExpenses(active.costs,Number.isSafeInteger(active.fee)&&active.fee>0?active.fee:job.pay);return costs?{costs}:{};};
 export function normalizeMercenary(raw,issued,settled){
  const reputation=Math.min(100,count(raw?.reputation));
@@ -271,7 +286,7 @@ export function deskJobs(record){
  const chosen=new Set([...featuredSideJobs(record),recommendedSideJob(record),...all.filter(j=>j.branch||j.id===funded||j.id===active)].filter(Boolean).map(j=>j.id));
  const rivals=all.filter(j=>j.conflictGroup),pool=all.filter(j=>!j.conflictGroup&&!j.odd&&j.client!==FERRAN);
  // Two patrons after the same file are always read side by side.
- if(rivals.some(j=>chosen.has(j.id))||chosen.size+rivals.length<=room)for(const j of rivals)chosen.add(j.id);
+ for(const group of new Set(rivals.map(j=>j.conflictGroup))){const pair=rivals.filter(j=>j.conflictGroup===group);if(pair.some(j=>chosen.has(j.id))||chosen.size+pair.length<=room)for(const j of pair)chosen.add(j.id);}
  const turn=Number.isSafeInteger(record?.settled)&&record.settled>0?record.settled:0;
  // The list that turns is the whole one, so nobody is skipped for ever.
  for(let i=0;i<pool.length&&chosen.size<room;i++)chosen.add(pool[(turn+i)%pool.length].id);
@@ -284,8 +299,8 @@ export function clientConcessionStatus(record,client){
  const history=clientHistory(record,client),last=closedSideJobFiles(record).find(file=>file.client===client);
  const completed=history?.completed??0,failed=history?.failed??0;
  if(!clientAllowsConcessions(record,client))return {advance:false,negotiated:false,reason:'narrative'};
- const fallout=disputedPatronFallout(record);
- if(fallout?.triggered&&fallout.client===client)return {advance:false,negotiated:false,reason:'conflict'};
+ const fallout=patronFalloutFor(record,client);
+ if(fallout)return {advance:false,negotiated:false,reason:'conflict'};
  if(last?.success===false||failed>completed)return {advance:false,negotiated:false,reason:'trust'};
  return {advance:completed>=1,negotiated:completed>=2,reason:completed>=2?'earned':completed===1?'one-success':'new-client'};
 }

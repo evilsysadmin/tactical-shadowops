@@ -1,4 +1,4 @@
-import {asTold,clientHistory,sideJobClosure,SIDE_JOBS,deskJobs,sideJobOffers,disputedPatronFallout} from './mercenarySideJobs.js';
+import {asTold,clientHistory,sideJobClosure,SIDE_JOBS,deskJobs,sideJobOffers,patronFallouts,patronFalloutFor} from './mercenarySideJobs.js';
 import {contractRequirements} from './mercenaryContractRequirements.js';
 import {clientMemoryVoice} from './clientMemoryVoice.js';
 import {helixDossier,helixClientRelationship,HELIX_FOLLOWUPS} from './mercenaryNarrative.js';
@@ -25,7 +25,7 @@ export function storyDossierCopy(board){
 export function clientDossierCopy(job,wallet){
  if(!job||!Object.hasOwn(clients,job.client))return null;
  const profile=clients[job.client],history=clientHistory(wallet,job.client),relationship=helixClientRelationship(wallet,job.client);
- const fallout=disputedPatronFallout(wallet);
+ const fallout=patronFalloutFor(wallet,job.client);
  return {...profile,voice:(fallout?.triggered&&fallout.client===job.client?fallout.message:null)??relationship?.message??clientMemoryVoice(wallet,job.client)?.message??profile.voice,history:history?history.completed+'/'+history.attempts+' encargos completados':'Sin encargos previos registrados',conditions:contractRequirements(job),continuation:!!job.branch};
 }
 export function narrativeSignal(wallet){
@@ -53,10 +53,10 @@ export function contractOutcomeTransmission(before,result,id,run){
  if(!closure||closure.run!==run||sideJobClosure(before,id))return null;
  const previous=new Set([...sideJobOffers(before),...SIDE_JOBS.filter(job=>job.odd)].map(job=>job.id));
  const newJobs=deskJobs(result.record).filter(job=>!previous.has(job.id));
- const fallout=disputedPatronFallout(result.record);
- const newFallout=fallout?.triggered&&fallout.triggerRun===run&&!disputedPatronFallout(before)?.triggered;
+ const oldFallouts=new Set(patronFallouts(before).filter(row=>row.triggered).map(row=>row.group));
+ const newFallouts=patronFallouts(result.record).filter(row=>row.triggered&&row.triggerRun===run&&!oldFallouts.has(row.group));
  const baseMessage=newJobs.length?(newJobs.length===1?newJobs[0].client+' tiene otro trabajo: «'+newJobs[0].title+'».':'Hay más trabajo: '+newJobs.map(job=>job.client+' · '+job.title).join('; ')+'.'):closure.success?'Encargo liquidado. El expediente queda archivado.':'Encargo cerrado sin remuneración contractual. El expediente queda archivado.';
  return {success:closure.success,title:closure.success?'CONTRATO CUMPLIDO':'CONTRATO FALLIDO',
-  message:baseMessage+(newFallout?' · TRANSMISIÓN DE '+fallout.client.toUpperCase()+': «'+fallout.message+'»':''),
+  message:baseMessage+newFallouts.map(fallout=>' · TRANSMISIÓN DE '+fallout.client.toUpperCase()+': «'+fallout.message+'»').join(''),
   newJobs:newJobs.map(job=>job.id)};
 }

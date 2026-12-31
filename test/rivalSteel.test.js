@@ -6,9 +6,9 @@ import {STEEL,STEEL_REACH,THROW,knivesLeft,steelLoot,resolveSteel,steelOdds,stee
 import {enemyEffectiveRange} from '../src/enemyGameDamage.js';
 import {guardLook} from '../src/guardThreatVisual.js';
 import {backRoute,pullsBack,shouts} from '../src/rivalHabits.js';
-test('no thug carries a gun, a gang soldier hardly ever, and nobody on a payroll goes without',()=>{
+test('street gangs mix crude guns and melee, while payroll guards stay armed',()=>{
  const count={};for(let seed=1;seed<400;seed++)for(let i=0;i<4;i++)for(const tier of ['street','professional','private']){const e=createEnemyProfile(i,{tier,seed}),c=count[e.profile.id]??=[0,0];c[0]++;if(e.steel)c[1]++;}
- const share=id=>count[id][1]/count[id][0];assert.equal(share('thug'),1);assert.ok(share('gang-soldier')>.82&&share('gang-soldier')<.94);for(const id of ['lieutenant','private-guard','patrol','veteran'])assert.equal(count[id][1],0,id);
+ const share=id=>count[id][1]/count[id][0];assert.ok(share('thug')>.62&&share('thug')<.78);assert.ok(share('gang-soldier')>.47&&share('gang-soldier')<.63);for(const id of ['lieutenant','private-guard','patrol','veteran'])assert.equal(count[id][1],0,id);
 });
 test('a gun found or handed over comes before the stick',()=>{
  const g={steel:'bate',inventory:{equipment:[]}};assert.equal(steelOf(g).name,'Bate');assert.equal(enemyEffectiveRange(g),STEEL_REACH);assert.equal(steelOf({...g,inventory:{equipment:[{group:'weapons',id:'makarov',quantity:1}]}}),null);
@@ -33,7 +33,7 @@ test('old hands shout once, and leave when hurt; the rest do neither',()=>{
  const wall={clearTravel:()=>true,sight:(p,t)=>!(p.x>3&&t.x<3)},route=backRoute(wall,{x:2.5,y:2.5},[{x:0,y:2.5}],p=>[p]);assert.ok(route.at(-1).x>3);assert.equal(backRoute({...wall,sight:()=>true},{x:2.5,y:2.5},[{x:0,y:2.5}],p=>[p]),null);
 });
 test('called for help, the gang still comes with what it has',()=>{
- let guns=0,all=0;for(let seed=1;seed<300;seed++){const e=createEnemyProfile(1,{tier:'street',seed,role:'reinforcement'});assert.equal(e.profile.id,'gang-soldier');all++;if(!e.steel)guns++;}assert.ok(guns/all<.2);
+ let guns=0,all=0;for(let seed=1;seed<300;seed++){const e=createEnemyProfile(1,{tier:'street',seed,role:'reinforcement'});assert.equal(e.profile.id,'gang-soldier');all++;if(!e.steel)guns++;}assert.ok(guns/all>.3&&guns/all<.6);
 });
 test('throwing knives fly while they last, then it is hand to hand',()=>{
  const g={steel:'cuchillos',rank:'veteran',inventory:{equipment:[]}};assert.equal(knivesLeft(g),3);assert.equal(enemyEffectiveRange(g),THROW.reach);assert.equal(enemyEffectiveRange({...g,thrown:3}),STEEL_REACH);assert.equal(steelLoot(g),'cuchillo');assert.equal(knivesLeft({...g,steel:'bate'}),0);

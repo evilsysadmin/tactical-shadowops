@@ -24,3 +24,15 @@ export function findRows(wallet,broker){
 export function takeValuable(raw,id){
  const list=normalizeValuables(raw),at=list.findIndex(v=>v.kind+'-'+v.run===id);return at<0?null:list.filter((_,i)=>i!==at);
 }
+
+// All recovered objects, even those which have expired or have no known buyer.
+export function inventoryValuables(wallet,brokers=[]){
+ const settled=runOf(wallet?.settled),piles=new Map();
+ for(const item of normalizeValuables(wallet?.valuables)){
+  const id=item.kind+'-'+item.run,row=piles.get(id);
+  if(row){row.quantity++;continue;}
+  const worth=worthOf(item,settled),buyers=brokers.map(b=>({id:b.id,name:b.name,refund:Math.floor(worth*(b.appraises?.[item.kind]??0))})).filter(b=>b.refund>0).sort((a,b)=>b.refund-a.refund);
+  piles.set(id,{id,kind:item.kind,name:VALUABLES[item.kind].name,run:item.run,quantity:1,expired:worth===0,buyers});
+ }
+ return [...piles.values()].sort((a,b)=>a.kind.localeCompare(b.kind)||b.run-a.run);
+}

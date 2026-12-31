@@ -1,10 +1,11 @@
+import {campaignServiceIdentity} from './campaignIdentity.js';
 import {jobSite} from './worldMap.js';
 import {tripStop} from './borderStop.js';
 import {addValuables,normalizeValuables} from './valuables.js';
 import {carryBlade,normalizeBlades,settleBlades} from './blades.js';
 import {BURN,crossingBurn,nightBurn,normalizePapers,papersWorn,usePapers,wearPapers} from './passports.js';
 import {normalizeArmor,wearArmor,repairArmor,settleArmor,storeRecoveredArmor} from './squadArmor.js';
-import {HOME_CITY,BROKERS,normalizeBrokerVisits,buyFromBroker,sellFind,sellToBroker,promiseToBroker,brokerById,brokerHere,brokerIn,brokerKnown} from './brokers.js';
+import {HOME_CITY,BROKERS,normalizeBrokerVisits,buyFromBroker,sellFind,sellBlade,sellToBroker,promiseToBroker,brokerById,brokerHere,brokerIn,brokerKnown} from './brokers.js';
 import {normalizeTies,settleTies} from './brokerTies.js';
 import {companyFromLegacyRoster,validateCompanyRoster,planCompanyDeployment,planCompanyCasualties} from './companyRoster.js';
 import {planCompanyHire,quoteCompanyHire} from './companyHiring.js';
@@ -13,7 +14,7 @@ import {normalizeDeploymentSelection,deploymentCandidates,planDeploymentSelectio
 import {normalizeSpecialOffer,nextSpecialOffer,specialOfferPlan} from './nexoSpecialEdition.js';
 import {sanitizeCampaignWounds,campaignMedicalPreview} from './campaignMedical.js';
 import {normalizeLooseEnds,settleLooseEnd} from './looseEnds.js';
-import {failedWounds,mercenaryTreatmentQuote,mercenaryMedicalStamp} from './mercenaryMedical.js';
+import {failedWounds,mercenaryTreatmentQuote,mercenaryMedicalStamp,normalizeMercenaryInjuries,settleMercenaryInjuries} from './mercenaryMedical.js';
 import {readRoster} from './operativeRoster.js';
 import {readCareer,operativeCareer} from './career.js';
 import {gunsmithFromCareer,smuggleFromCareer} from './skills.js';
@@ -77,7 +78,7 @@ export function sanitizeEconomy(value,legacyChoices={}){
   {personnelDeployment:binding?.run===issued?binding:null}:{};
  const fresh=value==null,nexoReputation=normalizeNexoReputation(value?.nexoReputation,!fresh);
  const recon=normalizeRecon(value?.recon,issued);
- const mercenaryWounds=sanitizeCampaignWounds(value?.mercenaryWounds);
+ const mercenaryWounds=sanitizeCampaignWounds(value?.mercenaryWounds),mercenaryInjuries=normalizeMercenaryInjuries(value?.mercenaryInjuries);
  const jammerDeployment=normalizeJammerDeployment(value?.jammerDeployment,issued,count(value?.settled));
  const drawn=value?.roundDeployment?.run===issued&&issued>count(value?.settled)?normalizeAmmoStock(value.roundDeployment.drawn):{};
  const roundDeployment=Object.keys(drawn).length?{roundDeployment:{run:issued,drawn}}:{};
@@ -97,7 +98,7 @@ export function sanitizeEconomy(value,legacyChoices={}){
  const away=instances.ok?normalizeAway(value?.away,instances.ledger,count(value?.settled)):null;
  const trips=count(value?.trips),done=Math.min(issued,count(value?.settled));
  const looseEnds=normalizeLooseEnds(value?.looseEnds);
- return {magazines,...(Object.keys(looseEnds).length?{looseEnds}:{}),...(done>=MONTH?{rentPaid:normalizeRentPaid(value?.rentPaid,done)}:{}),...(trips?{trips}:{}),...(away?{away}:{}),...(resale?{resale}:{}),...(armor.items.length?{armor}:{}),...(blades.items.length?{blades}:{}),...(papers.items.length?{papers}:{}),...(valuables.length?{valuables}:{}),...(brokerVisits?{brokerVisits}:{}),...(Object.keys(brokerTies).length?{brokerTies}:{}),...recruitment,...personnelDeployment,...companyCheckpoint,...(Object.keys(mercenaryWounds).length?{mercenaryWounds}:{}),...(value?.mercenaryFinance?{mercenaryFinance:normalizeAdvanceFinance(value.mercenaryFinance,issued,count(value?.settled))}:{}),...(value?.mercenary?{mercenary:normalizeMercenary(value.mercenary,issued,count(value?.settled))}:{}),...(jammerDeployment?{jammerDeployment}:{}),...roundDeployment,...(deployment?{weaponDeployment:deployment}:{}),weaponInstances:instances.ok?instances.ledger:null,...(recon?{recon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)).filter(id=>Object.hasOwn(equipmentUnits.weapons,id)),...(starterUnitsSold(value?.starterUnitsSold)?{starterUnitsSold:starterUnitsSold(value.starterUnitsSold)}:{}),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),gadgetStock:normalizeGadgetStock(fresh?{jammers:0,vendorJammers:1}:value?.gadgetStock),ammoWarehouse:1,ammoStock,vendorStock:fresh?initialNexoStock():normalizeVendorStock(value?.vendorStock),nexoReputation,nexoSpecialOffer:normalizeSpecialOffer(value?.nexoSpecialOffer),equipmentUnits};
+ return {magazines,...(Object.keys(looseEnds).length?{looseEnds}:{}),...(done>=MONTH?{rentPaid:normalizeRentPaid(value?.rentPaid,done)}:{}),...(trips?{trips}:{}),...(away?{away}:{}),...(resale?{resale}:{}),...(armor.items.length?{armor}:{}),...(blades.items.length?{blades}:{}),...(papers.items.length?{papers}:{}),...(valuables.length?{valuables}:{}),...(brokerVisits?{brokerVisits}:{}),...(Object.keys(brokerTies).length?{brokerTies}:{}),...recruitment,...personnelDeployment,...companyCheckpoint,...(Object.keys(mercenaryWounds).length?{mercenaryWounds}:{}),...(Object.keys(mercenaryInjuries).length?{mercenaryInjuries}:{}),...(value?.mercenaryFinance?{mercenaryFinance:normalizeAdvanceFinance(value.mercenaryFinance,issued,count(value?.settled))}:{}),...(value?.mercenary?{mercenary:normalizeMercenary(value.mercenary,issued,count(value?.settled))}:{}),...(jammerDeployment?{jammerDeployment}:{}),...roundDeployment,...(deployment?{weaponDeployment:deployment}:{}),weaponInstances:instances.ok?instances.ledger:null,...(recon?{recon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)).filter(id=>Object.hasOwn(equipmentUnits.weapons,id)),...(starterUnitsSold(value?.starterUnitsSold)?{starterUnitsSold:starterUnitsSold(value.starterUnitsSold)}:{}),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),gadgetStock:normalizeGadgetStock(fresh?{jammers:0,vendorJammers:1}:value?.gadgetStock),ammoWarehouse:1,ammoStock,vendorStock:fresh?initialNexoStock():normalizeVendorStock(value?.vendorStock),nexoReputation,nexoSpecialOffer:normalizeSpecialOffer(value?.nexoSpecialOffer),equipmentUnits};
 }
 export function readEconomy(storage){
  const choices=readDeployment(storage);let data=null;
@@ -275,6 +276,11 @@ function settleRun(storage,id,report,contract,sideJobContext,personnelAgents,rec
  if(companyCheckpoint)next.companyCheckpoint=companyCheckpoint;
  // Only a bound contract with a successful extraction supplies new medical evidence.
  // A failed one can only add to the previous record, never heal it; a missing save says nothing.
+ if(record.mercenary?.active?.run===id&&!recoverMissingSnapshot&&Array.isArray(personnelAgents)){
+  const activeIds=new Set(snapshot?.positions?.map(row=>row.serviceId)??personnelAgents.map(a=>campaignServiceIdentity(a)));
+  const reserve=(companyCheckpoint?.roster?.members??[]).map(row=>row.serviceId).filter(id=>!activeIds.has(id));
+  next.mercenaryInjuries=settleMercenaryInjuries(record.mercenaryInjuries,personnelAgents,report.success,reserve);
+ }
  if(record.mercenary?.active?.run===id&&report.success===true){
   const wounds=sanitizeCampaignWounds(report.mercenaryWounds);
   if(snapshot?.companyRevision!==undefined){
@@ -680,7 +686,7 @@ function clinicMembers(storage,record){
 export function readMercenaryClinicPatients(storage){
  const record=readEconomy(storage),career=readCareer(storage);
  const patients=clinicMembers(storage,record).map(row=>({...row,maxHp:maxHealth(skillsFromTotals(operativeCareer(career,row.serviceId)))}));
- return campaignMedicalPreview(patients,record.mercenaryWounds);
+ return campaignMedicalPreview(patients,record.mercenaryWounds).map(patient=>{const limbs=record.mercenaryInjuries?.[campaignServiceIdentity(patient)];return limbs?{...patient,limbs}:patient;});
 }
 function currentTreatmentQuote(storage,record,id){
  if(!clinicMembers(storage,record).some(row=>row.serviceId===id))return {ok:false,reason:'inactive-operative'};
@@ -694,8 +700,9 @@ export function treatMercenary(storage,id,expected){
  const record=readEconomy(storage),quote=currentTreatmentQuote(storage,record,id);
  const reject=reason=>({accepted:false,reason,record});
  if(!quote.ok)return reject(quote.reason);
- if(!expected||!['id','issued','deficit','maxHp','hp','missing','cost'].every(k=>quote[k]===expected[k]))return reject('stale');
- const next={...record,balance:record.balance-quote.cost,mercenaryWounds:{...record.mercenaryWounds,[id]:0}};
+ if(!expected||!['id','issued','deficit','maxHp','hp','missing','cost'].every(k=>quote[k]===expected[k])||JSON.stringify(quote.injury)!==JSON.stringify(expected.injury))return reject('stale');
+ const injuries={...record.mercenaryInjuries};delete injuries[id];
+ const next={...record,balance:record.balance-quote.cost,mercenaryWounds:{...record.mercenaryWounds,[id]:0},mercenaryInjuries:injuries};
  return writeEconomy(storage,next)?{accepted:true,record:next,healed:quote.missing,cost:quote.cost}:reject('storage');
 }
 
@@ -744,7 +751,7 @@ export function knownRecord(record,gun){
 }
 export function tradeWithBroker(storage,action,broker,id,expected,liveChoices={}){
  const record=readEconomy(storage);
- const result=action==='promise'?promiseToBroker(record,broker):action==='buy'?buyFromBroker(record,broker,id,expected):action==='check-gun'?checkGun(record,broker,id,expected):action==='name-owner'?nameOwner(record,broker,id,expected):action==='police-file'?buyPoliceFile(record,broker,expected):action==='road-file'?buyRoadFile(record,broker,expected):action==='sell-find'?sellFind(record,broker,id,expected):sellToBroker(record,broker,id,expected,readDeployment(storage),liveChoices);
+ const result=action==='promise'?promiseToBroker(record,broker):action==='buy'?buyFromBroker(record,broker,id,expected):action==='check-gun'?checkGun(record,broker,id,expected):action==='name-owner'?nameOwner(record,broker,id,expected):action==='police-file'?buyPoliceFile(record,broker,expected):action==='road-file'?buyRoadFile(record,broker,expected):action==='sell-find'?sellFind(record,broker,id,expected):action==='sell-blade'?sellBlade(record,broker,id,expected):sellToBroker(record,broker,id,expected,readDeployment(storage),liveChoices);
  if(!result.accepted)return result;
  const next=sanitizeEconomy({...result.record,weaponDeployment:result.record.weaponInstances?pruneWeaponDeployment(record.weaponDeployment,result.record.weaponInstances):null});
  if(!next.weaponInstances)return {accepted:false,reason:'invalid-ledger',record};

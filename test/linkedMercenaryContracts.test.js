@@ -17,14 +17,21 @@ function evidence(job){
   ...(job.requiresBreaker?{disabledBreakers:[job.requiresBreaker.id]}:{}),
   ...(job.rescue?{rescued:{id:job.rescue.id,hp:80}}:{})};
 }
+function unlockPredecessor(s,job){
+ if(!job.requiresCompletedJob)return;
+ const predecessor=SIDE_JOBS.find(j=>j.id===job.requiresCompletedJob);
+ unlockPredecessor(s,predecessor);
+ const run=deploy(s,predecessor);assert.equal(run.accepted,true);
+ assert.equal(finish(s,run,predecessor,evidence(predecessor)).accepted,true);
+}
 test('linked contracts are unique and refer to real different authored maps and devices',()=>{
- assert.equal(linked.length,5);
+ assert.equal(linked.length,9);
  assert.equal(new Set(SIDE_JOBS.map(j=>j.id)).size,SIDE_JOBS.length);
  for(const job of linked){
   const predecessor=SIDE_JOBS.find(j=>j.id===job.requiresCompletedJob);
   const level=levelById(job.scenario);
   assert.ok(predecessor&&level);
-  assert.notEqual(job.scenario,predecessor.scenario);
+  if(!job.conflictGroup)assert.notEqual(job.scenario,predecessor.scenario);
   assert.ok(contractRequirements(job).length>=2);
   if(job.requiresComputer)assert.ok(level.security.computers.some(c=>c.id===job.requiresComputer.id));
   if(job.requiresBreaker)assert.ok(level.security.breakers.some(c=>c.id===job.requiresBreaker.id));
@@ -36,6 +43,7 @@ test('reputation alone and a failed predecessor never unlock its continuation',(
   const s=storage(),predecessor=SIDE_JOBS.find(j=>j.id===job.requiresCompletedJob);
   assert.equal(sideJobQuote(readEconomy(s),job.id),null);
   assert.equal(deploy(s,job).accepted,false);
+  unlockPredecessor(s,predecessor);
   const run=deploy(s,predecessor);assert.equal(run.accepted,true);
   assert.equal(finish(s,run,predecessor,{success:false}).accepted,true);
   assert.equal(sideJobQuote(readEconomy(s),job.id),null);
@@ -45,6 +53,7 @@ test('reputation alone and a failed predecessor never unlock its continuation',(
 test('successful predecessor unlocks a distinct one-shot contract with measured objectives',()=>{
  for(const job of linked){
   const s=storage(),predecessor=SIDE_JOBS.find(j=>j.id===job.requiresCompletedJob);
+  unlockPredecessor(s,predecessor);
   const run=deploy(s,predecessor);assert.equal(run.accepted,true);
   assert.equal(finish(s,run,predecessor,evidence(predecessor)).accepted,true);
   assert.ok(sideJobOffers(readEconomy(s)).some(j=>j.id===job.id));

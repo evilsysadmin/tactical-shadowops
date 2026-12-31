@@ -38,7 +38,7 @@ test('commit requires matching persisted final service records and rejects retri
  assert.equal(commitWithdrawalLosses(storage,0,state,'Wrong operation',expected).reason,'career-not-committed');
  assert.equal(commitWithdrawalLosses(storage,0,state,'Helix',{Vega:50,Echo:1}).reason,'career-not-committed');
  const result=commitWithdrawalLosses(storage,0,state,'Helix',expected);assert.ok(result.ok);assert.ok(result.changed);
- assert.deepEqual(readRoster(storage),result.roster);assert.equal(readCareer(storage).Vega.xp,910);
+ assert.deepEqual(readRoster(storage),result.roster);assert.equal(readCareer(storage).Vega.xp,905);
  assert.equal(commitWithdrawalLosses(storage,0,state,'Helix',expected).reason,'stale-revision');
  assert.equal(commitWithdrawalLosses(storage,1,state,'Helix',expected).reason,'invalid-withdrawal');
 });

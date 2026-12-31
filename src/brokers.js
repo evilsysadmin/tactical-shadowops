@@ -17,7 +17,7 @@ import {ORDER_RUNS,TRUST_LEVELS,tieOf,trustLevel,tiesAfterTrade,tiesAfterPromise
 import {resaleItems,putOnResale,takeFromResale,restoreResaleUnit} from './resaleShelf.js';
 import {MAX_PAPERS,PEOPLE,addPapers,normalizePapers,paperPrice} from './passports.js';
 import {SIDE_JOBS} from './mercenarySideJobs.js';
-import {addBlade,bladeDefinition} from './blades.js';
+import {addBlade,bladeDefinition,normalizeBlades} from './blades.js';
 import {LOCAL_BROKERS} from './localBrokers.js';
 // The market is a set of contacts. Joaquim is there from the start; the rest are
 // introductions earned by doing good work: Joaquim himself sends the crew to the
@@ -206,8 +206,21 @@ export function sellToBroker(wallet,id,serial,expectedRefund,...choices){
 export function sellFind(wallet,id,find,expected){
  if(wallet.issued>wallet.settled)return reject(wallet,'deployed');
  if(!brokerHere(wallet,id))return reject(wallet,'elsewhere');
+ if(!brokerKnown(wallet,id))return reject(wallet,'unknown-broker');
  const row=findRows(wallet,brokerById(id)).find(r=>r.id===find);if(!row)return reject(wallet,'refused');if(row.refund!==expected)return reject(wallet,'stale');
  return {accepted:true,reason:null,refund:row.refund,label:row.label,record:{...wallet,balance:wallet.balance+row.refund,valuables:takeValuable(wallet.valuables,find)}};
+}
+// Recovered knives are low-value scrap; a blade assigned to the crew is never for sale.
+export function bladeSaleRows(wallet,id){
+ const broker=brokerById(id);if(!broker?.known(wallet)||wallet.issued>wallet.settled)return [];
+ return normalizeBlades(wallet.blades).items.filter(item=>item.seat===null&&broker.blades?.includes(item.kind)).map(item=>({id:item.id,kind:item.kind,label:bladeDefinition(item.kind).name,refund:item.kind==='navaja'?5:10}));
+}
+export function sellBlade(wallet,id,blade,expected){
+ if(!brokerHere(wallet,id))return reject(wallet,'elsewhere');
+ const row=bladeSaleRows(wallet,id).find(item=>item.id===blade);if(!row)return reject(wallet,'refused');
+ if(row.refund!==expected)return reject(wallet,'stale');
+ const stock=normalizeBlades(wallet.blades);
+ return {accepted:true,reason:null,refund:row.refund,label:row.label,record:{...wallet,balance:wallet.balance+row.refund,blades:{...stock,items:stock.items.filter(item=>item.id!==blade)}}};
 }
 // The contact somebody has just introduced, for the debrief.
 export const newBrokers=(before,after)=>BROKERS.filter(b=>!b.known(before)&&b.known(after));

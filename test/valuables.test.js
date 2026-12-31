@@ -26,3 +26,11 @@ test('what is in the pockets comes home only with whoever makes it out',()=>{
   settleEconomyRun(s,go.id,{success,shots:0,valuables:['phone','watch','ak47']},null);assert.deepEqual((readEconomy(s).valuables??[]).map(v=>v.kind),success?['phone','watch']:[]);
  }
 });
+
+test('spare blades sell for a small fixed amount without selling assigned equipment',()=>{
+ const s=storage({away:{city:'Madrid',since:3,home:{items:[],ammoStock:{},magazines:{}}},nexoReputation:{version:1,wins:3},blades:{next:4,items:[{id:1,kind:'navaja',seat:null},{id:2,kind:'machete',seat:null},{id:3,kind:'navaja',seat:0}]}});
+ assert.equal(tradeWithBroker(s,'sell-blade','chata',3,5).accepted,false);
+ assert.equal(tradeWithBroker(s,'sell-blade','chata',1,6).reason,'stale');
+ assert.ok(tradeWithBroker(s,'sell-blade','chata',1,5).accepted);assert.ok(tradeWithBroker(s,'sell-blade','chata',2,10).accepted);
+ assert.equal(readEconomy(s).balance,115);assert.deepEqual(readEconomy(s).blades.items,[{id:3,kind:'navaja',seat:0}]);
+});

@@ -1,7 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
- {id:'temporary-specialist',kind:'new',text:'Antes de un encargo podéis reservar un especialista por la mitad de su tarifa de fichaje. Ocupa una plaza de la escuadra y el contrato termina al liquidar el golpe.'},
+ {id:'temporary-specialist',kind:'new',text:'Reservad un especialista para un único golpe por la mitad de su tarifa de fichaje. Ocupa una plaza y se marcha al liquidar el encargo.'},
  {id:'varied-sites',kind:'new',text:'Dos nuevos golpes: defendéis un transmisor entre vagones de mercancías y rescatáis a un testigo en un aparcamiento con vehículos y columnas.'},
  {id:'infiltration-plan',kind:'new',text:'Antes de desplegar podéis escoger las posiciones de entrada, la postura y un primer destino de cada operativo en el plano.'},
  {id:'route-watch',kind:'improvement',text:'La previsión de movimiento marca en ámbar los tramos de ruta que ven los rivales y cámaras observados. La protección cuenta el alcance de cada arma.'},

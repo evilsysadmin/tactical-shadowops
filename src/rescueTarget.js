@@ -5,7 +5,7 @@ export const RESCUE_GAP=.65;
 export function createRescueTarget(config){
  if(!config||typeof config.id!=='string'||!config.id||typeof config.name!=='string'||!config.name||
     !Number.isFinite(config.x)||!Number.isFinite(config.y))throw Error('Invalid rescue target');
- return {id:config.id,name:config.name,x:config.x,y:config.y,leader:null,released:false,hp:100,maxHp:100};
+ return {id:config.id,name:config.name,x:config.x,y:config.y,leader:null,released:false,hp:100,maxHp:100,angle:Math.PI/2,stride:0};
 }
 export function rescueLeaderAvailable(agent){
  return !!agent&&agent.hp>0&&!agent.downed&&agent.hidden==null&&agent.carriedBy==null;
@@ -37,6 +37,7 @@ export function followRescueTarget(target,agents,step,clearTravel,findPath){
   if(!travel||!d)continue;
   const next={x:target.x+(waypoint.x-target.x)/d*travel,y:target.y+(waypoint.y-target.y)/d*travel};
   if(!clearTravel(target,next))return;
+  target.angle=Math.atan2(next.y-target.y,next.x-target.x);target.stride=(target.stride??0)+travel;
   target.x=next.x;target.y=next.y;budget-=travel;
   if(travel<d)break;
  }
@@ -49,6 +50,7 @@ export function validRescueSnapshot(target,expected,agents){
  if(!expected)return target==null;
  return !!target&&target.id===expected.id&&target.name===expected.name&&Number.isFinite(target.x)&&Number.isFinite(target.y)&&
   target.maxHp===100&&Number.isFinite(target.hp)&&target.hp>=0&&target.hp<=100&&(target.hp>0||target.leader===null)&&
+  (target.angle===undefined||Number.isFinite(target.angle))&&(target.stride===undefined||Number.isFinite(target.stride)&&target.stride>=0)&&
   typeof target.released==='boolean'&&(target.leader===null||target.released&&Number.isInteger(target.leader)&&target.leader>=0&&target.leader<agents.length);
 }
 

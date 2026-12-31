@@ -1490,13 +1490,13 @@ try{
  assert.equal(await page.locator('#game').getAttribute('data-exit'),altExit);
  await page.locator('#security-select').selectOption('reinforced');
  assert.equal(await page.locator('#game').getAttribute('data-security'),'reinforced');
- assert.equal(await page.locator('#game').getAttribute('data-guard-count'),'5');
+ assert.equal(await page.locator('#game').getAttribute('data-guard-count'),'7');
  assert.equal(await page.locator('#game').getAttribute('data-exit'),altExit);
  assert.equal((await launchOf(page)).get('sec'),'high');
  await deploy();await page.locator('#restart').click();await returnToBriefing(page);await page.locator('#briefing-back').click();
- assert.equal(await page.locator('#game').getAttribute('data-guard-count'),'5');
+ assert.equal(await page.locator('#game').getAttribute('data-guard-count'),'7');
  await page.locator('#classic-op').click();
- assert.equal(await page.locator('#game').getAttribute('data-guard-count'),'4');
+ assert.equal(await page.locator('#game').getAttribute('data-guard-count'),'6');
  assert.equal((await launchOf(page)).has('sec'),false);
  assert.equal(await page.locator('#game').getAttribute('data-exit'),oldExit);
  assert.equal((await launchOf(page)).has('ex'),false);

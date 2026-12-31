@@ -6,9 +6,9 @@ import {sanitizeCampaignWounds,captureCampaignWounds,campaignMedicalPreview} fro
 export const CAMPAIGN_ID='black-ledger';
 export const CAMPAIGN_KEY='tactical-shadowops:campaign:black-ledger:v1';
 export const CAMPAIGN_STAGES=Object.freeze([
- Object.freeze({scenario:'lab-v1',name:'Helix',brief:'Recupera el expediente del laboratorio.'}),
- Object.freeze({scenario:'bank-v1',name:'Banco Aurelia',brief:'Sigue la pista hasta el archivo financiero.'}),
- Object.freeze({scenario:'docks-v1',name:'Muelle 9',brief:'Cierra la investigación recuperando el último expediente.'})
+ Object.freeze({scenario:'lab-v1',name:'Helix',brief:'Un aviso anónimo sitúa el origen de Black Ledger en Helix. Recuperad el expediente del laboratorio y buscad cualquier copia que identifique a quien financia las pruebas.'}),
+ Object.freeze({scenario:'bank-v1',name:'Banco Aurelia',brief:'Lo recuperado en Helix apunta al Banco Aurelia. Necesitamos el expediente de custodia y sus anexos: los pagos pueden identificar la ruta por la que sale el material.'}),
+ Object.freeze({scenario:'docks-v1',name:'Muelle 9',brief:'Los pagos del Banco Aurelia terminan en Muelle 9. Recuperad el manifiesto final y las comunicaciones de Radio. Habrá que decidir en manos de quién dejamos las pruebas.'})
 ]);
 const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
 const EVIDENCE_STATES=['secured','missed','unavailable'];

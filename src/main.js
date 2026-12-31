@@ -1,5 +1,6 @@
 import {quoteTemporaryHire,signTemporaryHire,cancelTemporaryHire} from './economy.js';
 import {renderTemporaryHire} from './temporaryHireView.js';
+import {createCampaignCasebookView} from './campaignCasebookView.js';
 import {RESCUE_CELL,rescueMotionFrame} from './rescueMotion.js';
 import {quoteSupplyRequest,orderSupply,dismissSupply,markSupplyMessagesRead} from './economy.js';
 import {requestMessages} from './brokerRequests.js';
@@ -1621,6 +1622,7 @@ const loadoutBoard=(()=>{
   partPlan:(serial,id)=>mountPlan(sim,wallet(),serial,id),mount:(serial,id,off)=>done(open()?mountOnWeapon(sim,wallet(),serial,id,off):sealed),
   spare:(seat,key,delta)=>{const w=wallet();return done(open()?changeSpares(sim,w,carriedSerials(sim,w),seat,key,delta):sealed,{...GIVE_REPLIES,...SPARE_REPLIES});}});
 })();
+function openCaseJob(id,terms='standard'){if(!briefing||legacyRealtimeBlocked)return;const wallet=readEconomy(deploymentStorage()),advance=wallet.mercenaryFinance?.advance,active=wallet.mercenary?.active;const resuming=active?.id===id&&(active.terms??'standard')===terms;const job=(resuming?SIDE_JOBS:sideJobOffers(wallet)).find(j=>j.id===id);if(!job||(!resuming&&(active||!sideJobQuote(wallet,id,terms)))||advance&&(advance.id!==id||terms!=='standard'))return;abandoning=true;writeSave();void goToUrl(sideJobLaunchUrl(launchUrl(launchParams).href,job,terms));}
 const nexoServices=createNexoServices(el('fixer-market'),{openStory:()=>openStory(),
  getWallet:armoryOptions.getWallet,
  allowed:()=>briefing&&sim.canConfigureArmory()&&el('fixer-market').open,
@@ -1630,7 +1632,7 @@ const nexoServices=createNexoServices(el('fixer-market'),{openStory:()=>openStor
  grantAdvance:(id,issued)=>{if(!briefing||legacyRealtimeBlocked||!el('fixer-market').open)return {accepted:false};return acceptSideJobAdvance(deploymentStorage(),id,issued);},
  cancelAdvance:()=>{if(!briefing||!el('fixer-market').open)return {accepted:false};if(!window.confirm('¿Cancelar anticipo? Se devolverá el dinero disponible y el resto quedará como deuda.'))return {accepted:false};return cancelSideJobAdvance(deploymentStorage());},
  recoverAdvance:run=>{if(!briefing||legacyRealtimeBlocked||!el('fixer-market').open)return {accepted:false};const storage=deploymentStorage(),lost=lostContractRecoveryStatus(storage),recovery=lost.reason==='save-present'?corruptContractRecoveryStatus(storage):lost;if(!recovery.available||recovery.run!==run)return {accepted:false};if(!window.confirm((recovery.corrupt?'¿Archivar el guardado dañado y cerrar la misión como fallida? Se conservará una copia del archivo original.':'¿Cerrar la misión perdida como fallida?')+' Perderás reputación y no podrás repetir el contrato.'+(recovery.amount?' El anticipo se convierte en deuda.':'')))return {accepted:false};return recovery.corrupt?recoverCorruptContract(storage,run):recoverLostContract(storage,run);},
- openSide:(id,terms='standard')=>{if(!briefing||legacyRealtimeBlocked||!el('fixer-market').open)return;const wallet=readEconomy(deploymentStorage()),advance=wallet.mercenaryFinance?.advance,active=wallet.mercenary?.active;const resuming=active?.id===id&&(active.terms??'standard')===terms;const job=(resuming?SIDE_JOBS:sideJobOffers(wallet)).find(j=>j.id===id);if(!job||(!resuming&&(active||!sideJobQuote(wallet,id,terms)))||advance&&(advance.id!==id||terms!=='standard'))return;abandoning=true;writeSave();void goToUrl(sideJobLaunchUrl(launchUrl(launchParams).href,job,terms));},
+ openSide:(id,terms='standard')=>{if(el('fixer-market').open)openCaseJob(id,terms);},
  onChange:()=>{renderEconomyBalance();sync();}
 });
 let journalSignature='';
@@ -1831,8 +1833,11 @@ el('open-contract-board').onclick=()=>openContracts();
  const thread=document.createElement('p');thread.id='hideout-campaign-thread';thread.className='hideout-campaign-thread';
  const threadButton=document.createElement('button');threadButton.type='button';threadButton.id='hideout-campaign-action';threadButton.textContent='Ver expediente';threadButton.onclick=()=>showOperations(true,threadButton);
  const bbsButton=document.createElement('button');bbsButton.type='button';bbsButton.id='hideout-bbs';bbsButton.textContent='Portátil · BBS';
- const bbs=createBrokerBbs({wallet:()=>readEconomy(deploymentStorage()),quote:(broker,kind,id,quantity)=>quoteSupplyRequest(deploymentStorage(),broker,kind,id,quantity),order:(broker,kind,id,expected)=>{const result=orderSupply(deploymentStorage(),broker,kind,id,expected);if(result.accepted)renderEconomyBalance();return result;},dismiss:broker=>{const result=dismissSupply(deploymentStorage(),broker);if(result.accepted)renderEconomyBalance();return result;},read:()=>{markSupplyMessagesRead(deploymentStorage());renderEconomyBalance();},openBroker:id=>brokerMarket.go(id),focus:()=>bbsButton.focus()});
- bbsButton.onclick=()=>bbs.open();el('hideout-recommendation-action').after(thread,threadButton,bbsButton);
+ const bbs=createBrokerBbs({wallet:()=>readEconomy(deploymentStorage()),quote:(broker,kind,id,quantity)=>quoteSupplyRequest(deploymentStorage(),broker,kind,id,quantity),order:(broker,kind,id,expected)=>{const result=orderSupply(deploymentStorage(),broker,kind,id,expected);if(result.accepted)renderEconomyBalance();return result;},dismiss:broker=>{const result=dismissSupply(deploymentStorage(),broker);if(result.accepted)renderEconomyBalance();return result;},read:()=>{markSupplyMessagesRead(deploymentStorage());renderEconomyBalance();},openBroker:id=>brokerMarket.go(id),openCasebook:()=>casebook.open(),focus:()=>{if(!document.querySelector('dialog[open]'))bbsButton.focus();}});
+ bbsButton.onclick=()=>bbs.open();
+ const casebookButton=document.createElement('button');casebookButton.type='button';casebookButton.id='hideout-casebook';casebookButton.textContent='Expedientes de la compañía';
+ const casebook=createCampaignCasebookView({read:()=>({campaign:readCampaign(deploymentStorage()),wallet:readEconomy(deploymentStorage())}),launch:id=>openCaseJob(id),main:kind=>kind==='followup'?openCampaignFollowup():openCampaignStage(),decision:()=>showOperations(true,casebookButton),focus:()=>casebookButton.focus()});
+ casebookButton.onclick=()=>casebook.open();el('hideout-recommendation-action').after(thread,threadButton,casebookButton,bbsButton);
  thread.textContent=campaignThread(campaignRecord,readEconomy(deploymentStorage()));
  const personnel=createPersonnelView(el,()=>({roster:readRoster(deploymentStorage()),career:readCareer(deploymentStorage()),wallet:readEconomy(deploymentStorage())}),{
   quote:id=>briefing&&!personnelResumeBlocked?quoteStoredCompanyHire(deploymentStorage(),id):{ok:false},

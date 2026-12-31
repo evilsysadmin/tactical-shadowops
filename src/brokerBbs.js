@@ -3,7 +3,7 @@ import {brokerRequestCatalog,requestMessages,requestTrust,requestedOffer} from '
 import './brokerBbs.css';
 const kinds=[['magazine','Cargadores'],['ammo','Munición'],['weapon','Armas'],['accessory','Accesorios']];
 const NEXO={id:'nexo',name:'Joaquim',markup:1.3,condition:[45,85]};
-export function createBrokerBbs({wallet,quote,order,dismiss,read,openBroker,focus,doc=document}){
+export function createBrokerBbs({wallet,quote,order,dismiss,read,openBroker,openCasebook,focus,doc=document}){
  const make=(tag,text,cls)=>{const n=doc.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;};
  const dialog=make('dialog',null,'broker-bbs'),shell=make('article',null,'bbs'),header=make('header',null,'bbs-bar'),close=make('button','Cerrar'),body=make('div',null,'broker-bbs-body');dialog.id='broker-bbs';dialog.setAttribute('aria-label','Portátil BBS');close.type='button';close.onclick=()=>dialog.close();header.append(make('strong','SHADOW BBS'),make('span','NODO PRIVADO · 2400 bps'),close);shell.append(header,body);dialog.append(shell);doc.body.append(dialog);
  let selected='nexo',kind='magazine',selectedItem='',message='';
@@ -13,6 +13,7 @@ export function createBrokerBbs({wallet,quote,order,dismiss,read,openBroker,focu
   const w=wallet(),contacts=[NEXO,...BROKERS.filter(b=>!b.desk&&b.known(w))],messages=requestMessages(w),broker=contacts.find(b=>b.id===selected)??contacts[0];selected=broker.id;
   const rooms=make('nav',null,'bbs-rooms');rooms.setAttribute('aria-label','Contactos BBS');
   for(const contact of contacts){const b=button(contact.name,()=>{selected=contact.id;selectedItem='';message='';render();});b.setAttribute('aria-pressed',String(selected===contact.id));rooms.append(b);}
+  if(openCasebook)rooms.append(button('Expedientes',()=>{dialog.close();openCasebook();}));
   if(brokerKnown(w,'quiroga'))rooms.append(button('betran · La Garita',()=>go('quiroga')));
   else rooms.append(make('small','betran · Sin conexión'));
   const thread=make('section',null,'broker-bbs-thread');thread.append(make('h3','/msg '+broker.name));

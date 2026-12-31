@@ -15,7 +15,7 @@ function evidence(job){
  return {success:true,clean:true,intelSecured:true,
   ...(job.requiresComputer?{downloadedComputers:[job.requiresComputer.id]}:{}),
   ...(job.requiresBreaker?{disabledBreakers:[job.requiresBreaker.id]}:{}),
-  ...(job.rescue?{rescued:{id:job.rescue.id,hp:80}}:{})};
+  ...(job.rescue?{rescued:{id:job.rescue.id,hp:80}}:{}),...(job.siege?{siege:true}:{})};
 }
 function unlockPredecessor(s,job){
  if(!job.requiresCompletedJob)return;
@@ -25,14 +25,14 @@ function unlockPredecessor(s,job){
  assert.equal(finish(s,run,predecessor,evidence(predecessor)).accepted,true);
 }
 test('linked contracts are unique and refer to real different authored maps and devices',()=>{
- assert.equal(linked.length,9);
+ assert.equal(linked.length,13);
  assert.equal(new Set(SIDE_JOBS.map(j=>j.id)).size,SIDE_JOBS.length);
  for(const job of linked){
   const predecessor=SIDE_JOBS.find(j=>j.id===job.requiresCompletedJob);
   const level=levelById(job.scenario);
   assert.ok(predecessor&&level);
   if(!job.conflictGroup)assert.notEqual(job.scenario,predecessor.scenario);
-  assert.ok(contractRequirements(job).length>=2);
+  assert.ok(contractRequirements(job).length>=(job.siege||job.rescue?1:2));
   if(job.requiresComputer)assert.ok(level.security.computers.some(c=>c.id===job.requiresComputer.id));
   if(job.requiresBreaker)assert.ok(level.security.breakers.some(c=>c.id===job.requiresBreaker.id));
   if(job.requiresIntel)assert.ok(level.intel);

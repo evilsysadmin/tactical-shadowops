@@ -6,7 +6,7 @@ import {makeSim} from '../src/sim.js';
 import {SCENARIOS} from '../src/scenarios.js';
 const raw=name=>JSON.parse(readFileSync(new URL('../src/maps/'+name+'.json',import.meta.url)));
 test('every map file parses into a playable scenario',()=>{
- assert.deepEqual(LEVELS.map(l=>l.id),['black-envelope','warehouse-v1','lab-v1','consulate-v1','hotel-v1','bank-v1','docks-v1','warehouse-expanded-v1','biker-club-v1','biker-den-v1','mall-v1','barracks-v1','villa-v1','desert-town-v1','mountain-fort-v1','sahel-mine-v1','radio-station-v1']);
+ assert.deepEqual(LEVELS.map(l=>l.id),['black-envelope','warehouse-v1','lab-v1','consulate-v1','hotel-v1','bank-v1','docks-v1','warehouse-expanded-v1','biker-club-v1','biker-den-v1','mall-v1','barracks-v1','villa-v1','desert-town-v1','mountain-fort-v1','sahel-mine-v1','radio-station-v1','rail-yard-v1','garage-v1']);
  for(const level of LEVELS){
   const sim=makeLevel(level,makeSim);
   assert.equal(sim.scenario,level.id);assert.equal(sim.level,level);
@@ -115,10 +115,25 @@ test('expanded warehouse adds connected flanking space without changing the orig
 
 test('every obstacle kind is drawn, phrased and used somewhere, and most of the floor has cover at hand',async()=>{
  const {OBSTACLE_FRAMES,OBSTACLE_SIZE}=await import('../src/sprites.js'),{coverPhrase}=await import('../src/coverSpot.js');
- const used=new Set(LEVELS.flatMap(l=>l.furniture.map(p=>p.frame)));
+ const used=new Set(LEVELS.flatMap(l=>[...l.furniture,...l.builtins].map(p=>p.frame)));
  for(const f of OBSTACLE_FRAMES){assert.ok(used.has(f),f+' is on some map');assert.equal(OBSTACLE_SIZE[f].length,2);assert.match(coverPhrase(f),/^tras /);}
  for(const l of LEVELS.filter(l=>!l.id.startsWith('black-envelope'))){
-  let floor=0,near=0;l.grid.forEach((r,y)=>[...r].forEach((c,x)=>{if(c!=='.')return;floor++;if(l.furniture.some(p=>Math.hypot(p.x-x,p.y-y)<=1.5))near++;}));
+  let floor=0,near=0;l.grid.forEach((r,y)=>[...r].forEach((c,x)=>{if(c!=='.')return;floor++;if([...l.furniture,...l.builtins.flatMap(p=>Array.from({length:p.span||1},(_,i)=>({x:p.x+i,y:p.y})))].some(p=>Math.hypot(p.x-x,p.y-y)<=1.5))near++;}));
   assert.ok(near/floor>.5,l.id+' '+near/floor);
  }
+});
+
+test('rail yard and parking garage support distinct contract objectives and traversable entries',async()=>{
+ const {SIDE_JOBS}=await import('../src/mercenarySideJobs.js');
+ const rail=levelById('rail-yard-v1'),garage=levelById('garage-v1');
+ const railJob=SIDE_JOBS.find(j=>j.scenario===rail.id),garageJob=SIDE_JOBS.find(j=>j.scenario===garage.id);
+ const hold=makeLevel(rail,makeSim,{mode:'turns',encounterTier:'private',encounterSeed:12});
+ assert.ok(railJob.siege);assert.equal(hold.state.siege.rounds,4);
+ assert.equal(hold.state.guards.filter(g=>g.outside).length,4);
+ assert.equal(new Set(hold.state.siege.waves.map(w=>w.gate.join(','))).size,2);
+ const rescue=makeLevel(garage,makeSim,{mode:'turns',rescue:garageJob.rescue,encounterTier:'street',encounterSeed:12});
+ assert.equal(rescue.state.rescueOnly,true);assert.equal(rescue.state.rescue.id,garageJob.rescue.id);
+ assert.ok(rescue.geometry.clearWalk(rescue.state.rescue,rescue.state.rescue));
+ assert.ok(rescue.path(rescue.state.rescue,rescue.exit)?.length);
+ for(const level of [rail,garage]){assert.equal(level.intel,null);assert.ok(level.builtins.length>0);}
 });

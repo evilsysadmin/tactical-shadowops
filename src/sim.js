@@ -616,7 +616,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  function previewCasingCleanup(index=state.selected,x,y){
   const a=state.agents[index];if(!a||a.hp<=0)return null;
   const plan=casingCleanupPlan(state,a,x,y,c=>clearSight(a,c));
-  const reason=state.phase!=='active'?'inactive':!turnMode||!ready()?'phase':a.hack||a.dragging!=null||a.carrying!=null?'busy':!plan.count?'none':a.ap<plan.ap?'budget':null;
+  const reason=state.phase!=='active'?'inactive':!turnMode||!ready()?'phase':a.hack||a.dragging!=null||a.carrying!=null?'busy':!plan.count?(plan.pending?'next-round':'none'):a.ap<plan.ap?'budget':null;
   return {...plan,ok:reason===null,reason};
  }
  function collectCasings(index=state.selected,x,y){

@@ -1,7 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
- {id:'local-comms-cleanup',kind:'improvement',text:'Portátil y expedientes en Comunicaciones. Pedid material por su nombre, consultad el calor por ciudad, gestionad el hierro en el motel y recoged casquillos.'},
+ {id:'local-comms-cleanup',kind:'improvement',text:'Comunicaciones reúne portátil y expedientes. Pedid material por su nombre, consultad el calor por ciudad y recoged casquillos al turno siguiente.'},
  {id:'betran-site-recon',kind:'new',text:'Betran puede conseguir planos de seguridad de un encargo español y anticipar el tiempo de respuesta policial. Los dispositivos aparecen en el briefing.'},
  {id:'gang-cooperation',kind:'improvement',text:'Las bandas coordinan el fuego de cobertura con quienes avanzan con armas blancas. Al observar un rival podéis leer su intención y prepararos.'},
  {id:'persistent-casebook',kind:'new',text:'Los expedientes de la compañía guardan capítulos, pruebas, decisiones y consecuencias. La ruta del muelle continúa en el ferrocarril y el aparcamiento.'},

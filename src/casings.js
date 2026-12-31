@@ -3,11 +3,13 @@
 export const CASING_CLEANUP_AP=4,CASINGS_PER_ACTION=3,CASING_REACH=1.1;
 export function recordCasing(state,agent){
  const cases=state.casings??(state.casings=[]);
- cases.push({id:state.shotCount,agent:agent.name,slot:agent.loadout.activeSlot,x:agent.x,y:agent.y,collected:false});
+ cases.push({id:state.shotCount,agent:agent.name,slot:agent.loadout.activeSlot,round:state.turn?.round??0,x:agent.x,y:agent.y,collected:false});
 }
 export function casingCleanupPlan(state,agent,x=agent?.x,y=agent?.y,visible=()=>true){
- const nearby=(state.casings??[]).filter(c=>!c.collected&&Math.hypot(c.x-x,c.y-y)<=CASING_REACH&&Math.hypot(c.x-agent.x,c.y-agent.y)<=CASING_REACH&&visible(c)).slice(0,CASINGS_PER_ACTION);
- return {ap:CASING_CLEANUP_AP,count:nearby.length,ids:nearby.map(c=>c.id)};
+ const nearby=(state.casings??[]).filter(c=>!c.collected&&Math.hypot(c.x-x,c.y-y)<=CASING_REACH&&Math.hypot(c.x-agent.x,c.y-agent.y)<=CASING_REACH&&visible(c));
+ const ready=c=>!state.turn||!Number.isSafeInteger(c.round)||c.round<state.turn.round;
+ const available=nearby.filter(ready).slice(0,CASINGS_PER_ACTION),pending=nearby.filter(c=>!ready(c)).length;
+ return {ap:CASING_CLEANUP_AP,count:available.length,pending,ids:available.map(c=>c.id)};
 }
 export function cleanedWeaponSlots(state,usage){
  const cases=state.casings??[],result={};

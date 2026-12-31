@@ -714,7 +714,7 @@ function contextActions(index,wx,wy){
  const s=sim.state,turns=s.mode==='turns',out=[],near=(p,r)=>Math.hypot(p.x-wx,p.y-wy)<r,enemy=enemyAt(wx,wy);
  const detail=(plan,text)=>[text,turns&&plan.ap?plan.ap+' AP':'',plan.ok?'':ACTION_REASONS[plan.reason]||'No disponible'].filter(Boolean).join(' · ');
  const commit=fn=>()=>{clearPreview();const ok=fn();tone(ok?300:125);sync();};
- const cleanup=sim.previewCasingCleanup(index,wx,wy);if(cleanup?.count)out.push({id:'collect-casings',label:'Recoger casquillos',detail:detail(cleanup,cleanup.count+' encontrados'),ok:cleanup.ok,run:commit(()=>sim.collectCasings(index,wx,wy))});
+ const cleanup=sim.previewCasingCleanup(index,wx,wy);if(cleanup?.count||cleanup?.pending)out.push({id:'collect-casings',label:'Recoger casquillos',detail:cleanup.count?detail(cleanup,cleanup.count+' encontrados'):'Disponibles en el siguiente turno',ok:cleanup.ok,run:commit(()=>sim.collectCasings(index,wx,wy))});
  const coverPlan=sim.previewFindCover(observedGuards(sim));
  if(coverPlan){
   const label=coverPlan.ok?(coverPlan.cover==='full'?'Cobertura total':'Cobertura parcial')+(turns?' · '+coverPlan.cost+' AP':''):'Sin cobertura mejor frente a amenazas visibles';
@@ -2042,7 +2042,7 @@ function sync(){
  const closeQuarters=String(lureMode)+String(smokeMode)+s.agents.map(a=>a.lures+'/'+a.smokes).join('')+s.agents.map((a,i)=>sim.previewTakedown(i)?.reason+'/'+sim.previewDrag(i)?.reason+'/'+a.dragging+'/'+sim.previewHide(i)?.reason+'/'+a.hidden).join();
  const radioDue=s.guards.some(g=>g.hp===0&&!g.discovered&&!g.missed)?'RADIO EN '+(s.turn?s.radio.next+(s.radio.next===1?' TURNO':' TURNOS'):Math.ceil(s.radio.next)+' S'):'';
  const lootButton=el('loot-body'),lootPlan=sim.previewSearch(s.selected);
- const casingButton=el('collect-casings'),casingPlan=sim.previewCasingCleanup(s.selected);if(casingButton){casingButton.hidden=!casingPlan?.count;casingButton.disabled=!active||!casingPlan?.ok;const label='Recoger '+(casingPlan?.count??0)+' casquillos · 4 AP';casingButton.title=label;casingButton.dataset.tip=label;casingButton.setAttribute('aria-label',label);}
+ const casingButton=el('collect-casings'),casingPlan=sim.previewCasingCleanup(s.selected);if(casingButton){casingButton.hidden=!(casingPlan?.count||casingPlan?.pending);casingButton.disabled=!active||!casingPlan?.ok;const label=casingPlan?.count?'Recoger '+casingPlan.count+' casquillos · 4 AP':'Casquillos · disponibles en el siguiente turno';casingButton.title=label;casingButton.dataset.tip=label;casingButton.setAttribute('aria-label',label);}
  const lootReady=active&&!!(lootPlan?.ok||lootPlan?.canSelect);
  lootButton.disabled=!lootReady;
  const lootTip=s.selected===-1?'Selecciona un operativo':lootReady?[lootPlan.canSelect?'Elegir material':'Saquear cuerpo',turns&&lootPlan.ap?lootPlan.ap+' AP':'',lootPlan.rounds?lootPlan.rounds+' unidades':'',lootPlan.keycard?'Tarjeta':'',lootPlan.medkit?'Botiquín':'',lootPlan.choices.map(o=>o.name).join(' · ')].filter(Boolean).join(' · '):active&&lootPlan?.reason==='capacity'?'Carga insuficiente: '+(lootPlan.load.current+lootPlan.load.added)+'/'+lootPlan.load.capacity+' u':active&&lootPlan?.reason==='budget'?'AP insuficientes para saquear':active&&lootPlan?.reason==='phase'?'Espera tu turno':'Acércate a un cuerpo sin registrar';

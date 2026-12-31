@@ -255,3 +255,8 @@ Record the authored artistic brief **before** requesting generation. Record the 
 - Local ComfyUI, SDXL base 1.0, 32 steps, DPM++ 2M Karras, CFG 6.5. Site photographs seed 41, 1216×832, cropped/resized to 480×328 WebP.
 - `parkedCar`: seed 71, overhead sedan, 1216×768; hand-traced alpha and packed into obstacle atlas v2. `railWagon`: seed 83, 1024×512 overhead guide, img2img denoise 0.65; hand-traced alpha and packed into the final free atlas cell.
 - Existing obstacle atlas cells retain their frame positions. New mounted props span the same solid tiles used by collision and sight.
+
+### Escort rescue civilian
+
+- Local ComfyUI, SDXL base 1.0, seed 251, 32 steps, DPM++ 2M Karras, CFG 6.5, denoise 0.42. Eight 1536×768 image-to-image direction sheets use the existing articulated street civilian silhouette as a guide, a recoloured burgundy hoodie, empty hands and civilian clothing.
+- `rescue-civilian-motion.webp` (960×1536) packs the resting stance and four walk poses per direction. Alpha is keyed against the guide and blue background. `rescue-civilian-down.webp` uses the corresponding 768×768 incapacitated guide, reduced to 256×256.

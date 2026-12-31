@@ -1,3 +1,4 @@
+import {coordinatesGang,gangMeleeContact,gangCoveringFire} from './gangCoordination.js';
 import {DOG,dogProfile,dogSees} from './securityDog.js';
 import {gangFlankerPatrols} from './gangFlankers.js';
 import {isSuppressor} from './accessoryCatalog.js';
@@ -1572,7 +1573,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(!stalks(g)||!(g.engaged||g.stalk))return false;
   // At the last corner he looks where he believes them to be.
   if(g.lastSeen&&g.stalk&&g.stalk.round!==state.turn.round)g.angle=Math.atan2(g.lastSeen.y-g.y,g.lastSeen.x-g.x);
-  const people=state.rescue?.released&&state.rescue.hp>0?[...state.agents,state.rescue]:state.agents,inSight=closingTarget(g,people),round=state.turn.round;
+  const people=state.rescue?.released&&state.rescue.hp>0?[...state.agents,state.rescue]:state.agents,inSight=coordinatesGang(encounterTier)?gangMeleeContact(g,people,state.guards,{sees,sight:clearSight}):closingTarget(g,people),round=state.turn.round;
   if(inSight)g.lastSeen={x:inSight.x,y:inSight.y};
   if(inSight&&dist(g,inSight)<=guardReach(g)){delete g.stalk;return false;}
   if(g.stalk?.round===round)return true;
@@ -1585,6 +1586,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const route=stalkRoute({sight:clearSight,clearTravel:geometry.clearTravel},g,target,{guns,mates:state.guards.filter(o=>o.engaged&&steelOf(o)&&dist(o,target)<STALK.watch),occupied:p=>[...people,...state.guards].some(o=>o!==g&&o.hp>0&&dist(o,p)<.6)});
   if(!route?.length){delete g.stalk;return false;}
   const step=Math.max(0,state.turn.remaining-dt)*GUARD_TACTICS.speed*paceFactor(g)*STALK.pace,holds=g.stalk?.holds??0,plan=stalkStretch(g,route,step,{hidden:unseen(clearSight,g,guns),holds});
+  if(!g.stalk&&state.agents.some(a=>a.hp>0&&clearSight(a,g)))notify((g.profile?.name??'Rival')+' busca un costado para acercarse con su arma blanca.');
   g.mode='combat';g.stalk={round,rounds:(g.stalk?.rounds??0)+1,holds:plan.wait?holds+1:holds>=STALK.holds?holds:0,wait:plan.wait,guns:known};
   if(plan.wait){g.route=[];g.angle=Math.atan2(target.y-g.y,target.x-g.x);return true;}
   g.tacticalStep='stalk';g.route=plan.route;move(g,GUARD_TACTICS.speed*paceFactor(g)*STALK.pace,dt);return true;
@@ -1906,6 +1908,10 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
      }
      if(callOut(g,target)||pullBack(g,dt))continue;
      if(steelOf(g)){g.angle=Math.atan2(target.y-g.y,target.x-g.x);fire(g,target,true);g.cooldown=ENEMY_SECONDS+1;if(state.phase==='failed')return;continue;}
+     if(coordinatesGang(encounterTier)&&!shaken&&!guardDisrupted(g,state.turn.round)&&!guardPinned(g,state.turn.round)&&gangCoveringFire(g,target,state.guards,{sight:clearSight,covered:(m,a)=>attackProtection(geometry,a,m).kind==='partial'})){
+      g.supportRound=state.turn.round;if(state.agents.some(a=>a.hp>0&&clearSight(a,g)))notify((g.profile?.name??'Rival')+' mantiene el fuego mientras se acercan los de armas blancas.');
+      fire(g,target,true);g.cooldown=ENEMY_SECONDS+1;if(state.phase==='failed')return;continue;
+     }
      const blocked=p=>[...candidates,...state.guards].some(o=>o!==g&&o.hp>0&&dist(o,p)<.6);
      const flank=mayFlank(g,state.turn.round)&&!shaken&&!guardDisrupted(g,state.turn.round)&&g.hp>FLANK.hp?flankRoute({...geometry,sight:clearSight},g,target,p=>path(g,p),{range:guardReach(g),occupied:blocked}):null;
      if(flank){

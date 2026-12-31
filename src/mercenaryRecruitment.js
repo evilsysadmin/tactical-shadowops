@@ -19,13 +19,14 @@ export function normalizeRecruitment(value,issued){
  }
  return {version:1,hired};
 }
-export function recruitmentQuote(wallet,id){
+export function recruitmentQuote(wallet,id,{temporary=false}={}){
  const profile=byId.get(id);
  if(!profile)return {ok:false,reason:'unknown-contact'};
  const ledger=Object.hasOwn(wallet,'recruitment')?normalizeRecruitment(wallet.recruitment,wallet.issued):{version:1,hired:[]};
  if(!ledger)return {ok:false,reason:'invalid-roster'};
  if(ledger.hired.some(row=>row.id===id))return {ok:false,reason:'already-hired'};
  if(wallet.issued!==wallet.settled)return {ok:false,reason:'deployed'};
- if(wallet.balance<profile.fee)return {ok:false,reason:'funds',cost:profile.fee};
- return {ok:true,id,serviceId:serviceFor(id),cost:profile.fee,issued:wallet.issued};
+ const cost=temporary?Math.ceil(profile.fee*.5):profile.fee;
+ if(wallet.balance<cost)return {ok:false,reason:'funds',cost};
+ return {ok:true,id,serviceId:serviceFor(id),cost,issued:wallet.issued};
 }

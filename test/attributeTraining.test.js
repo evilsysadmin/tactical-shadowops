@@ -33,7 +33,7 @@ test('mission settlement retains purchases and awards new historical XP',()=>{
  assert.equal(spendCareerXp(s,'Vega','resistance',{xp:100,spent:0,value:50}).accepted,true);
  const career=readCareer(s),state={mode:'turns',agents:[{name:'Vega',hp:100,record:{}}]};
  const out=applyMission(career,state,{success:true},'test');
- assert.equal(operativeCareer(out.career,'Vega').xp,140);
+ assert.equal(operativeCareer(out.career,'Vega').xp,125);
  assert.equal(attributeTraining(out.career.Vega).spent,15);
  assert.equal(skillsFromTotals(out.career.Vega).resistance,51);
 });

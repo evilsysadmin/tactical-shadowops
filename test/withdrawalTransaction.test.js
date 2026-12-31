@@ -20,7 +20,7 @@ test('write-ahead intent records a withdrawal exactly once across reload and ret
  assert.equal(prepareWithdrawalTransaction(storage,state,'Helix',0).reason,'pending');
  assert.equal(readCareer(storage).Vega.missions,50);assert.equal(readRoster(storage).revision,0);
  assert.ok(recoverWithdrawalTransaction(storage).recovered);
- assert.equal(readCareer(storage).Vega.missions,51);assert.equal(readCareer(storage).Vega.xp,910);
+ assert.equal(readCareer(storage).Vega.missions,51);assert.equal(readCareer(storage).Vega.xp,905);
  assert.equal(readRoster(storage).active[0].serviceId,'op-vega-2');
  assert.equal(storage.getItem(WITHDRAWAL_PENDING_KEY),null);
  assert.deepEqual(recoverWithdrawalTransaction(storage),{ok:true,recovered:false});

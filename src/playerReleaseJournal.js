@@ -3,6 +3,7 @@
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'accessory-handling',kind:'improvement',text:'Los silenciadores y ópticas conservan el daño base. El equipo añade una penalización de manejo y la munición subsónica mantiene su propio efecto.'},
  {id:'broker-bbs-orders',kind:'new',text:'El portátil BBS permite pedir material a brokers de confianza. Tras el siguiente golpe responden OK o KO. Las compras y ventas se hacen en persona.'},
+ {id:'security-dog',kind:'new',text:'El aparcamiento tiene un perro de vigilancia que reconoce intrusos por el olfato, ladra y corre hacia ellos. Las puertas cerradas lo frenan.'},
  {id:'varied-sites',kind:'new',text:'Dos nuevos golpes: defendéis un transmisor entre vagones de mercancías y rescatáis a un testigo en un aparcamiento con vehículos y columnas.'},
  {id:'infiltration-plan',kind:'new',text:'Antes de desplegar podéis escoger las posiciones de entrada, la postura y un primer destino de cada operativo en el plano.'},
  {id:'route-watch',kind:'improvement',text:'La previsión de movimiento marca en ámbar los tramos de ruta que ven los rivales y cámaras observados. La protección cuenta el alcance de cada arma.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'valuable-stock',kind:'new',text:'El almacén muestra móviles, relojes, tarjetas y hojas recuperadas, incluidos compradores y precio. Las navajas de sobra se venden por 5 €, otras hojas por 10 €.'},
  {id:'persistent-limbs',kind:'improvement',text:'Las heridas de brazos y piernas persisten entre encargos. Tratadlas en la enfermería o dejad descansar al operativo en reserva.'},
  {id:'black-ledger-thread',kind:'improvement',text:'La guarida indica el siguiente paso de la investigación Black Ledger y cuánto falta para abrir el canal.'},
- {id:'main-menu-saves',kind:'new',text:'El menú principal permite continuar, guardar y cargar tres ranuras locales, empezar otra partida y ajustar el sonido. El clic derecho queda reservado al juego.'},
 ]);

@@ -255,3 +255,7 @@ Record the authored artistic brief **before** requesting generation. Record the 
 - Local ComfyUI, SDXL base 1.0, 32 steps, DPM++ 2M Karras, CFG 6.5. Site photographs seed 41, 1216×832, cropped/resized to 480×328 WebP.
 - `parkedCar`: seed 71, overhead sedan, 1216×768; hand-traced alpha and packed into obstacle atlas v2. `railWagon`: seed 83, 1024×512 overhead guide, img2img denoise 0.65; hand-traced alpha and packed into the final free atlas cell.
 - Existing obstacle atlas cells retain their frame positions. New mounted props span the same solid tiles used by collision and sight.
+
+### Security dog
+
+- Local ComfyUI, SDXL base 1.0, 768×768, 32 steps, DPM++ 2M Karras, CFG 6.5. German shepherd standing side and three-quarter views, seeds 82 and 69. Blue background keyed out while retaining dark fur, packed as two 256×256 frames in `security-dog.webp`. Mirrored headings reuse the same animal silhouettes.

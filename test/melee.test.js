@@ -40,5 +40,5 @@ test('people learn it by doing, and can train it',()=>{
  assert.equal(attributeUpgradeQuote({xp:100},'melee','Vega').ok,true);
 });
 test('in real missions no rival is a sure thing',()=>{
- for(const l of LEVELS){const s=makeLevel(l,makeSim,{mode:'turns',encounterTier:'street',encounterSeed:9});for(const g of s.state.guards){assert.ok(g.rank,l.id);assert.ok(meleeOdds(back,g).chance<100);}}
+ for(const l of LEVELS){const s=makeLevel(l,makeSim,{mode:'turns',encounterTier:'street',encounterSeed:9});for(const g of s.state.guards){assert.ok(g.rank||g.dog,l.id);assert.ok(meleeOdds(back,g).chance<100);}}
 });

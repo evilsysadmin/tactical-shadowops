@@ -67,6 +67,8 @@ export function parseLevel(raw){
  for(const f of find('F'))if(!placed.has(f.x+','+f.y))fail('F tile at '+f.x+','+f.y+' has no furniture record');
  const patrols=raw.patrols||[];
  patrols.forEach((loop,i)=>{if(!Array.isArray(loop)||!loop.length)fail('patrol '+i+' is empty');for(const [x,y] of loop)if(!walkable(x+.5,y+.5))fail('patrol '+i+' point '+x+','+y+' is not floor');});
+ const dogPatrols=raw.dogPatrols??[];
+ if(!Array.isArray(dogPatrols)||new Set(dogPatrols).size!==dogPatrols.length||dogPatrols.some(i=>!Number.isSafeInteger(i)||i<0||i>=patrols.length))fail('invalid security dog patrol');
  const raid=raw.raid??null;
  if(raid&&(!Number.isSafeInteger(raid.rounds)||raid.rounds<2||!Number.isSafeInteger(raid.afterGrab)||raid.afterGrab<2||!Number.isSafeInteger(raid.gang)||raid.gang<1||raid.gang>=patrols.length||!Array.isArray(raid.gate)||cell(...raid.gate)!=='+'||typeof raid.room!=='string'))fail('raid needs rounds, a gang smaller than the patrols, a gate door and a room');
  const siege=raw.siege??null;
@@ -116,7 +118,7 @@ export function parseLevel(raw){
   objectiveRoom:raw.objectiveRoom,exitRoom:raw.exitRoom,intel:intel?{x:intel.x,y:intel.y,room:intel.room,...(intel.revealDevice?{revealDevice:intel.revealDevice}:{}),...(intel.roundsAfterPrimary!=null?{roundsAfterPrimary:intel.roundsAfterPrimary}:{}),...(intel.expiresAtRound!=null?{expiresAtRound:intel.expiresAtRound,...(intel.extensionDevice?{extensionDevice:intel.extensionDevice}:{})}:{})}:null,
   ...(raw.requiresIntel===true?{requiresIntel:true}:{}),...(raw.combatZone===true?{combatZone:true}:{}),...(raid?{raid:{rounds:raid.rounds,afterGrab:raid.afterGrab,gang:raid.gang,gate:[...raid.gate],room:raid.room}}:{}),...(siege?{siege:{rounds:siege.rounds,room:siege.room,area:{...siege.area},waves:siege.waves.map(v=>({after:v.after,gang:v.gang,gate:[...v.gate]}))}}:{}),
   grid:[...grid],w,h,exit:exits[0],objective:dossiers[0],
-  furniture:furniture.map(p=>({...p})),thinWalls:thinWalls.map(t=>({...t})),builtins:builtins.map(b=>({...b})),patrols:patrols.map(l=>l.map(p=>[...p])),
+  furniture:furniture.map(p=>({...p})),thinWalls:thinWalls.map(t=>({...t})),builtins:builtins.map(b=>({...b})),patrols:patrols.map(l=>l.map(p=>[...p])),dogPatrols:[...dogPatrols],
   operations:ops?{sites:ops.sites||[],extractions:ops.extractions||[],doors:ops.doors||[],reinforcements:ops.reinforcements||[]}:null,
   security:{sensors,terminals:sec.terminals||[],computers:sec.computers||[],alarms:sec.alarms||[],breakers:sec.breakers||[],locks:sec.locks||[]},
   vents,rooms:raw.rooms||[],zones,floor:raw.floor||'service',lights,
@@ -138,7 +140,7 @@ export function zoneAt(level,x,y){for(const z of level.zones)if(x>=z.x&&x<z.x+z.
 // (sim.js reads lighting through environment.js, which reads levels).
 export function makeLevel(level,makeSim,{mode='realtime',rescue=null,contractRequiresIntel=false,encounterTier='professional',encounterSeed=0,civilians=[],patrolsLate=0,extraMelee=false}={}){
  const called=mode==='turns'&&!rescue?policeResponse(level.id):null,police=called===null?null:called+patrolsLate;
- const sim=makeSim(level.grid,{mode,civilians,police,rescue,encounterTier,encounterSeed,extraMelee,rescueOnly:!!rescue,eliminateAll:level.combatZone===true&&mode==='turns'&&!rescue,raid:mode==='turns'&&!rescue?level.raid??null:null,siege:mode==='turns'&&!rescue?level.siege??null:null,vents:level.vents,builtins:level.builtins,furniture:level.furniture,security:level.security,objectiveTile:level.objective,exitTile:level.exit,patrols:(isOddCrew(encounterTier)?level.patrols.slice(0,ODD_CREW):level.patrols).map(l=>l.map(p=>[...p]))});
+ const sim=makeSim(level.grid,{mode,civilians,police,rescue,encounterTier,encounterSeed,extraMelee,dogPatrols:level.dogPatrols,rescueOnly:!!rescue,eliminateAll:level.combatZone===true&&mode==='turns'&&!rescue,raid:mode==='turns'&&!rescue?level.raid??null:null,siege:mode==='turns'&&!rescue?level.siege??null:null,vents:level.vents,builtins:level.builtins,furniture:level.furniture,security:level.security,objectiveTile:level.objective,exitTile:level.exit,patrols:(isOddCrew(encounterTier)?level.patrols.slice(0,ODD_CREW):level.patrols).map(l=>l.map(p=>[...p]))});
  sim.scenario=level.id;sim.level=level;
  if(rescue)sim.state.message='Localiza al '+rescue.name.toLowerCase()+', escóltalo y extrae a los tres con vida.';
  else if(sim.state.eliminateAll)sim.state.message='Zona de combate: acabad con los '+sim.state.guards.length+' rivales y volved al punto de recogida.';

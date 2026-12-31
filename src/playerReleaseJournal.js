@@ -1,7 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
- {id:'seamless-campaign-entry',kind:'improvement',text:'La copia de Biolab del encargo de Helix abre Black Ledger sin reputación: un contrato normal que tira del hilo. La reputación sigue siendo otra vía.'},
+ {id:'seamless-campaign-entry',kind:'improvement',text:'La campaña llega como un encargo más: con reputación, un trabajo anónimo en Helix; la copia de Biolab también tira del hilo. Black Ledger se destapa ya dentro.'},
  {id:'handoff-patron-trust',kind:'new',text:'A quién entregas las pruebas de Black Ledger importa: el destinatario gana confianza (anticipos y tarifas) y el rival se entera tarde y corta concesiones.'},
  {id:'black-ledger-desenlace',kind:'improvement',text:'Black Ledger estrena desenlace: qué logró la investigación, a qué precio y qué contacto se gana tu confianza. Los expedientes guardan el cierre.'},
  {id:'campaign-world-heat',kind:'improvement',text:'La campaña y las operaciones libres calientan la ciudad donde ocurren y complican la vuelta a casa, como los encargos. Una noche limpia enfría.'},

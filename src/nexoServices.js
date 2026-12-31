@@ -66,14 +66,14 @@ export function createNexoServices(dialog,{getWallet,allowed,onChange,openMain,o
    const restoreArchiveFocus=dialog.open&&list.contains(doc.activeElement);
    list.replaceChildren();
    const card=doc.createElement('article');card.className='nexo-service-item';card.dataset.nexoDossier='main';
-   const tag=doc.createElement('small');tag.textContent='CANAL RESERVADO · BLACK LEDGER';
+   const tag=doc.createElement('small');tag.textContent=board?.cover?'CANAL ANÓNIMO · ENCARGO':'CANAL RESERVADO · BLACK LEDGER';
    const name=doc.createElement('strong');
    const brief=doc.createElement('p');
    const note=doc.createElement('small');
    if(!board){name.textContent='Canal no disponible';brief.textContent='No se ha podido consultar el expediente.';}
    else if(board.kind==='main'||board.kind==='followup'){
     name.textContent=board.title;brief.textContent=board.brief;
-    note.textContent=(board.kind==='main'?'Trama principal · ':'Seguimiento · ')+'Black Ledger';
+    note.textContent=board.cover?'Trabajo de recuperación':(board.kind==='main'?'Trama principal · ':'Seguimiento · ')+'Black Ledger';
    }else{
     name.textContent=board.kind==='decision'?'Decisión pendiente':'Expediente cerrado';
     brief.textContent=board.kind==='decision'?'Elige el destino de las pruebas desde la campaña.':'No hay más encargos de la trama disponibles.';

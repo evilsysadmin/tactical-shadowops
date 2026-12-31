@@ -1579,17 +1579,19 @@ try{
  await page.evaluate(()=>{const key='tactical-shadowops:economy:v1',wallet=JSON.parse(localStorage.getItem(key)||'null')??{version:1,starterWalletRepaired:true,balance:100,issued:0,settled:0};wallet.mercenary={...(wallet.mercenary??{}),reputation:Math.max(15,wallet.mercenary?.reputation??0)};localStorage.setItem(key,JSON.stringify(wallet));});
  await freshReload();await page.locator('#mission-selection').waitFor({state:'visible',timeout:30000});
  await page.locator('#hub-open-comms').click();
- // Now there is a name on the other end, and a way in at every size.
+ // Now an anonymous contact offers a routine job, and a way in at every size.
+ // Nothing names the plot until the first chapter is done.
  {const before=page.viewportSize();
   for(const [width,height] of [[1728,850],[1366,768],[1024,640],[360,800],[390,844],[430,932]]){
    await page.setViewportSize({width,height});assert.ok(await page.locator('#campaign-start').isVisible());
    if(width>=1024)assert.ok(await page.locator('#campaign-start').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight),'the way in fits '+width);
-   assert.equal(await page.locator('#hub-chapter-progress [aria-current=step]').count(),1);assert.match(await page.locator('#hub-chapter').textContent(),/CAPÍTULO 01/);
+   assert.ok(await page.locator('#hub-chapter-progress').isHidden());assert.match(await page.locator('#hub-chapter').textContent(),/ENCARGO ANÓNIMO/);
+   assert.doesNotMatch(await page.locator('#story-dossier').innerText(),/Black Ledger/,'the contact never names the plot');
   }
   await page.setViewportSize(before);}
  await page.locator('#campaign-start').click();
  await waitForLaunch(page,u=>u.searchParams.get('campaign')==='black-ledger'&&u.searchParams.get('stage')==='0'&&u.searchParams.get('scenario')==='lab-v1');
- await page.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});assert.match(await page.locator('#briefing-campaign').textContent(),/Etapa 1\/3/);
+ await page.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});assert.match(await page.locator('#briefing-campaign').textContent(),/ENCARGO ANÓNIMO/);assert.doesNotMatch(await page.locator('#briefing-campaign').textContent(),/Black Ledger|Etapa 1\/3/);
  await prepare(page);await page.locator('#deploy-squad').click();await page.locator('#game canvas').waitFor({state:'visible'});
  await page.reload({waitUntil:'domcontentloaded'});await page.locator('#pause').waitFor({state:'visible',timeout:20000});
  assert.equal((await launchOf(page)).get('stage'),'0');assert.equal(await page.locator('#deploy-squad').isVisible(),false);
@@ -1618,7 +1620,7 @@ try{
  await page.mouse.click(campaignExitPoint.x,campaignExitPoint.y);
  const campaignReport=page.locator('#report'),nextStage=campaignReport.locator('#report-campaign-next');
  await nextStage.waitFor({state:'visible'});
- assert.match(await campaignReport.locator('#report-campaign').textContent(),/Siguiente: Banco Aurelia/);
+ assert.match(await campaignReport.locator('#report-campaign').textContent(),/Black Ledger · Etapa completada · 1\/3 · Siguiente: Banco Aurelia/,'the first success is the reveal');
  const campaignViewport=page.viewportSize();
  await page.setViewportSize({width:730,height:280});
  assert.ok(await nextStage.evaluate(button=>{

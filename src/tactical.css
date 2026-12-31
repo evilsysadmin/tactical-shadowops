@@ -1592,6 +1592,7 @@ svg[hidden]{display:none}
 #body-picker button:disabled small{color:#8c9692}
 #body-picker button:disabled .body-card-art{filter:grayscale(1) brightness(.5)}
 #story-dossier[data-unheard] :is(#story-kind,#hub-chapter,#hub-chapter-progress,#hub-story-transmission,#campaign-status,#campaign-handoff,#campaign-start){display:none!important;}
+#story-dossier[data-cover] #hub-chapter-progress{display:none!important;}
 button[data-scenario-option][hidden],.mission-options>button[hidden]{display:none!important;}
 
 #mission-deadline[data-police-coming]{color:#ffcb83;font-weight:700;border-left:3px solid #e6a14e;padding-left:.4rem;}

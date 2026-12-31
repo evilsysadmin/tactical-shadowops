@@ -54,6 +54,11 @@ export const SIDE_JOBS=Object.freeze([
  {id:'cipher-dock-ledger',scenario:'docks-v1',client:'Cipher',title:'La ruta del dinero',brief:'El manifiesto de Capitanía identifica la ruta de unas transferencias. Quiero la copia y los documentos de Radio. Rook preferiría que nadie los leyera. Sin ruido.',minReputation:16,pay:380,conflictGroup:'dock-ledger',requiresCompletedJob:'rook-docks',requiresIntel:true,requiresClean:true},
  {id:'rook-dock-ledger-followup',scenario:'warehouse-v1',client:'Rook',title:'Una entrega cerrada',brief:'El manifiesto nos dio un almacén. Retirad el expediente del Archivo, descargad los datos del Almacén y dejad esa zona sin luz para que podamos desmontar la ruta.',minReputation:18,pay:480,tier:'street',requiresCompletedJob:'rook-dock-ledger',requiresComputer:Object.freeze({id:'computer-hall',label:'Almacén'}),requiresBreaker:Object.freeze({id:'breaker-east',label:'Almacén'})},
  {id:'cipher-dock-ledger-followup',scenario:'bank-v1',client:'Cipher',title:'Partidas cruzadas',brief:'Las dos listas del muelle señalan cuentas de una misma firma. Necesito el expediente de la Cámara, los anexos del Archivo y los datos de Dirección para demostrarlo.',minReputation:18,pay:700,requiresCompletedJob:'cipher-dock-ledger',requiresIntel:true,requiresComputer:Object.freeze({id:'computer-office',label:'Dirección'})},
+ // Each branch follows the same freight network through a different patron.
+ {id:'rook-rail-cut',scenario:'rail-yard-v1',client:'Rook',title:'El vagón equivocado',brief:'El almacén llevaba una lista de vagones. Hay uno que nunca se descarga. Defended el transmisor de la caseta hasta que nos pase sus registros; si vienen, es que hemos acertado.',minReputation:18,pay:520,siege:true,requiresCompletedJob:'rook-dock-ledger-followup',storyCase:true,retryable:true},
+ {id:'cipher-rail-proof',scenario:'rail-yard-v1',client:'Cipher',title:'El vagón que no existe',brief:'Las cuentas cruzadas pagan por un tren que, según el registro oficial, no existe. Copiad la señal de salida y proteged el transmisor. Quiero saber quién ordena los movimientos.',minReputation:18,pay:520,siege:true,requiresCompletedJob:'cipher-dock-ledger-followup',storyCase:true,retryable:true},
+ {id:'rook-garage-witness',scenario:'garage-v1',client:'Rook',title:'El hombre de la caseta',brief:'El registro del tren nos dio un nombre. Tiene miedo de hablar y lo han encerrado en un aparcamiento. Sacadlo por la rampa. Que pueda contarme quién llevaba los vagones.',minReputation:20,pay:480,tier:'street',storyCase:true,retryable:true,requiresCompletedJob:'rook-rail-cut',rescue:Object.freeze({id:'rook-rail-witness',name:'Señalista',x:2.5,y:13.5})},
+ {id:'cipher-garage-witness',scenario:'garage-v1',client:'Cipher',title:'Declaración viva',brief:'La transmisión identifica al señalista que certificaba los movimientos falsos. Le han localizado antes que nosotros. Sacadlo vivo del aparcamiento. Su testimonio cierra la cadena de pruebas.',minReputation:20,pay:500,tier:'street',storyCase:true,retryable:true,requiresCompletedJob:'cipher-rail-proof',rescue:Object.freeze({id:'cipher-rail-witness',name:'Señalista',x:2.5,y:13.5})},
  {id:'rook-club-papers',scenario:'biker-club-v1',client:'Rook',title:'Visita al club',brief:'Los moteros tienen en el despacho del club unos papeles que no son suyos y los enseñan como un trofeo. No hay cámaras. No les hacen falta: va todo el mundo armado.',minReputation:12,pay:390,tier:'street',crew:'bikers'},
  {id:'rook-club-lights',scenario:'biker-club-v1',client:'Rook',title:'Avería general',brief:'Los moteros tienen fiesta y yo tengo un amigo que necesita que no se vea nada durante un rato. Cortad la luz desde el Taller, llevaos los papeles del despacho y que nadie la arregle hasta que estéis fuera.',minReputation:13,pay:410,tier:'street',crew:'bikers',requiresBreaker:Object.freeze({id:'breaker-club',label:'Taller'})},
  // The evidence is on a bystander: find, subdue and search, never harm.
@@ -162,7 +167,7 @@ export function closedSideJobFiles(record){
  });
 }
 export function sideJobClosure(record,id){
- return normalizeMercenary(record?.mercenary,record?.issued,record?.settled).closed?.[id]??null;
+ const row=normalizeMercenary(record?.mercenary,record?.issued,record?.settled).closed?.[id];return row&&!row.success&&jobFor(id)?.retryable?null:row??null;
 }
 // A commitment is distinct from a settled job: a rejected rival was never
 // attempted, and must not affect success, reputation or payment statistics.
@@ -235,14 +240,14 @@ export function oddJobs(record){
 function allOffers(record){
  const state=normalizeMercenary(record?.mercenary,record?.issued,record?.settled);
  const brute=isBrute(state.conduct),ghosts=!brute&&isGhostly(state),funded=record?.mercenaryFinance?.advance?.id;
- const remaining=SIDE_JOBS.filter(j=>!j.odd&&(j.encore?state.encore?.kind===j.encore&&state.encore.client===j.client||j.id===funded:true)&&(!!j.encore||brute||!(j.brute||j.gentle)||j.id===funded)&&(ghosts||!j.message||j.id===funded)&&!state.closed?.[j.id]&&!(j.conflictGroup&&state.commitments?.[j.conflictGroup])&&helixFollowupAvailable(state.story,j)&&ferranOffered(j,record)&&(!j.requiresCompletedJob||state.closed?.[j.requiresCompletedJob]?.success===true)&&(!j.requiresPredecessorIntel||state.closed?.[j.requiresCompletedJob]?.intelSecured===true));
+ const remaining=SIDE_JOBS.filter(j=>!j.odd&&(j.encore?state.encore?.kind===j.encore&&state.encore.client===j.client||j.id===funded:true)&&(!!j.encore||brute||!(j.brute||j.gentle)||j.id===funded)&&(ghosts||!j.message||j.id===funded)&&(!state.closed?.[j.id]||j.retryable&&!state.closed[j.id].success)&&!(j.conflictGroup&&state.commitments?.[j.conflictGroup])&&helixFollowupAvailable(state.story,j)&&ferranOffered(j,record)&&(!j.requiresCompletedJob||state.closed?.[j.requiresCompletedJob]?.success===true)&&(!j.requiresPredecessorIntel||state.closed?.[j.requiresCompletedJob]?.intelSecured===true));
  // Typecast: a brute is called for rough work. Now and then, or when there is
  // none left, one ordinary contract turns up as a chance to be seen otherwise.
  if(brute){
   const affordable=j=>state.reputation>=j.minReputation,rough=remaining.filter(j=>!j.encore&&(j.brute||j.combat)&&affordable(j));
   const calm=remaining.filter(j=>!j.encore&&!j.brute&&!j.combat&&!j.branch&&!j.conflictGroup).sort((a,b)=>Number(!!b.gentle&&affordable(b))-Number(!!a.gentle&&affordable(a))||a.minReputation-b.minReputation)[0];
   const chance=calm&&(redemptionDue(record.settled)||!rough.length)?calm.id:null;
-  const typecast=remaining.filter(j=>rough.includes(j)||j.branch||!!j.encore||j.id===chance||j.id===funded);
+  const typecast=remaining.filter(j=>rough.includes(j)||j.storyCase&&affordable(j)||j.branch||!!j.encore||j.id===chance||j.id===funded);
   if(typecast.length)return typecast;
  }
  // He rings once there is a name to ring, and takes nobody else's place.
@@ -259,7 +264,7 @@ function allOffers(record){
 // after every operation, so standalone jobs are not buried by the catalogue.
 const opensMore=job=>SIDE_JOBS.some(j=>j.requiresCompletedJob===job.id);
 export function featuredSideJobs(record){
- const brute=isBrute(record?.mercenary?.conduct),rank=j=>j.branch||j.encore?3:j.message?2:brute&&!j.brute&&!j.combat?2:opensMore(j)?1:0;
+ const brute=isBrute(record?.mercenary?.conduct),rank=j=>j.branch||j.encore||j.storyCase?3:j.message?2:brute&&!j.brute&&!j.combat?2:opensMore(j)?1:0;
  const sorted=sideJobOffers(record).filter(j=>!j.odd&&j.client!==FERRAN).sort((a,b)=>rank(b)-rank(a)||b.minReputation-a.minReputation);
  const pinned=sorted.slice(0,2),rest=sorted.slice(2);
  if(rest.length&&rank(rest[0])<2){
@@ -322,7 +327,7 @@ export function bindSideJob(record,request,run,guns=[]){
  const {active:previous,homeward,...history}=state;
  if(homeward)return {ok:false};
  if(request===undefined)return record.away?{ok:false}:{ok:true,state:history};
- if(state.closed?.[request?.id]||previous?.id===request?.id)return {ok:false};
+ if(sideJobClosure(record,request?.id)||previous?.id===request?.id)return {ok:false};
  const job=sideJobOffers(record).find(j=>j.id===request?.id&&j.scenario===request?.scenario);
  const quote=job?sideJobQuote(record,job.id,request.terms??'standard'):null;
  const away=record.away?.city??null;

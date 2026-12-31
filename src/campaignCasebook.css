@@ -1,0 +1,10 @@
+#campaign-casebook{width:min(920px,94vw);max-height:88vh;overflow:auto;background:#18231f;color:#e3ddc9;border:1px solid #6f7a60;padding:0;box-shadow:0 12px 45px #000b}
+#campaign-casebook::backdrop{background:#080e10ba}
+#campaign-casebook>header{display:flex;justify-content:space-between;align-items:center;padding:16px 22px;background:#232f26;border-bottom:1px solid #6f7a60;position:sticky;top:0;z-index:1}
+#campaign-casebook h2{margin:0;font:600 19px/1.2 inherit}
+.casebook-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:18px}
+.casebook-file{background:#222e26;border:1px solid #465447;padding:14px;min-width:0}
+.casebook-file:first-child{grid-column:1/-1}.casebook-file h3{margin:0 0 8px;color:#e4c990;font-size:16px}.casebook-file p{margin:6px 0 12px;color:#bac2b0;line-height:1.4;font-size:14px}
+.casebook-file ol{padding:0;list-style:none;margin:0;display:grid;gap:6px}.casebook-file li{display:flex;align-items:center;gap:10px;border-top:1px solid #435145;padding:8px 0;min-width:0}.casebook-file li>div{flex:1;min-width:0}.casebook-file li small{display:block;color:#aab6ab;overflow-wrap:anywhere}.casebook-status{font-size:11px;color:#a6b0a9;min-width:68px}.casebook-file li[data-state=complete] .casebook-status{color:#a1d6b1}.casebook-file li[data-state=available] .casebook-status{color:#ecd49b}.casebook-file li[data-state=failed] .casebook-status{color:#ebae90}
+#campaign-casebook button{padding:7px 10px;background:#364336;color:#eadfba;border:1px solid #77816b;cursor:pointer;white-space:nowrap}#campaign-casebook button:hover{border-color:#e4c990}
+.casebook-recovery{border-color:#8f7951}@media(max-width:650px){.casebook-body{grid-template-columns:1fr;padding:10px}.casebook-file li{gap:6px}.casebook-status{min-width:60px}}

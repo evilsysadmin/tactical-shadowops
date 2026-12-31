@@ -3443,6 +3443,7 @@ try{
   assert.equal(wallet.settled,wallet.issued);
   await rescuePage.locator('#report-missions').click();
   await waitForLaunch(rescuePage,u=>!u.searchParams.has('sidejob')&&!u.searchParams.has('scenario'));
+  const rescueReturn=rescuePage.locator('#homeward');await rescueReturn.waitFor({state:'visible',timeout:60000});await rescueReturn.locator('[data-homeward=cross]').click();await rescueReturn.locator('[data-homeward=done]').click();
   await rescuePage.locator('#hub-open-comms').click();
   await rescuePage.locator('#story-dossier').waitFor({state:'visible',timeout:60000});
   assert.equal(await rescuePage.locator('#free-operations').evaluate(e=>e.open),false);

@@ -19,3 +19,6 @@
 #homeward .homeward-risk{display:flex;align-items:baseline;gap:8px;margin-top:10px;}#homeward .homeward-risk b{font:400 1.9rem/1 'Depot Stencil',Impact,sans-serif;color:#ffb08f;}#homeward .homeward-risk[data-safe] b{color:#9fd8b4;}
 #homeward #homeward-guns .depot-rack-sprite{overflow:hidden;pointer-events:none;}
 #homeward #homeward-guns .depot-rack-sprite img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;}
+
+#homeward .border-copy{max-height:100%;overflow:auto;}
+#homeward .homeward-call{min-height:34px;padding:5px 10px;margin-bottom:5px;}

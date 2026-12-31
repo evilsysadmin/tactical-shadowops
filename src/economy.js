@@ -1,3 +1,4 @@
+import {normalizeBallisticEvidence,missionBallisticRows,settleBallisticEvidence} from './ballisticEvidence.js';
 import {BETRAN_RECON_PRICE,betranReconJobs,normalizeBetranRecon,betranReconMatches} from './betranRecon.js';
 import {normalizeTemporaryHire,releaseTemporaryHire} from './temporaryHire.js';
 import {normalizeBrokerRequests,settleBrokerRequests,placeBrokerRequest,declineBrokerRequest,readRequestMessages,requestQuote,buyMarketSupply} from './brokerRequests.js';
@@ -102,8 +103,8 @@ export function sanitizeEconomy(value,legacyChoices={}){
  const magazines=normalizeMagazines(value?.magazines,equipmentUnits.weapons);
  const away=instances.ok?normalizeAway(value?.away,instances.ledger,count(value?.settled)):null;
  const trips=count(value?.trips),done=Math.min(issued,count(value?.settled));
- const looseEnds=normalizeLooseEnds(value?.looseEnds);
- return {magazines,...(Object.keys(looseEnds).length?{looseEnds}:{}),...(done>=MONTH?{rentPaid:normalizeRentPaid(value?.rentPaid,done)}:{}),...(trips?{trips}:{}),...(away?{away}:{}),...(resale?{resale}:{}),...(armor.items.length?{armor}:{}),...(blades.items.length?{blades}:{}),...(papers.items.length?{papers}:{}),...(valuables.length?{valuables}:{}),...(brokerVisits?{brokerVisits}:{}),...(Object.keys(supplyRequests.active).length||supplyRequests.messages.length?{supplyRequests}:{}),...(Object.keys(brokerTies).length?{brokerTies}:{}),...recruitment,...temporaryHire,...personnelDeployment,...companyCheckpoint,...(Object.keys(mercenaryWounds).length?{mercenaryWounds}:{}),...(Object.keys(mercenaryInjuries).length?{mercenaryInjuries}:{}),...(value?.mercenaryFinance?{mercenaryFinance:normalizeAdvanceFinance(value.mercenaryFinance,issued,count(value?.settled))}:{}),...(value?.mercenary?{mercenary:normalizeMercenary(value.mercenary,issued,count(value?.settled))}:{}),...(jammerDeployment?{jammerDeployment}:{}),...roundDeployment,...(deployment?{weaponDeployment:deployment}:{}),weaponInstances:instances.ok?instances.ledger:null,...(recon?{recon}:{}),...(betranRecon?{betranRecon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)).filter(id=>Object.hasOwn(equipmentUnits.weapons,id)),...(starterUnitsSold(value?.starterUnitsSold)?{starterUnitsSold:starterUnitsSold(value.starterUnitsSold)}:{}),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),gadgetStock:normalizeGadgetStock(fresh?{jammers:0,vendorJammers:1}:value?.gadgetStock),ammoWarehouse:1,ammoStock,vendorStock:fresh?initialNexoStock():normalizeVendorStock(value?.vendorStock),nexoReputation,nexoSpecialOffer:normalizeSpecialOffer(value?.nexoSpecialOffer),equipmentUnits};
+ const looseEnds=normalizeLooseEnds(value?.looseEnds),ballisticEvidence=normalizeBallisticEvidence(value?.ballisticEvidence,done);
+ return {magazines,...(ballisticEvidence.length?{ballisticEvidence}:{}),...(Object.keys(looseEnds).length?{looseEnds}:{}),...(done>=MONTH?{rentPaid:normalizeRentPaid(value?.rentPaid,done)}:{}),...(trips?{trips}:{}),...(away?{away}:{}),...(resale?{resale}:{}),...(armor.items.length?{armor}:{}),...(blades.items.length?{blades}:{}),...(papers.items.length?{papers}:{}),...(valuables.length?{valuables}:{}),...(brokerVisits?{brokerVisits}:{}),...(Object.keys(supplyRequests.active).length||supplyRequests.messages.length?{supplyRequests}:{}),...(Object.keys(brokerTies).length?{brokerTies}:{}),...recruitment,...temporaryHire,...personnelDeployment,...companyCheckpoint,...(Object.keys(mercenaryWounds).length?{mercenaryWounds}:{}),...(Object.keys(mercenaryInjuries).length?{mercenaryInjuries}:{}),...(value?.mercenaryFinance?{mercenaryFinance:normalizeAdvanceFinance(value.mercenaryFinance,issued,count(value?.settled))}:{}),...(value?.mercenary?{mercenary:normalizeMercenary(value.mercenary,issued,count(value?.settled))}:{}),...(jammerDeployment?{jammerDeployment}:{}),...roundDeployment,...(deployment?{weaponDeployment:deployment}:{}),weaponInstances:instances.ok?instances.ledger:null,...(recon?{recon}:{}),...(betranRecon?{betranRecon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)).filter(id=>Object.hasOwn(equipmentUnits.weapons,id)),...(starterUnitsSold(value?.starterUnitsSold)?{starterUnitsSold:starterUnitsSold(value.starterUnitsSold)}:{}),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),gadgetStock:normalizeGadgetStock(fresh?{jammers:0,vendorJammers:1}:value?.gadgetStock),ammoWarehouse:1,ammoStock,vendorStock:fresh?initialNexoStock():normalizeVendorStock(value?.vendorStock),nexoReputation,nexoSpecialOffer:normalizeSpecialOffer(value?.nexoSpecialOffer),equipmentUnits};
 }
 export function readEconomy(storage){
  const choices=readDeployment(storage);let data=null;
@@ -263,15 +264,23 @@ function settleRun(storage,id,report,contract,sideJobContext,personnelAgents,rec
  if(!rounds.ok)return {accepted:false,record,payment:null};
  const next={...record,...delivery,nexoSpecialOffer:nextSpecialOffer(record,id,report,delivery.nexoReputation),equipmentUnits,weaponInstances:serviced,balance:record.balance+payment.total,settled:id,...(record.mercenaryFinance?{mercenaryFinance:finance.finance}:{}),...(record.mercenary||patron.talked?{mercenary:patron.state}:{}),ammoStock:rounds.stock};delete next.jammerDeployment;delete next.roundDeployment;
  delete next.personnelDeployment;
+ // The investigation advances once per settled operation. Its casework retains
+ // the exact gun serial even after the crew sells or abandons that weapon.
+ const city=sideJobContext?jobSite(sideJobContext)?.city:typeof report.ballisticSite==='string'?(jobSite({scenario:report.ballisticSite})?.city??HOME_CITY):null,owned=new Set([...(serviced?.items??[]),...(record.away?.home?.items??[])].map(g=>g.serial));
+ const binding=record.weaponDeployment?.run===id?record.weaponDeployment:null;
+ const documented=Array.isArray(report.casingEvidence)&&report.casingEvidence.length>0;
+ const evidence=(!recoverMissingSnapshot&&city&&!report.combatZone&&!report.siege&&report.clean!==true&&(documented||sideJobContext&&heatGain(sideJobContext,report)))?missionBallisticRows(report,binding,serviced?.items??[],city,id):{rows:[],legacy:[]};
+ const investigation=settleBallisticEvidence(record.ballisticEvidence,evidence.rows,id,owned);next.ballisticEvidence=investigation.evidence;
+ if(investigation.evidence.length&&!next.mercenary)next.mercenary=patron.state;
+ if(next.mercenary&&(investigation.matched.length||evidence.legacy.length))next.mercenary={...next.mercenary,traced:[...new Set([...(next.mercenary.traced??[]),...investigation.matched,...evidence.legacy])]};
  // Guns that came out of a job abroad still have to cross the border.
  if(!recoverMissingSnapshot&&sideJobContext&&next.mercenary){
   const staying=awayFrom(record);
-  const before=new Set((record.weaponInstances?.items??[]).map(i=>i.serial)),sent=record.weaponDeployment?.run===id?deploymentSerials(record.weaponDeployment):[];
-  const fired=report.clean===true?[]:Object.entries(report.equipmentUse??{}).flatMap(([name,slots])=>Object.keys(slots).filter(slot=>slots[slot]>0&&!(Array.isArray(report.cleanedWeaponSlots?.[name])&&report.cleanedWeaponSlots[name].includes(slot))).map(slot=>record.weaponDeployment?.run===id?record.weaponDeployment.assignments?.[name]?.[slot]:null));
-  next.mercenary={...next.mercenary,...homewardAfter(sideJobContext,next.mercenary,id,{fired:heatGain(sideJobContext,report)?fired:[],carried:[...sent,...(serviced?.items??[]).map(i=>i.serial).filter(s=>!before.has(s))]})};
-  const scene=sceneAfter({run:id,city:jobSite(sideJobContext)?.city,heat:heatGain(sideJobContext,report),items:serviced?.items??[],fired,report,mercenary:next.mercenary});if(scene)next.mercenary.scene=scene;
+  const before=new Set((record.weaponInstances?.items??[]).map(i=>i.serial)),sent=binding?deploymentSerials(binding):[];
+  const fired=[...new Set([...evidence.legacy,...evidence.rows.map(row=>row.serial)])];
+  next.mercenary={...next.mercenary,...homewardAfter(sideJobContext,next.mercenary,id,{fired:[],carried:[...sent,...(serviced?.items??[]).map(i=>i.serial).filter(s=>!before.has(s))]})};
+  const scene=sceneAfter({run:id,city,heat:heatGain(sideJobContext,report),items:serviced?.items??[],fired,report,mercenary:next.mercenary});if(scene)next.mercenary.scene=scene;
   if(jobRoute(sideJobContext)?.watch>0)next.papers=usePapers(record.papers,nightBurn(heatGain(sideJobContext,report)));
-  // Staying in town: the road home comes later.
   if(staying)delete next.mercenary.homeward;
  }
  next.rentPaid=record.rentPaid??0;
@@ -777,8 +786,8 @@ function buyRoadFile(record,broker,expected){
 // What is known of a gun: nothing at all until somebody has looked it up.
 export function knownRecord(record,gun){
  if(!gun||!(record?.mercenary?.checked??[]).includes(gun.serial))return null;
- const traced=(record.mercenary.traced??[]).includes(gun.serial);const owner=gunOwner(gun),named=!!owner&&(record.mercenary.named??[]).includes(gun.serial);
- return {level:gunRecord(gun,traced),tale:gunTale(gun),traced,...(owner&&!named?{askable:true}:{}),...(named?{owner,who:ownerWords(owner,record.mercenary.framed)}:{})};
+ const traced=(record.mercenary.traced??[]).includes(gun.serial),ballistics=traced?(record.ballisticEvidence??[]).filter(row=>row.serial===gun.serial&&row.matchAt<=record.settled):[];const owner=gunOwner(gun),named=!!owner&&(record.mercenary.named??[]).includes(gun.serial);
+ return {level:gunRecord(gun,traced),tale:gunTale(gun),traced,...(ballistics.length?{ballistics}:{}),...(owner&&!named?{askable:true}:{}),...(named?{owner,who:ownerWords(owner,record.mercenary.framed)}:{})};
 }
 export function tradeWithBroker(storage,action,broker,id,expected,liveChoices={}){
  const record=readEconomy(storage);

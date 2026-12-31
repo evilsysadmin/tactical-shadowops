@@ -36,7 +36,7 @@ export function rideHome(record,{cross,craft=50,papers=null,done},doc=document){
   const cost=[r.earned&&contact.name+' paga +'+r.earned+' €',taken&&'Se quedan: '+taken,r.fine&&(r.hot?'Abogado y multa':'Multa')+': −'+r.fine+' €',r.papers&&'Esos nombres ya no valen',r.hot&&'Reputación −4'].filter(Boolean).join(' · ');
   who.remove();row.replaceWith(line);risk.replaceWith(make('p','border-seen',cost));go.replaceChildren(make('strong','','Seguir'));go.onclick=()=>dialog.close();go.dataset.homeward='done';dialog.dataset.settled='';go.focus();
  };
- if(contact){const call=make('button','','Llamar a '+contact.name),reply=make('p','homeward-contact','');call.type='button';reply.hidden=true;call.onclick=()=>{reply.hidden=false;reply.textContent=contact.name+' · '+contact.line+' Puede quedarse las armas marcadas para venta.';};copy.append(call,reply);}
+ if(contact){const call=make('button','homeward-call','Llamar a '+contact.name),reply=make('p','homeward-contact','');call.type='button';reply.hidden=true;call.onclick=()=>{reply.hidden=false;reply.textContent=contact.name+' · '+contact.line+' Puede quedarse las armas marcadas para venta.';};copy.append(call,reply);}
  copy.append(make('p','homeward-contact','Pulsa cada arma para elegir si la llevas, la tiras al río'+(contact?' o se la vendes a tu contacto.':'.')));
  choices.append(go);dialog.addEventListener('cancel',e=>{if(!('settled' in dialog.dataset))e.preventDefault();});dialog.addEventListener('close',()=>{dialog.remove();done();});
  copy.prepend(make('small','',home.watch?'Último puente antes de la frontera':'Antes de volver a Barcelona'),title);copy.append(row,who,risk,choices);dialog.append(copy);doc.body.append(dialog);paint();dialog.showModal();go.focus();return dialog;

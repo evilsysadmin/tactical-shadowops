@@ -1410,7 +1410,7 @@ function drawsWarehouseRounds(){return campaignStage===null||campaignStage===1;}
 function returnsWarehouseRounds(report){return campaignStage===null||report?.success!==true||campaignStage>=CAMPAIGN_STAGES.length;}
 function settleFieldMission(report,contract){
  const before=readEconomy(deploymentStorage());
- const bound=sideJobSettlement({...report,...(returnsWarehouseRounds(report)?{roundsCarried:carriedRoundsEvidence(sim.state.agents)}:{}),jammerRecovery:jammerRecoveryEvidence(sim.state),lootedJammers:lootedJammerRecovery(sim.state),recoveredArmor:recoverableArmor(sim.state),pocketCash:pocketedCash(sim.state),valuables:pocketedValuables(sim.state),...(policeOutcome(sim.state)?{police:policeOutcome(sim.state)}:{}),...(sideJob?{mercenaryWounds:report.success?captureCampaignWounds(sim.state.agents,report):captureFailedWounds(sim.state.agents)}:{})},sideJob);
+ const bound=sideJobSettlement({...report,ballisticSite:scenario.id,...(returnsWarehouseRounds(report)?{roundsCarried:carriedRoundsEvidence(sim.state.agents)}:{}),jammerRecovery:jammerRecoveryEvidence(sim.state),lootedJammers:lootedJammerRecovery(sim.state),recoveredArmor:recoverableArmor(sim.state),pocketCash:pocketedCash(sim.state),valuables:pocketedValuables(sim.state),...(policeOutcome(sim.state)?{police:policeOutcome(sim.state)}:{}),...(sideJob?{mercenaryWounds:report.success?captureCampaignWounds(sim.state.agents,report):captureFailedWounds(sim.state.agents)}:{})},sideJob);
  const company=before.personnelDeployment?.companyRevision!==undefined;
  const evidence=company?{...bound.report,operation:sim.operation.label,personnelCasualties:(report.serviceLosses??[]).map(row=>row.serviceId)}:bound.report;
  const result=settleEconomyRun(deploymentStorage(),economyRun,evidence,contract,bound.context,sim.state.agents);
@@ -1427,9 +1427,11 @@ function renderMissionPayment(report,contract,committed){
  roundsLine.hidden=!(result.accepted&&result.returnedRounds>0);roundsLine.textContent=roundsLine.hidden?'':'Munición devuelta al almacén: '+result.returnedRounds+(result.returnedRounds===1?' cartucho':' cartuchos');
  const unmet=unmetContractRequirements(sideJob,report);
  if(sideJob&&result.accepted&&report.success&&unmet.length)line.textContent='Extracción conseguida · Contrato incumplido: '+unmet.join('; ')+'. Sin remuneración contractual; conserva el saqueo extraído. · Saldo: '+result.record.balance+' €';
- if(report.casingsRecovered)line.textContent+=' · Casquillos retirados: '+report.casingsRecovered;
+ if(report.casingEvidence?.length){const left=report.casingEvidence.reduce((n,row)=>n+row.left,0);line.textContent+=' · Casquillos retirados: '+(report.casingsRecovered??0)+' · En la escena: '+left;}else if(report.casingsRecovered)line.textContent+=' · Casquillos retirados: '+report.casingsRecovered;
  if(sideJob&&result.accepted)line.textContent+=' · Reputación: '+result.record.mercenary.reputation+'/100';
  renderReportBill(line,bill?result.payment.items:[]);
+ let forensic=el('report-ballistic-evidence');if(!forensic){forensic=document.createElement('p');forensic.id='report-ballistic-evidence';forensic.className='briefing-note';line.after(forensic);}
+ const cases=result.accepted?(result.record.ballisticEvidence??[]).filter(row=>row.run===economyRun):[];forensic.hidden=!cases.length;forensic.textContent=cases.map(row=>{const gun=result.record.weaponInstances.items.find(g=>g.serial===row.serial),name=gun?.identified!==false&&gun?(gun.nickname||weaponDefinition(gun.model).name):'Arma recuperada';return name+' #'+row.serial+' · '+row.left+' de '+row.fired+' casquillos en la escena · '+(row.matchAt===economyRun?'Cotejo inmediato':'Peritaje pendiente');}).join(' / ');
  let disposal=el('report-away-disposal');if(!disposal){disposal=document.createElement('button');disposal.id='report-away-disposal';disposal.type='button';disposal.textContent='Deshacerse de armas antes de salir';disposal.onclick=openAwayDisposal;line.after(disposal);}disposal.hidden=!(result.accepted&&result.record.away);
  el('report-payment-metric').textContent=result.accepted?'+'+result.payment.total+' €':'—';
  let loot=el('report-salvage');if(!loot){loot=document.createElement('p');loot.id='report-salvage';loot.setAttribute('role','status');line.after(loot);}

@@ -81,7 +81,7 @@ export function carriedWeaponPlan(state,agent,id,key=agent?.loadout?.activeSlot)
   depositQualities(grades,currentCaliber,slotGivenRounds(slot,{magazine:!!slot.lootWeapon}));
   const reserve=pool[weapon.caliber]??0;delete pool[weapon.caliber];
   const taken=takeQualities(grades,weapon.caliber,reserve),tracked=tracksRounds(slot)||tracksRounds(original);
-  return {ok:true,reason:null,key,guard,slot:{weapon:id,magazine:0,reserve,...(tracked?{magazineRounds:[],reserveRounds:taken}:{}),...(source?.markingVisibility!==undefined?{markingVisibility:source.markingVisibility}:{}),lootWeapon:{guard,id,original:tracksRounds(original)?{...original,reserveRounds:{}}:original,ammoByCaliber:pool,roundQualities:grades,...(Number.isSafeInteger(source?.condition)?{condition:source.condition}:{}),...lootTraits(source)}}};
+  return {ok:true,reason:null,key,guard,slot:{weapon:id,magazine:0,reserve,...(tracked?{magazineRounds:[],reserveRounds:taken}:{}),...(source?.markingVisibility!==undefined?{markingVisibility:source.markingVisibility}:{}),lootWeapon:{guard,id,...(validLootAppearanceSeed(source?.appearanceSeed)?{appearanceSeed:source.appearanceSeed}:{}),original:tracksRounds(original)?{...original,reserveRounds:{}}:original,ammoByCaliber:pool,roundQualities:grades,...(Number.isSafeInteger(source?.condition)?{condition:source.condition}:{}),...lootTraits(source)}}};
  }
  return reject('not-owned');
 }

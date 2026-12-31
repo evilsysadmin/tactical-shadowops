@@ -3224,6 +3224,9 @@ try{
   await disputedPage.locator('#report').waitFor({state:'visible'});
   await disputedPage.locator('#report-missions').click();
   await waitForLaunch(disputedPage,u=>!u.searchParams.has('sidejob'));
+  const returnTrip=disputedPage.locator('#homeward');await returnTrip.waitFor({state:'visible',timeout:60000});
+  assert.match(await returnTrip.locator('.homeward-risk b').textContent(),/0 %/,'a quiet foreign return still offers disposal with no search risk');
+  await returnTrip.locator('[data-homeward=cross]').click();await returnTrip.locator('[data-homeward=done]').click();
   await open();
   assert.equal(await disputedPage.locator('[data-side-job="cipher-disputed-file"]').count(),0);
   await disputedPage.locator('.job-archive > summary').click();await pick('withdrawn:cipher-disputed-file');

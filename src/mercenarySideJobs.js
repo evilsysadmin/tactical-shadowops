@@ -338,9 +338,17 @@ export function bindSideJob(record,request,run,guns=[]){
 export function settleSideJob(record,run,report,context){
  const state=normalizeMercenary(record.mercenary,record.issued,record.settled);
  if(!state.active){
-  // Free operations and the campaign are talked about just the same.
-  const {conduct:before,heat:warm,scene:_old,...kept}=state,touch=recordTouch(state.touch,report),calm=touch.length?{...kept,touch}:kept,conduct=recordConduct(before,report),heat=settleHeat(warm),rest=Object.keys(heat).length?{...calm,heat}:calm;
-  return {ok:true,state:conduct.length?{...rest,conduct}:rest,payment:null,...(conduct.length||before||touch.length||state.touch?{talked:true}:{})};
+  // Free operations and the campaign are talked about just the same. A night
+  // with a known site heats its city and leaves a trail like paid work; without
+  // a site (legacy recovery, bare tests) the heat only cools, as before.
+  const site=typeof context?.scenario==='string'?{scenario:context.scenario}:null;
+  const {conduct:before,heat:warm,scene:_old,...kept}=state,touch=recordTouch(state.touch,report),calm=touch.length?{...kept,touch}:kept,conduct=recordConduct(before,report);
+  if(!site){
+   const heat=settleHeat(warm),rest=Object.keys(heat).length?{...calm,heat}:calm;
+   return {ok:true,state:conduct.length?{...rest,conduct}:rest,payment:null,...(conduct.length||before||touch.length||state.touch?{talked:true}:{})};
+  }
+  const trail=trailFor(state.trail,site,report,run),heat=settleHeat(warm,site,report,{trail,run}),rest=Object.keys(heat).length?{...calm,heat}:calm,withTrail=trail.length?{...rest,trail}:rest;
+  return {ok:true,state:conduct.length?{...withTrail,conduct}:withTrail,payment:null,...(conduct.length||before||touch.length||state.touch||trail.length?{talked:true}:{})};
  }
  const job=asTold(jobFor(state.active.id),record.settled);
  if(state.active.run!==run||context?.id!==job.id||context?.scenario!==job.scenario||

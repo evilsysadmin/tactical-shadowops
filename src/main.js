@@ -80,7 +80,7 @@ import {renderSquadStock} from './squadStockView.js';
 import {createNexoServices} from './nexoServices.js';
 import {jammerDeploymentPlan,jammerRecoveryEvidence,lootedJammerRecovery} from './gadgetStock.js';
 import {loadMarketBackdrop} from './art.js';
-import {discardAwayWeapons,homewardGuns,sceneGuns,leaveAtScene,choosePapers,tradeWithNexo,decideLooseEnd,settleRent,travelTo,travelHome,changeBlade,crewCraft,crewGunsmith,repairShopKnown,changeArmor,commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,lostContractRecoveryStatus,recoverLostContract,corruptContractRecoveryStatus,recoverCorruptContract,identifyEquipmentUnit,maintainEquipmentUnit,renameEquipmentUnit,changeMagazines,tagEquipmentUnit,upgradeEquipmentUnit,convertEquipmentCaliber,quoteMercenaryTreatment,treatMercenary,readMercenaryClinicPatients,quoteStoredCompanyHire,signStoredCompanyHire,readCompanyBriefing,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,tradeWithBroker,sellWeaponUnit,crossHome,raidFacts,settleRaid} from './economy.js';
+import {discardAwayWeapons,homewardGuns,sceneGuns,leaveAtScene,choosePapers,tradeWithNexo,decideLooseEnd,settleRent,travelTo,travelHome,changeBlade,crewCraft,crewGunsmith,repairShopKnown,changeArmor,commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,lostContractRecoveryStatus,recoverLostContract,corruptContractRecoveryStatus,recoverCorruptContract,identifyEquipmentUnit,maintainEquipmentUnit,renameEquipmentUnit,changeMagazines,tagEquipmentUnit,upgradeEquipmentUnit,convertEquipmentCaliber,quoteMercenaryTreatment,treatMercenary,readMercenaryClinicPatients,quoteStoredCompanyHire,signStoredCompanyHire,readCompanyBriefing,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,tradeWithBroker,sellWeaponUnit,crossHome,raidFacts,settleRaid,recordCampaignTrust} from './economy.js';
 import {readAudioPreferences,writeAudioPreferences,audioChannelEnabled} from './audioPreferences.js';
 import {planMagazines,changeSpares} from './magazines.js';
 import {deploymentRoundNeeds,applyDeploymentRounds,deploymentRoundSummary,unarmedOperatives,carriedRoundsEvidence} from './deploymentRounds.js';
@@ -1199,6 +1199,7 @@ function renderCampaignOutcome(report){
   if(!result.accepted){node.textContent='Black Ledger · Seguimiento no puntuable.';return;}
   if(!writeCampaign(deploymentStorage(),result.record)){node.textContent='Black Ledger · No se pudo guardar el seguimiento.';return;}
   campaignRecord=result.record;refreshCampaign();const route=campaignFollowup(campaignRecord);
+  if(route.completed)recordCampaignTrust(deploymentStorage(),followupId,economyRun);
   node.textContent='Black Ledger · '+route.name+' · '+(route.completed?'Seguimiento completado':'Seguimiento fallido · Puedes repetirlo');
   renderCampaignHandoff('report-campaign',true);return;
  }

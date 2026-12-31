@@ -217,14 +217,44 @@ export function disputedPatronFallout(record){
 }
 export function patronFalloutFor(record,client){return patronFallouts(record).find(row=>row.triggered&&row.client===client)??null;}
 const activeCosts=(active,job)=>{const costs=normalizeExpenses(active.costs,Number.isSafeInteger(active.fee)&&active.fee>0?active.fee:job.pay);return costs?{costs}:{};};
+// The Black Ledger handoff leaves a lasting patron relationship in the wallet.
+// The recipient trusts the crew; the rival learns of it only after two later
+// settled contracts, mirroring the disputed-file fallout. Evidence-only.
+export const CAMPAIGN_CLIENTS=Object.freeze({cipher:'Cipher',iris:'Iris'});
+function normalizeCampaignTrust(raw,settled){
+ const recipient=raw?.recipient,run=raw?.run;
+ if(!Object.hasOwn(CAMPAIGN_CLIENTS,recipient)||!Number.isSafeInteger(run)||run<1||run>settled)return null;
+ return {recipient,run};
+}
+export function campaignTrust(record){return normalizeCampaignTrust(record?.mercenary?.campaignTrust,record?.settled);}
+export function campaignRelationship(record,client){
+ const trust=campaignTrust(record);
+ if(!trust||!['Cipher','Iris'].includes(client))return null;
+ if(client===CAMPAIGN_CLIENTS[trust.recipient])return {status:'trusted',concessions:true,message:'Las pruebas que entregaste cerraron el expediente. Cuenta conmigo para lo que venga: anticipos y tarifas negociadas.'};
+ const later=[...new Set(Object.values(record?.mercenary?.closed??{}).filter(row=>Number.isSafeInteger(row.run)&&row.run>trust.run).map(row=>row.run))];
+ if(later.length<2)return {status:'pending',concessions:true,message:null};
+ return {status:'estranged',concessions:false,message:'Me he enterado de a quién entregaste las pruebas de Black Ledger. No hubo confianza para mí. Se acabaron los anticipos y las negociaciones.'};
+}
+export function campaignFallout(record){
+ const trust=campaignTrust(record);
+ if(!trust)return null;
+ const rival=trust.recipient==='cipher'?'Iris':'Cipher',rel=campaignRelationship(record,rival);
+ return rel?.status==='estranged'?{client:rival,chosen:trust.recipient,triggered:true,message:rel.message}:{client:rival,chosen:trust.recipient,triggered:false,message:null};
+}
+export function grantCampaignTrust(record,recipient,run){
+ const state=normalizeMercenary(record?.mercenary,record?.issued,record?.settled);
+ if(state.campaignTrust||!Object.hasOwn(CAMPAIGN_CLIENTS,recipient)||!Number.isSafeInteger(run)||run<1||run>(record?.settled??0))return {ok:false,state};
+ return {ok:true,state:{...state,campaignTrust:{recipient,run}}};
+}
 export function normalizeMercenary(raw,issued,settled){
  const reputation=Math.min(100,count(raw?.reputation));
+ const trust=normalizeCampaignTrust(raw?.campaignTrust,settled);
  const active=raw?.active,job=jobFor(active?.id);
  const clients=normalizeClients(raw?.clients,settled),story=normalizeMercenaryStory(raw?.story,settled),closed=normalizeClosed(raw?.closed,clients,settled);
  const commitments=normalizeCommitments(raw?.commitments,issued);
  const conduct=normalizeConduct(raw?.conduct),touch=normalizeTouch(raw?.touch);
  const heat=normalizeHeat(raw?.heat),trail=normalizeTrail(raw?.trail,settled),lookups=normalizeLookups(raw?.lookups,settled),traced=normalizeTraced(raw?.traced),checked=normalizeChecked(raw?.checked),homeward=normalizeHomeward(raw?.homeward,issued,settled),encore=normalizeEncore(raw?.encore,settled),named=normalizeNamed(raw?.named),framed=normalizeFramed(raw?.framed),scene=normalizeScene(raw?.scene,issued,settled);
- return {reputation,...(Object.keys(heat).length?{heat}:{}),...(trail.length?{trail}:{}),...(raw?.raided===settled&&settled>0?{raided:settled}:{}),...(raw?.tip===settled&&settled>0?{tip:settled}:{}),...(raw?.road===settled&&settled>0?{road:settled}:{}),...(lookups?{lookups}:{}),...(checked.length?{checked}:{}),...(traced.length?{traced}:{}),...(homeward?{homeward}:{}),...(named.length?{named}:{}),...(framed.length?{framed}:{}),...(scene?{scene}:{}),...(encore?{encore}:{}),...(conduct.length?{conduct}:{}),...(touch.length?{touch}:{}),...(Object.keys(commitments).length?{commitments}:{}),...(story.helix?{story}:{}),...(Object.keys(clients).length?{clients}:{}),...(Object.keys(closed).length?{closed}:{}), ...(job&&active.run===issued&&issued>settled?{active:{id:job.id,run:issued,...(Number.isSafeInteger(active.fee)&&active.fee>0?{fee:active.fee}:{}),...(['negotiated','travel'].includes(active.terms)?{terms:active.terms}:{}),...activeCosts(active,job)}}:{})};
+ return {reputation,...(trust?{campaignTrust:trust}:{}),...(Object.keys(heat).length?{heat}:{}),...(trail.length?{trail}:{}),...(raw?.raided===settled&&settled>0?{raided:settled}:{}),...(raw?.tip===settled&&settled>0?{tip:settled}:{}),...(raw?.road===settled&&settled>0?{road:settled}:{}),...(lookups?{lookups}:{}),...(checked.length?{checked}:{}),...(traced.length?{traced}:{}),...(homeward?{homeward}:{}),...(named.length?{named}:{}),...(framed.length?{framed}:{}),...(scene?{scene}:{}),...(encore?{encore}:{}),...(conduct.length?{conduct}:{}),...(touch.length?{touch}:{}),...(Object.keys(commitments).length?{commitments}:{}),...(story.helix?{story}:{}),...(Object.keys(clients).length?{clients}:{}),...(Object.keys(closed).length?{closed}:{}), ...(job&&active.run===issued&&issued>settled?{active:{id:job.id,run:issued,...(Number.isSafeInteger(active.fee)&&active.fee>0?{fee:active.fee}:{}),...(['negotiated','travel'].includes(active.terms)?{terms:active.terms}:{}),...activeCosts(active,job)}}:{})};
 }
 // Away from home, only the work of that town, and nobody pays for a trip.
 export const jobIsHere=(record,job)=>!record?.away||jobRoute(job)?.city===record.away.city;
@@ -308,7 +338,10 @@ export function clientConcessionStatus(record,client){
  if(!clientAllowsConcessions(record,client))return {advance:false,negotiated:false,reason:'narrative'};
  const fallout=patronFalloutFor(record,client);
  if(fallout)return {advance:false,negotiated:false,reason:'conflict'};
+ const campaign=campaignRelationship(record,client);
+ if(campaign?.concessions===false)return {advance:false,negotiated:false,reason:'campaign-estranged'};
  if(last?.success===false||failed>completed)return {advance:false,negotiated:false,reason:'trust'};
+ if(campaign?.status==='trusted')return {advance:true,negotiated:true,reason:'campaign'};
  return {advance:completed>=1,negotiated:completed>=2,reason:completed>=2?'earned':completed===1?'one-success':'new-client'};
 }
 // A deterministic counteroffer, not a random reroll. The actual history

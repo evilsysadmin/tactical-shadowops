@@ -34,7 +34,7 @@ import {MONTH,normalizeRentPaid,payRent,lightsOut} from './upkeep.js';
 import {FRAME_SLIP,NAME_PRICE,frameHolds,gunOwner,ownerWords,sceneAfter} from './framing.js';
 import {gunHot,gunRecord,gunTale} from './gunPast.js';
 import {copAnswers,lookupsLeft,roadFile,LOOKUPS,CHECK_PRICE,TIP_PRICE,ROAD_PRICE,LAWYER,RAID_FLED,RAID_PAID,raidDue,raidLeaves,raidPrice,TRACED_HEAT,TRACED_REPUTATION,HEAT_MOST,crossing,heatGain,homewardAfter} from './heat.js';
-import {SIDE_JOBS,sideJobOffers,normalizeMercenary,bindSideJob,settleSideJob} from './mercenarySideJobs.js';
+import {SIDE_JOBS,sideJobOffers,normalizeMercenary,bindSideJob,settleSideJob,grantCampaignTrust} from './mercenarySideJobs.js';
 import {normalizeGadgetStock,tradeJammers,reserveJammers,normalizeJammerDeployment,recoverJammers} from './gadgetStock.js';
 import {planIdentification} from './equipmentIdentification.js';
 import {planWeaponNickname,planWeaponTag} from './equipmentNickname.js';
@@ -214,6 +214,12 @@ export function missionPayment(report,contract){
 }
 export function settleEconomyRun(storage,id,report,contract,sideJobContext,personnelAgents){
  return settleRun(storage,id,report,contract,sideJobContext,personnelAgents,false);
+}
+// Completing the Black Ledger follow-up leaves a lasting patron trust. Once.
+export function recordCampaignTrust(storage,recipient,run){
+ const record=readEconomy(storage),trust=grantCampaignTrust(record,recipient,run);
+ if(!trust.ok)return {accepted:false,record};
+ return writeEconomy(storage,{...record,mercenary:trust.state})?{accepted:true,record:{...record,mercenary:trust.state}}:{accepted:false,record};
 }
 function settleRun(storage,id,report,contract,sideJobContext,personnelAgents,recoverMissingSnapshot){
  const record=readEconomy(storage);

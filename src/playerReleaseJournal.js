@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'handoff-patron-trust',kind:'new',text:'A quién entregas las pruebas de Black Ledger importa: el destinatario gana confianza (anticipos y tarifas) y el rival se entera tarde y corta concesiones.'},
  {id:'black-ledger-desenlace',kind:'improvement',text:'Black Ledger estrena desenlace: qué logró la investigación, a qué precio y qué contacto se gana tu confianza. Los expedientes guardan el cierre.'},
  {id:'campaign-world-heat',kind:'improvement',text:'La campaña y las operaciones libres calientan la ciudad donde ocurren y complican la vuelta a casa, como los encargos. Una noche limpia enfría.'},
  {id:'ballistic-investigation',kind:'new',text:'Cada arma deja sus propios casquillos. Retirar parte retrasa el cotejo policial; limpiarlos todos evita una nueva huella de esa pieza.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'broker-bbs-orders',kind:'new',text:'El portátil BBS permite pedir material a brokers de confianza. Tras el siguiente golpe responden OK o KO. Las compras y ventas se hacen en persona.'},
  {id:'temporary-specialist',kind:'new',text:'Reservad un especialista para un único golpe por la mitad de su tarifa de fichaje. Ocupa una plaza y se marcha al liquidar el encargo.'},
  {id:'rescue-civilian-motion',kind:'improvement',text:'Los civiles que debéis rescatar tienen sprite propio con marcha en ocho direcciones, postura de espera y nombre visible cuando están a la vista.'},
- {id:'security-dog',kind:'new',text:'El aparcamiento tiene un perro de vigilancia que reconoce intrusos por el olfato, ladra y corre hacia ellos. Las puertas cerradas lo frenan.'},
 ]);

@@ -1,0 +1,397 @@
+{
+  "id": "garage-v1",
+  "name": "Aparcamiento subterráneo",
+  "title": "APARCAMIENTO SUBTERRÁNEO",
+  "subtitle": "Rescate entre vehículos y columnas",
+  "button": "select-garage",
+  "bestKey": "tactical-shadowops.garage.best.v1",
+  "objectiveRoom": "Cuarto de mantenimiento",
+  "exitRoom": "Rampa de salida",
+  "intel": null,
+  "furniture": [
+    {
+      "x": 4,
+      "y": 2,
+      "frame": "barrier",
+      "w": 0.9,
+      "h": 0.85
+    },
+    {
+      "x": 9,
+      "y": 2,
+      "frame": "barrels",
+      "w": 0.9,
+      "h": 0.85
+    },
+    {
+      "x": 20,
+      "y": 2,
+      "frame": "desk",
+      "w": 0.9,
+      "h": 0.85
+    },
+    {
+      "x": 22,
+      "y": 2,
+      "frame": "cabinet",
+      "w": 0.9,
+      "h": 0.85
+    },
+    {
+      "x": 8,
+      "y": 6,
+      "frame": "barrier",
+      "w": 0.9,
+      "h": 0.85
+    },
+    {
+      "x": 13,
+      "y": 6,
+      "frame": "crate",
+      "w": 0.9,
+      "h": 0.85
+    },
+    {
+      "x": 21,
+      "y": 7,
+      "frame": "barrier",
+      "w": 0.9,
+      "h": 0.85
+    },
+    {
+      "x": 2,
+      "y": 7,
+      "frame": "barrels",
+      "w": 0.9,
+      "h": 0.85
+    },
+    {
+      "x": 7,
+      "y": 12,
+      "frame": "toolChest",
+      "w": 0.9,
+      "h": 0.85
+    },
+    {
+      "x": 13,
+      "y": 14,
+      "frame": "crate",
+      "w": 0.9,
+      "h": 0.85
+    },
+    {
+      "x": 22,
+      "y": 13,
+      "frame": "barrier",
+      "w": 0.9,
+      "h": 0.85
+    }
+  ],
+  "builtins": [
+    {
+      "x": 3,
+      "y": 4,
+      "frame": "parkedCar",
+      "span": 2
+    },
+    {
+      "x": 8,
+      "y": 4,
+      "frame": "parkedCar",
+      "span": 2
+    },
+    {
+      "x": 15,
+      "y": 5,
+      "frame": "parkedCar",
+      "span": 2
+    },
+    {
+      "x": 20,
+      "y": 5,
+      "frame": "parkedCar",
+      "span": 2
+    },
+    {
+      "x": 3,
+      "y": 9,
+      "frame": "parkedCar",
+      "span": 2
+    },
+    {
+      "x": 9,
+      "y": 9,
+      "frame": "parkedCar",
+      "span": 2
+    },
+    {
+      "x": 15,
+      "y": 9,
+      "frame": "parkedCar",
+      "span": 2
+    },
+    {
+      "x": 20,
+      "y": 9,
+      "frame": "parkedCar",
+      "span": 2
+    },
+    {
+      "x": 8,
+      "y": 13,
+      "frame": "parkedCar",
+      "span": 2
+    },
+    {
+      "x": 15,
+      "y": 13,
+      "frame": "parkedCar",
+      "span": 2
+    }
+  ],
+  "patrols": [
+    [
+      [
+        8,
+        2
+      ],
+      [
+        13,
+        2
+      ],
+      [
+        13,
+        5
+      ],
+      [
+        8,
+        5
+      ]
+    ],
+    [
+      [
+        18,
+        6
+      ],
+      [
+        22,
+        6
+      ],
+      [
+        22,
+        8
+      ],
+      [
+        18,
+        8
+      ]
+    ],
+    [
+      [
+        5,
+        8
+      ],
+      [
+        11,
+        8
+      ],
+      [
+        11,
+        10
+      ],
+      [
+        5,
+        10
+      ]
+    ],
+    [
+      [
+        16,
+        12
+      ],
+      [
+        22,
+        12
+      ],
+      [
+        22,
+        14
+      ],
+      [
+        16,
+        14
+      ]
+    ],
+    [
+      [
+        2,
+        10
+      ],
+      [
+        5,
+        10
+      ],
+      [
+        5,
+        14
+      ]
+    ]
+  ],
+  "security": {
+    "sensors": [
+      {
+        "id": "gate-cam",
+        "x": 18.5,
+        "y": 4.5,
+        "facing": 90,
+        "range": 5,
+        "arc": 0.9,
+        "sweep": 0.5,
+        "phase": 0,
+        "period": 6
+      }
+    ],
+    "alarms": [
+      {
+        "id": "garage-alarm",
+        "x": 21.5,
+        "y": 2.5
+      }
+    ],
+    "breakers": [
+      {
+        "id": "garage-power",
+        "x": 6.5,
+        "y": 12.5,
+        "zones": [
+          "concrete"
+        ]
+      }
+    ]
+  },
+  "floor": "concrete",
+  "rooms": [
+    {
+      "x": 3,
+      "y": 1.7,
+      "text": "Rampa"
+    },
+    {
+      "x": 19,
+      "y": 1.7,
+      "text": "Control"
+    },
+    {
+      "x": 11,
+      "y": 6,
+      "text": "Carril A"
+    },
+    {
+      "x": 15,
+      "y": 10.5,
+      "text": "Carril B"
+    },
+    {
+      "x": 2.6,
+      "y": 13.6,
+      "text": "Mantenimiento"
+    }
+  ],
+  "lights": [
+    {
+      "x": 3,
+      "y": 2,
+      "color": "#d7cf9f",
+      "radius": 4,
+      "strength": 0.32,
+      "zone": "concrete"
+    },
+    {
+      "x": 12,
+      "y": 5,
+      "color": "#b9d1da",
+      "radius": 4.5,
+      "strength": 0.32,
+      "zone": "concrete"
+    },
+    {
+      "x": 18,
+      "y": 10,
+      "color": "#d5c6a5",
+      "radius": 4,
+      "strength": 0.32,
+      "zone": "concrete"
+    },
+    {
+      "x": 3,
+      "y": 13,
+      "color": "#d7ad72",
+      "radius": 3,
+      "strength": 0.32,
+      "zone": "concrete"
+    }
+  ],
+  "interior": {
+    "bays": [
+      {
+        "x": 7,
+        "y": 3,
+        "w": 4,
+        "h": 2
+      },
+      {
+        "x": 14,
+        "y": 4,
+        "w": 4,
+        "h": 2
+      },
+      {
+        "x": 8,
+        "y": 8,
+        "w": 4,
+        "h": 2
+      },
+      {
+        "x": 14,
+        "y": 8,
+        "w": 4,
+        "h": 2
+      }
+    ]
+  },
+  "grid": [
+    "########################",
+    "#E..............#......#",
+    "#...F....F......#...F.F#",
+    "#.....#.....#...#.#....#",
+    "#..##...##......###+####",
+    "#..............##...##.#",
+    "#.......F....F.........#",
+    "#.F...#.....#.....#..F.#",
+    "#......................#",
+    "#..##....##....##...##.#",
+    "#......................#",
+    "#.###.#.....#.....#....#",
+    "#...#..F...............#",
+    "#.D.+...##.....##.....F#",
+    "#...#........F.........#",
+    "########################"
+  ],
+  "vents": [
+    {
+      "id": "garage-service-duct",
+      "a": [
+        5,
+        12
+      ],
+      "b": [
+        3,
+        12
+      ],
+      "rooms": [
+        "Carril de servicio",
+        "Mantenimiento"
+      ]
+    }
+  ]
+}

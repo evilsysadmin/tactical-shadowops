@@ -17,9 +17,9 @@ export const PROP_CELLS={largeDesk:0,desk:1,cabinet:2,crate:3,dossier:4,lowCabin
 export const PROP_CONTENT_SHEET=[1536,1024];
 export const PROP_CONTENT={largeDesk:[81,18,388,320],desk:[634,92,275,235],cabinet:[1190,16,146,322],crate:[143,402,250,240],dossier:[630,394,280,263],lowCabinet:[1109,416,314,212],server:[175,704,187,298]};
 // Second drop of obstacles: one 256 px square cell each, already trimmed.
-export const OBSTACLE_FRAMES=Object.freeze(['barrels','pallets','sandbags','tyres','sofa','poolTable','barCounter','jukebox','planter','barrier','safe','generator','toolChest','motorbike']);
+export const OBSTACLE_FRAMES=Object.freeze(['barrels','pallets','sandbags','tyres','sofa','poolTable','barCounter','jukebox','planter','barrier','safe','generator','toolChest','motorbike','parkedCar','railWagon']);
 // Written by the sheet packer: drawn width and height as parts of the cell.
-export const OBSTACLE_SIZE=Object.freeze({barrels:[0.969,0.703],pallets:[0.895,0.969],sandbags:[0.969,0.781],tyres:[0.926,0.969],sofa:[0.969,0.531],poolTable:[0.969,0.66],barCounter:[0.969,0.879],jukebox:[0.598,0.969],planter:[0.828,0.969],barrier:[0.969,0.598],safe:[0.875,0.969],generator:[0.969,0.867],toolChest:[0.863,0.969],motorbike:[0.969,0.625]});
+export const OBSTACLE_SIZE=Object.freeze({barrels:[0.969,0.703],pallets:[0.895,0.969],sandbags:[0.969,0.781],tyres:[0.926,0.969],sofa:[0.969,0.531],poolTable:[0.969,0.66],barCounter:[0.969,0.879],jukebox:[0.598,0.969],planter:[0.828,0.969],barrier:[0.969,0.598],safe:[0.875,0.969],generator:[0.969,0.867],toolChest:[0.863,0.969],motorbike:[0.969,0.625],parkedCar:[0.969,0.65],railWagon:[0.969,0.234375]});
 export const PROP_CONTENT_MARGIN=.02;
 export function propContentFrame(name,width,height){
  const cell=atlasFrame('props',name,width,height),content=PROP_CONTENT[name];

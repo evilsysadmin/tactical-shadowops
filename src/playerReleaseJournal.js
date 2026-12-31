@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'varied-sites',kind:'new',text:'Dos nuevos golpes: defendéis un transmisor entre vagones de mercancías y rescatáis a un testigo en un aparcamiento con vehículos y columnas.'},
  {id:'infiltration-plan',kind:'new',text:'Antes de desplegar podéis escoger las posiciones de entrada, la postura y un primer destino de cada operativo en el plano.'},
  {id:'route-watch',kind:'improvement',text:'La previsión de movimiento marca en ámbar los tramos de ruta que ven los rivales y cámaras observados. La protección cuenta el alcance de cada arma.'},
  {id:'gang-pressure',kind:'improvement',text:'Las bandas organizadas mezclan hierro barato y armas blancas, y cuentan con uno o dos rivales extra para buscaros por los costados.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'main-menu-saves',kind:'new',text:'El menú principal permite continuar, guardar y cargar tres ranuras locales, empezar otra partida y ajustar el sonido. El clic derecho queda reservado al juego.'},
  {id:'fame-mends',kind:'improvement',text:'La fama de brutos se quita con dos noches finas seguidas: sin tiros, sin muertos y sin alarma, aunque os vea alguien un momento.'},
  {id:'crew-guns-on-rack',kind:'improvement',text:'Lo que llevan Vega y Echo cuelga siempre en el bastidor del almacén, con su inicial. No se pierde entre el resto de armas.'},
- {id:'parts-on-the-gun',kind:'improvement',text:'El silenciador y la mira se ven puestos en el dibujo del arma.'},
 ]);

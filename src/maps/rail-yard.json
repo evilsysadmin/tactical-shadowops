@@ -1,0 +1,460 @@
+{
+  "id": "rail-yard-v1",
+  "name": "Patio ferroviario",
+  "title": "PATIO FERROVIARIO",
+  "subtitle": "Defender la caseta de señales",
+  "button": "select-rail-yard",
+  "bestKey": "tactical-shadowops.rail-yard.best.v1",
+  "objectiveRoom": "Caseta de señales",
+  "exitRoom": "Acceso oeste",
+  "intel": null,
+  "furniture": [
+    {
+      "x": 4,
+      "y": 2,
+      "frame": "barrels",
+      "w": 0.9,
+      "h": 0.85
+    },
+    {
+      "x": 8,
+      "y": 2,
+      "frame": "pallets",
+      "w": 0.9,
+      "h": 0.85
+    },
+    {
+      "x": 13,
+      "y": 2,
+      "frame": "barrier",
+      "w": 0.9,
+      "h": 0.85
+    },
+    {
+      "x": 18,
+      "y": 2,
+      "frame": "crate",
+      "w": 0.9,
+      "h": 0.85
+    },
+    {
+      "x": 22,
+      "y": 2,
+      "frame": "barrels",
+      "w": 0.9,
+      "h": 0.85
+    },
+    {
+      "x": 6,
+      "y": 6,
+      "frame": "pallets",
+      "w": 0.9,
+      "h": 0.85
+    },
+    {
+      "x": 9,
+      "y": 8,
+      "frame": "barrier",
+      "w": 0.9,
+      "h": 0.85
+    },
+    {
+      "x": 18,
+      "y": 7,
+      "frame": "generator",
+      "w": 0.9,
+      "h": 0.85
+    },
+    {
+      "x": 20,
+      "y": 8,
+      "frame": "crate",
+      "w": 0.9,
+      "h": 0.85
+    },
+    {
+      "x": 5,
+      "y": 12,
+      "frame": "barrels",
+      "w": 0.9,
+      "h": 0.85
+    },
+    {
+      "x": 11,
+      "y": 12,
+      "frame": "pallets",
+      "w": 0.9,
+      "h": 0.85
+    },
+    {
+      "x": 16,
+      "y": 12,
+      "frame": "barrier",
+      "w": 0.9,
+      "h": 0.85
+    },
+    {
+      "x": 21,
+      "y": 12,
+      "frame": "pallets",
+      "w": 0.9,
+      "h": 0.85
+    },
+    {
+      "x": 8,
+      "y": 16,
+      "frame": "crate",
+      "w": 0.9,
+      "h": 0.85
+    },
+    {
+      "x": 15,
+      "y": 16,
+      "frame": "barrels",
+      "w": 0.9,
+      "h": 0.85
+    },
+    {
+      "x": 25,
+      "y": 8,
+      "frame": "toolChest",
+      "w": 0.9,
+      "h": 0.85
+    }
+  ],
+  "patrols": [
+    [
+      [
+        8,
+        5
+      ],
+      [
+        12,
+        5
+      ],
+      [
+        12,
+        3
+      ]
+    ],
+    [
+      [
+        19,
+        5
+      ],
+      [
+        23,
+        5
+      ],
+      [
+        23,
+        8
+      ]
+    ],
+    [
+      [
+        5,
+        11
+      ],
+      [
+        10,
+        11
+      ],
+      [
+        10,
+        15
+      ]
+    ],
+    [
+      [
+        19,
+        11
+      ],
+      [
+        23,
+        11
+      ],
+      [
+        23,
+        15
+      ]
+    ],
+    [
+      [
+        25,
+        3
+      ],
+      [
+        25,
+        4
+      ]
+    ],
+    [
+      [
+        26,
+        3
+      ],
+      [
+        26,
+        5
+      ]
+    ],
+    [
+      [
+        25,
+        13
+      ],
+      [
+        25,
+        14
+      ]
+    ],
+    [
+      [
+        26,
+        13
+      ],
+      [
+        26,
+        15
+      ]
+    ]
+  ],
+  "siege": {
+    "rounds": 4,
+    "room": "Caseta de señales",
+    "area": {
+      "x": 12,
+      "y": 7,
+      "w": 4,
+      "h": 2
+    },
+    "waves": [
+      {
+        "after": 1,
+        "gang": 2,
+        "gate": [
+          24,
+          4
+        ]
+      },
+      {
+        "after": 3,
+        "gang": 2,
+        "gate": [
+          24,
+          14
+        ]
+      }
+    ]
+  },
+  "security": {
+    "alarms": [
+      {
+        "id": "rail-alarm",
+        "x": 15.5,
+        "y": 8.5
+      }
+    ],
+    "breakers": [
+      {
+        "id": "rail-power",
+        "x": 8.5,
+        "y": 8.5,
+        "zones": [
+          "service"
+        ]
+      }
+    ]
+  },
+  "floor": "concrete",
+  "zones": [
+    {
+      "x": 12,
+      "y": 7,
+      "w": 4,
+      "h": 2,
+      "kind": "service"
+    }
+  ],
+  "rooms": [
+    {
+      "x": 4,
+      "y": 1.7,
+      "text": "Acceso oeste"
+    },
+    {
+      "x": 14,
+      "y": 7.4,
+      "text": "Caseta"
+    },
+    {
+      "x": 16,
+      "y": 3,
+      "text": "Vía 1"
+    },
+    {
+      "x": 13,
+      "y": 11,
+      "text": "Vía 2"
+    },
+    {
+      "x": 17,
+      "y": 16,
+      "text": "Vía 3"
+    }
+  ],
+  "lights": [
+    {
+      "x": 4,
+      "y": 3,
+      "color": "#d7ad72",
+      "radius": 3.5,
+      "strength": 0.32,
+      "zone": "concrete"
+    },
+    {
+      "x": 14,
+      "y": 7.8,
+      "color": "#d0b38c",
+      "radius": 3.0,
+      "strength": 0.32,
+      "zone": "concrete"
+    },
+    {
+      "x": 22,
+      "y": 11,
+      "color": "#9dbac1",
+      "radius": 4,
+      "strength": 0.32,
+      "zone": "concrete"
+    }
+  ],
+  "interior": {
+    "markings": [
+      {
+        "x": 3,
+        "y": 5,
+        "w": 20,
+        "h": 1
+      },
+      {
+        "x": 3,
+        "y": 11,
+        "w": 20,
+        "h": 1
+      }
+    ]
+  },
+  "grid": [
+    "############################",
+    "#E.........................#",
+    "#...F...F....F....F...F.#..#",
+    "#.......................#..#",
+    "#....#######..#########.+..#",
+    "#.......................#..#",
+    "#.....F....######.......#..#",
+    "#..........+..D.#.F........#",
+    "#........F.#....+...F....F.#",
+    "#..........######..........#",
+    "#..#######.........######..#",
+    "#..........................#",
+    "#....F.....F....F....F..#..#",
+    "#.......................#..#",
+    "#....#########...######.+..#",
+    "#.......................#..#",
+    "#.......F......F........#..#",
+    "############################"
+  ],
+  "builtins": [
+    {
+      "x": 5,
+      "y": 4,
+      "frame": "railWagon",
+      "span": 3
+    },
+    {
+      "x": 8,
+      "y": 4,
+      "frame": "railWagon",
+      "span": 4
+    },
+    {
+      "x": 14,
+      "y": 4,
+      "frame": "railWagon",
+      "span": 4
+    },
+    {
+      "x": 18,
+      "y": 4,
+      "frame": "railWagon",
+      "span": 5
+    },
+    {
+      "x": 3,
+      "y": 10,
+      "frame": "railWagon",
+      "span": 3
+    },
+    {
+      "x": 6,
+      "y": 10,
+      "frame": "railWagon",
+      "span": 4
+    },
+    {
+      "x": 19,
+      "y": 10,
+      "frame": "railWagon",
+      "span": 3
+    },
+    {
+      "x": 22,
+      "y": 10,
+      "frame": "railWagon",
+      "span": 3
+    },
+    {
+      "x": 5,
+      "y": 14,
+      "frame": "railWagon",
+      "span": 4
+    },
+    {
+      "x": 9,
+      "y": 14,
+      "frame": "railWagon",
+      "span": 5
+    },
+    {
+      "x": 17,
+      "y": 14,
+      "frame": "railWagon",
+      "span": 3
+    },
+    {
+      "x": 20,
+      "y": 14,
+      "frame": "railWagon",
+      "span": 3
+    }
+  ],
+  "vents": [
+    {
+      "id": "rail-yard-service-duct",
+      "a": [
+        10,
+        7
+      ],
+      "b": [
+        13,
+        8
+      ],
+      "rooms": [
+        "Vía 2",
+        "Caseta de señales"
+      ]
+    }
+  ]
+}

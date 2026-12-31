@@ -249,3 +249,9 @@ Record the authored artistic brief **before** requesting generation. Record the 
 - `public/art/loose-ends/photo-v1.webp`: SDXL base 1.0 text to image, seed 42, 32 steps, CFG 6.5; faded, framed and laid on a table in code. Invented people.
 - `public/art/depot/suppressor.webp`, `obsidian-9.webp`, `mask-22.webp`, `skorpion-can.webp`, `rotex-46.webp`, `pbs-1.webp`, `socom-556.webp`: side views drawn by `scripts/build-suppressor-art.py`. Nothing generated, no markings copied.
 - `public/art/enemies/held-steel.webp` (update): two more cells, throwing knives and brass knuckles, drawn by hand in code. Nothing generated and no maker’s mark.
+
+### Rail yard and underground garage
+
+- Local ComfyUI, SDXL base 1.0, 32 steps, DPM++ 2M Karras, CFG 6.5. Site photographs seed 41, 1216×832, cropped/resized to 480×328 WebP.
+- `parkedCar`: seed 71, overhead sedan, 1216×768; hand-traced alpha and packed into obstacle atlas v2. `railWagon`: seed 83, 1024×512 overhead guide, img2img denoise 0.65; hand-traced alpha and packed into the final free atlas cell.
+- Existing obstacle atlas cells retain their frame positions. New mounted props span the same solid tiles used by collision and sight.

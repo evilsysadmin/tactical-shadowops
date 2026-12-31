@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'betran-site-recon',kind:'new',text:'Betran puede conseguir planos de seguridad de un encargo español y anticipar el tiempo de respuesta policial. Los dispositivos aparecen en el briefing.'},
  {id:'gang-cooperation',kind:'improvement',text:'Las bandas coordinan el fuego de cobertura con quienes avanzan con armas blancas. Al observar un rival podéis leer su intención y prepararos.'},
  {id:'persistent-casebook',kind:'new',text:'Los expedientes de la compañía guardan capítulos, pruebas, decisiones y consecuencias. La ruta del muelle continúa en el ferrocarril y el aparcamiento.'},
  {id:'accessory-handling',kind:'improvement',text:'Los silenciadores y ópticas conservan el daño base. El equipo añade una penalización de manejo y la munición subsónica mantiene su propio efecto.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'infiltration-plan',kind:'new',text:'Antes de desplegar podéis escoger las posiciones de entrada, la postura y un primer destino de cada operativo en el plano.'},
  {id:'route-watch',kind:'improvement',text:'La previsión de movimiento marca en ámbar los tramos de ruta que ven los rivales y cámaras observados. La protección cuenta el alcance de cada arma.'},
  {id:'gang-pressure',kind:'improvement',text:'Las bandas organizadas mezclan hierro barato y armas blancas, y cuentan con uno o dos rivales extra para buscaros por los costados.'},
- {id:'measured-xp',kind:'improvement',text:'La experiencia por misión es más contenida; neutralizaciones y hackeos tienen un límite de XP por operativo.'},
 ]);

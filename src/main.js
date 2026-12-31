@@ -1,3 +1,5 @@
+import {campaignCasebook} from './campaignCasebook.js';
+import {betranReconMatches} from './betranRecon.js';
 import {quoteTemporaryHire,signTemporaryHire,cancelTemporaryHire} from './economy.js';
 import {renderTemporaryHire} from './temporaryHireView.js';
 import {createCampaignCasebookView} from './campaignCasebookView.js';
@@ -325,7 +327,7 @@ setPoliceForce(jobSite(sideJob??{scenario:scenario.id})?.city);
 // Contacts' tips count on any job at that place, never inside the campaign.
 const missionHeists=wallet=>campaignStage===null&&!followupId?heistsAt(wallet,scenario.id):[];
 const heistMark=g=>{const st=heistStatus(g,squadObservesGuard(sim,g));return st&&brokerById(g.heist.broker).name+' · '+weaponDefinition(g.heist.model).name+' · '+HEIST_LABELS[st];};
-const createMission=(legacyGang=false)=>{const m=scenario.make({mode:'turns',extraMelee:!legacyGang,code:opCode,extraction,security,rescue:sideJob?.rescue,patrolsLate:patrolsLate(sideJob),contractRequiresIntel:sideJob?.requiresIntel===true,...missionEncounter()});prepareStarterDeployment(m);if(bindRosterToMission(m,loadedRoster)){refreshPreparationCareer(m);}m.state.difficulty=difficulty;return m;};
+const createMission=(legacyGang=false)=>{const m=scenario.make({mode:'turns',extraMelee:!legacyGang,code:opCode,extraction,security,rescue:sideJob?.rescue,patrolsLate:patrolsLate(sideJob),contractRequiresIntel:sideJob?.requiresIntel===true,...missionEncounter()});prepareStarterDeployment(m);if(betranReconMatches(readEconomy(deploymentStorage()),sideJob))m.state.betranRecon=true;if(bindRosterToMission(m,loadedRoster)){refreshPreparationCareer(m);}m.state.difficulty=difficulty;return m;};
 let briefing=true,selectingMission=!sideSelection.requested&&campaignStage===null&&!followupId,economyRun=null;
 let fieldWeaponIdentities=null;
 let smokeGfx,sim=createMission(),gfx,overlay,beacon,interior,lastEvent=0,audio,appendMode=false,lastStatus="",lastDoorEvent=0,lastWarningEvent=0,visualTime=0,pulses=[],labels=[],lastShot=0,reported=false,angles=new WeakMap();
@@ -1833,7 +1835,7 @@ el('open-contract-board').onclick=()=>openContracts();
  const thread=document.createElement('p');thread.id='hideout-campaign-thread';thread.className='hideout-campaign-thread';
  const threadButton=document.createElement('button');threadButton.type='button';threadButton.id='hideout-campaign-action';threadButton.textContent='Ver expediente';threadButton.onclick=()=>showOperations(true,threadButton);
  const bbsButton=document.createElement('button');bbsButton.type='button';bbsButton.id='hideout-bbs';bbsButton.textContent='Portátil · BBS';
- const bbs=createBrokerBbs({wallet:()=>readEconomy(deploymentStorage()),quote:(broker,kind,id,quantity)=>quoteSupplyRequest(deploymentStorage(),broker,kind,id,quantity),order:(broker,kind,id,expected)=>{const result=orderSupply(deploymentStorage(),broker,kind,id,expected);if(result.accepted)renderEconomyBalance();return result;},dismiss:broker=>{const result=dismissSupply(deploymentStorage(),broker);if(result.accepted)renderEconomyBalance();return result;},read:()=>{markSupplyMessagesRead(deploymentStorage());renderEconomyBalance();},openBroker:id=>brokerMarket.go(id),openCasebook:()=>casebook.open(),focus:()=>{if(!document.querySelector('dialog[open]'))bbsButton.focus();}});
+ const bbs=createBrokerBbs({wallet:()=>readEconomy(deploymentStorage()),quote:(broker,kind,id,quantity)=>quoteSupplyRequest(deploymentStorage(),broker,kind,id,quantity),order:(broker,kind,id,expected)=>{const result=orderSupply(deploymentStorage(),broker,kind,id,expected);if(result.accepted)renderEconomyBalance();return result;},dismiss:broker=>{const result=dismissSupply(deploymentStorage(),broker);if(result.accepted)renderEconomyBalance();return result;},read:()=>{markSupplyMessagesRead(deploymentStorage());renderEconomyBalance();},openBroker:id=>brokerMarket.go(id),openCasebook:()=>casebook.open(),readCasebook:()=>campaignCasebook(readCampaign(deploymentStorage()),readEconomy(deploymentStorage())),focus:()=>{if(!document.querySelector('dialog[open]'))bbsButton.focus();}});
  bbsButton.onclick=()=>bbs.open();
  const casebookButton=document.createElement('button');casebookButton.type='button';casebookButton.id='hideout-casebook';casebookButton.textContent='Expedientes de la compañía';
  const casebook=createCampaignCasebookView({read:()=>({campaign:readCampaign(deploymentStorage()),wallet:readEconomy(deploymentStorage())}),launch:id=>openCaseJob(id),main:kind=>kind==='followup'?openCampaignFollowup():openCampaignStage(),decision:()=>showOperations(true,casebookButton),focus:()=>casebookButton.focus()});

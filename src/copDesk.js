@@ -1,3 +1,4 @@
+import {BETRAN_RECON_PRICE,betranReconJobs,betranReconMatches} from './betranRecon.js';
 import {CHECK_PRICE,TIP_PRICE,ROAD_PRICE,RAID_AT,LOOKUPS,heatLevel,lookupsLeft,policeFile,roadFile} from './heat.js';
 import {ferranNeighbour} from './ferran.js';
 import {NAME_PRICE} from './framing.js';
@@ -19,7 +20,7 @@ export function copSilent(make){
  log.append(make('p','bbs-mail','Buzón: 1 mensaje. Hace diez minutos.'),make('blockquote','','No escribáis aquí. Asuntos Internos ha pedido la lista de quién busca qué, y vuestra foto está en la pared. Cuando se enfríe, hablamos.'),make('p','bbs-gone','NO CARRIER'));
  view.append(log);return view;
 }
-export function copDesk({wallet,make,button,pieceArt,pages,greet,check,who,file,road}){
+export function copDesk({wallet,make,button,pieceArt,pages,greet,check,who,file,road,site}){
  const left=lookupsLeft(wallet),busy=wallet.issued>wallet.settled,view=board(make,'2 conectados'),trace=make('span','bbs-trace','rastro '+'▮'.repeat(LOOKUPS-left)+'▯'.repeat(left));
  trace.setAttribute('aria-label','Rastro: '+(LOOKUPS-left)+' de '+LOOKUPS);view.firstChild.append(trace);
  const screen=make('div','bbs-screen'),guns=make('section','bbs-numbers'),head=make('header'),nav=make('nav','broker-pages'),list=make('ul','broker-list bbs-list');
@@ -54,6 +55,11 @@ export function copDesk({wallet,make,button,pieceArt,pages,greet,check,who,file,
      ...(f.linked?[['Mismo grupo','Han unido lo de aquí con lo de '+f.linked.join(' y ')+'.']]:[]),
      ['Se enfría',f.quiet?f.quiet===1?'Con una noche en silencio.':'Con '+f.quiet+' noches en silencio.':'Ya está fría.']]),says('betran','Leedlo y borradlo.'));
    }else if(night)out.push(says('betran','Tengo lo que hay de vosotros en Barcelona.'),ask('Descargar BCN_DILIGENCIAS.TXT','Descargar lo que saben en Barcelona',TIP_PRICE,()=>file(TIP_PRICE)));
+   if(site){
+    const jobs=betranReconJobs(wallet),choices=make('select'),line=make('div','bbs-file');choices.setAttribute('aria-label','Emplazamiento para investigar');
+    for(const job of jobs){const o=make('option','',job.title);o.value=job.id;o.disabled=betranReconMatches(wallet,job);choices.append(o);}
+    if(jobs.length){line.append(make('h5','','EMPLAZAMIENTOS.TXT'),make('p','','Puedo buscar los planos de seguridad y el tiempo de respuesta de una instalación. Un vistazo, hasta vuestro próximo golpe.'),choices);const download=ask('Buscar planos','Investigar emplazamiento',BETRAN_RECON_PRICE,()=>site(choices.value,BETRAN_RECON_PRICE),!left||!choices.value);line.append(download);choices.onchange=()=>{download.disabled=busy||!left||!choices.value;};if(wallet.betranRecon)line.append(make('p','','Último archivo: '+(jobs.find(j=>j.id===wallet.betranRecon.jobId)?.title??wallet.betranRecon.scenario)));out.push(line);}
+   }
    const aside=ferranNeighbour(wallet);if(aside)out.push(says('betran',aside.replace(/[«»]/g,'')));
    if(!left)out.push(says('betran','Tres números en una noche. Uno más y Asuntos Internos me pregunta para quién. Mañana.'));
    return out;

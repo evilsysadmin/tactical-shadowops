@@ -27,7 +27,7 @@ import {supplyArtUrl} from './weaponArt.js';
 import {pictureWithRetry} from './artRetry.js';
 const SUPPLY_ART=Object.freeze({suppressor:'suppressor',optic:'optic','extended-mag':'magazine'});
 const REPLIES=Object.freeze({hush:'Sin conexión.',watched:'Por hoy no busca más números.',funds:'No os llega.','sold-out':'Eso ya no está.',stale:'El precio ha cambiado. Míralo otra vez.',deployed:'Volved cuando terminéis la operación en curso.','minimum-kit':'No os compro la última arma.',refused:'Eso no lo compro.','armor-full':'No os cabe otro chaleco en el almacén.','no-order':'Ese encargo ya no está en pie.',storage:'No se ha podido guardar. No se ha cerrado el trato.'});
-const DESK_SAYS=Object.freeze({'check-gun':'Número consultado.','name-owner':'Titular consultado.','police-file':'Archivo recibido.','road-file':'Archivo recibido.'});
+const DESK_SAYS=Object.freeze({'check-gun':'Número consultado.','name-owner':'Titular consultado.','police-file':'Archivo recibido.','road-file':'Archivo recibido.','site-file':'Planos recibidos.'});
 // Joaquim is one more contact: he keeps his own accounts, not another window.
 const NEXO=Object.freeze({id:'nexo',name:'Joaquim',trade:'Género de tercera',quirk:'Lo arregla todo en la trastienda. O casi.'});
 const contact=id=>id==='nexo'?NEXO:brokerById(id);
@@ -128,7 +128,7 @@ export function createBrokerMarket({getWallet,getSaved=()=>({}),getChoices,trade
   body.toggleAttribute('data-line',!!broker.desk);
   if(broker.desk&&!copAnswers(wallet)){body.replaceChildren(copSilent(make));counters=[];return;}
   if(broker.desk){
-   const desk=copDesk({wallet,make,button,pieceArt,pages:pages.sells,greet:level>1?broker.warm:broker.greet,check:g=>deal('check-gun',g.serial,g.price,''),who:g=>deal('name-owner',g.serial,g.price,''),file:price=>deal('police-file',null,price,''),road:price=>deal('road-file',null,price,'')});
+   const desk=copDesk({wallet,make,button,pieceArt,pages:pages.sells,greet:level>1?broker.warm:broker.greet,check:g=>deal('check-gun',g.serial,g.price,''),who:g=>deal('name-owner',g.serial,g.price,''),file:price=>deal('police-file',null,price,''),road:price=>deal('road-file',null,price,''),site:(id,price)=>deal('site-file',id,price,'')});
    body.replaceChildren(desk.view);counters=desk.counters;fit();return;
   }
   if(nexo||repair&&['chata','bastian'].includes(current)){

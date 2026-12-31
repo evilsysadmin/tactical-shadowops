@@ -1,3 +1,4 @@
+import {normalizeTemporaryHire,releaseTemporaryHire} from './temporaryHire.js';
 import {campaignServiceIdentity} from './campaignIdentity.js';
 import {jobSite} from './worldMap.js';
 import {tripStop} from './borderStop.js';
@@ -30,7 +31,7 @@ import {MONTH,normalizeRentPaid,payRent,lightsOut} from './upkeep.js';
 import {FRAME_SLIP,NAME_PRICE,frameHolds,gunOwner,ownerWords,sceneAfter} from './framing.js';
 import {gunHot,gunRecord,gunTale} from './gunPast.js';
 import {copAnswers,lookupsLeft,roadFile,LOOKUPS,CHECK_PRICE,TIP_PRICE,ROAD_PRICE,LAWYER,RAID_FLED,RAID_PAID,raidDue,raidLeaves,raidPrice,WANTED_AT,TRACED_HEAT,TRACED_REPUTATION,HEAT_MOST,crossing,heatGain,homewardAfter} from './heat.js';
-import {SIDE_JOBS,normalizeMercenary,bindSideJob,settleSideJob} from './mercenarySideJobs.js';
+import {SIDE_JOBS,sideJobOffers,normalizeMercenary,bindSideJob,settleSideJob} from './mercenarySideJobs.js';
 import {normalizeGadgetStock,tradeJammers,reserveJammers,normalizeJammerDeployment,recoverJammers} from './gadgetStock.js';
 import {planIdentification} from './equipmentIdentification.js';
 import {planWeaponNickname,planWeaponTag} from './equipmentNickname.js';
@@ -73,6 +74,7 @@ export function sanitizeEconomy(value,legacyChoices={}){
  const recruitment=value&&Object.hasOwn(value,'recruitment')?{recruitment:normalizeRecruitment(value.recruitment,issued)}:{};
  // Preserve a malformed active personnel binding as null, never silently
  // fall back to the original pair. Settled bindings need not be retained.
+ const temporaryHire=value&&Object.hasOwn(value,'temporaryHire')?{temporaryHire:normalizeTemporaryHire(value.temporaryHire,issued,Math.min(issued,count(value?.settled)))}:{};
  const binding=normalizeDeploymentSelection(value?.personnelDeployment);
  const personnelDeployment=issued>count(value?.settled)&&value&&Object.hasOwn(value,'personnelDeployment')?
   {personnelDeployment:binding?.run===issued?binding:null}:{};
@@ -98,7 +100,7 @@ export function sanitizeEconomy(value,legacyChoices={}){
  const away=instances.ok?normalizeAway(value?.away,instances.ledger,count(value?.settled)):null;
  const trips=count(value?.trips),done=Math.min(issued,count(value?.settled));
  const looseEnds=normalizeLooseEnds(value?.looseEnds);
- return {magazines,...(Object.keys(looseEnds).length?{looseEnds}:{}),...(done>=MONTH?{rentPaid:normalizeRentPaid(value?.rentPaid,done)}:{}),...(trips?{trips}:{}),...(away?{away}:{}),...(resale?{resale}:{}),...(armor.items.length?{armor}:{}),...(blades.items.length?{blades}:{}),...(papers.items.length?{papers}:{}),...(valuables.length?{valuables}:{}),...(brokerVisits?{brokerVisits}:{}),...(Object.keys(brokerTies).length?{brokerTies}:{}),...recruitment,...personnelDeployment,...companyCheckpoint,...(Object.keys(mercenaryWounds).length?{mercenaryWounds}:{}),...(Object.keys(mercenaryInjuries).length?{mercenaryInjuries}:{}),...(value?.mercenaryFinance?{mercenaryFinance:normalizeAdvanceFinance(value.mercenaryFinance,issued,count(value?.settled))}:{}),...(value?.mercenary?{mercenary:normalizeMercenary(value.mercenary,issued,count(value?.settled))}:{}),...(jammerDeployment?{jammerDeployment}:{}),...roundDeployment,...(deployment?{weaponDeployment:deployment}:{}),weaponInstances:instances.ok?instances.ledger:null,...(recon?{recon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)).filter(id=>Object.hasOwn(equipmentUnits.weapons,id)),...(starterUnitsSold(value?.starterUnitsSold)?{starterUnitsSold:starterUnitsSold(value.starterUnitsSold)}:{}),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),gadgetStock:normalizeGadgetStock(fresh?{jammers:0,vendorJammers:1}:value?.gadgetStock),ammoWarehouse:1,ammoStock,vendorStock:fresh?initialNexoStock():normalizeVendorStock(value?.vendorStock),nexoReputation,nexoSpecialOffer:normalizeSpecialOffer(value?.nexoSpecialOffer),equipmentUnits};
+ return {magazines,...(Object.keys(looseEnds).length?{looseEnds}:{}),...(done>=MONTH?{rentPaid:normalizeRentPaid(value?.rentPaid,done)}:{}),...(trips?{trips}:{}),...(away?{away}:{}),...(resale?{resale}:{}),...(armor.items.length?{armor}:{}),...(blades.items.length?{blades}:{}),...(papers.items.length?{papers}:{}),...(valuables.length?{valuables}:{}),...(brokerVisits?{brokerVisits}:{}),...(Object.keys(brokerTies).length?{brokerTies}:{}),...recruitment,...temporaryHire,...personnelDeployment,...companyCheckpoint,...(Object.keys(mercenaryWounds).length?{mercenaryWounds}:{}),...(Object.keys(mercenaryInjuries).length?{mercenaryInjuries}:{}),...(value?.mercenaryFinance?{mercenaryFinance:normalizeAdvanceFinance(value.mercenaryFinance,issued,count(value?.settled))}:{}),...(value?.mercenary?{mercenary:normalizeMercenary(value.mercenary,issued,count(value?.settled))}:{}),...(jammerDeployment?{jammerDeployment}:{}),...roundDeployment,...(deployment?{weaponDeployment:deployment}:{}),weaponInstances:instances.ok?instances.ledger:null,...(recon?{recon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)).filter(id=>Object.hasOwn(equipmentUnits.weapons,id)),...(starterUnitsSold(value?.starterUnitsSold)?{starterUnitsSold:starterUnitsSold(value.starterUnitsSold)}:{}),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),gadgetStock:normalizeGadgetStock(fresh?{jammers:0,vendorJammers:1}:value?.gadgetStock),ammoWarehouse:1,ammoStock,vendorStock:fresh?initialNexoStock():normalizeVendorStock(value?.vendorStock),nexoReputation,nexoSpecialOffer:normalizeSpecialOffer(value?.nexoSpecialOffer),equipmentUnits};
 }
 export function readEconomy(storage){
  const choices=readDeployment(storage);let data=null;
@@ -143,6 +145,7 @@ export function beginEconomyRunWithStock(storage,selection={},expectedIssued,cho
  // Do not supersede a bound personnel mission. Legacy free runs retain
  // their existing behavior. The request is internal until lifecycle wiring.
  if(Object.hasOwn(record,'personnelDeployment'))return reject('personnel-active');
+ if(Object.hasOwn(record,'temporaryHire')&&(!record.temporaryHire||sideJob?.id!==record.temporaryHire.jobId||!personnelRequest?.selectedIds?.includes(record.temporaryHire.serviceId)))return reject('temporary-hire');
  let personnel=null,companyCheckpoint=null;
  if(personnelRequest!==undefined){
   if(!personnelRequest||expectedIssued!==record.issued)return reject('personnel-stale');
@@ -274,6 +277,13 @@ function settleRun(storage,id,report,contract,sideJobContext,personnelAgents,rec
  next.blades=settleBlades(record.blades,recoverMissingSnapshot?[]:personnelAgents,report.success===true);
  next.armor=storeRecoveredArmor(settleArmor(record.armor,recoverMissingSnapshot?[]:personnelAgents),report.success?report.recoveredArmor:[]);
  if(companyCheckpoint)next.companyCheckpoint=companyCheckpoint;
+ if(Object.hasOwn(record,'temporaryHire')){
+  const lease=record.temporaryHire,roster=releaseTemporaryHire(companyCheckpoint?.roster,lease);
+  if(!roster||!lease)return {accepted:false,reason:'temporary-hire',record,payment:null};
+  next.companyCheckpoint={...companyCheckpoint,roster};
+  next.recruitment={version:1,hired:record.recruitment.hired.filter(h=>h.serviceId!==lease.serviceId)};
+  delete next.temporaryHire;
+ }
  // Only a bound contract with a successful extraction supplies new medical evidence.
  // A failed one can only add to the previous record, never heal it; a missing save says nothing.
  if(record.mercenary?.active?.run===id&&!recoverMissingSnapshot&&Array.isArray(personnelAgents)){
@@ -825,12 +835,14 @@ function companyForSigning(storage,wallet){
 }
 export function quoteStoredCompanyHire(storage,id){
  const record=readEconomy(storage),state=companyForSigning(storage,record);
+ if(record.temporaryHire)return {ok:false,reason:'temporary-hire'};
  return state.ok?quoteCompanyHire(state.checkpoint.roster,record,id):state;
 }
 export function signStoredCompanyHire(storage,id,expected){
  const record=readEconomy(storage),state=companyForSigning(storage,record);
  const reject=reason=>({accepted:false,reason,record});
  if(!state.ok)return reject(state.reason);
+ if(record.temporaryHire)return reject('temporary-hire');
  const {legacyRevision,roster}=state.checkpoint;
  const plan=planCompanyHire(roster,record,id,expected);
  if(!plan.ok)return reject(plan.reason);
@@ -846,4 +858,36 @@ export function readCompanyBriefing(storage){
  if(!state.ok)return state;
  const roster=state.checkpoint.roster,candidates=deploymentCandidates(roster,wallet);
  return candidates?{ok:true,revision:roster.revision,selectedIds:roster.deployed.map(row=>row.serviceId),candidates}:{ok:false,reason:'invalid-personnel'};
+}
+
+// The contract booking and company admission are one wallet write. No
+// permanent recruitment fee, second member, or unbound operation can slip in.
+export function quoteTemporaryHire(storage,id,jobId){
+ const record=readEconomy(storage),state=companyForSigning(storage,record);
+ if(!state.ok)return state;
+ if(Object.hasOwn(record,'temporaryHire'))return {ok:false,reason:'temporary-hire'};
+ if(!sideJobOffers(record).some(j=>j.id===jobId)||record.mercenaryFinance?.advance&&record.mercenaryFinance.advance.id!==jobId)return {ok:false,reason:'contract'};
+ const quote=quoteCompanyHire(state.checkpoint.roster,record,id,{temporary:true});
+ return quote.ok?{...quote,jobId}:quote;
+}
+export function signTemporaryHire(storage,id,jobId,expected){
+ const record=readEconomy(storage),quote=quoteTemporaryHire(storage,id,jobId),state=companyForSigning(storage,record);
+ const reject=reason=>({accepted:false,reason,record});
+ if(!quote.ok||!state.ok)return reject(quote.reason??state.reason);
+ if(expected?.jobId!==jobId)return reject('stale');
+ const {legacyRevision,roster}=state.checkpoint,plan=planCompanyHire(roster,record,id,expected,{temporary:true});
+ if(!plan.ok)return reject(plan.reason);
+ const temporaryHire={id,serviceId:quote.serviceId,jobId,cost:quote.cost,issued:record.issued,previous:roster.deployed.map(row=>row.serviceId)};
+ const next={...plan.wallet,companyCheckpoint:{legacyRevision,roster:plan.company},temporaryHire};
+ return writeEconomy(storage,next)?{accepted:true,record:next,hire:plan.hire}:reject('storage');
+}
+export function cancelTemporaryHire(storage){
+ const record=readEconomy(storage),lease=record.temporaryHire,state=companyForSigning(storage,record);
+ const reject=reason=>({accepted:false,reason,record});
+ if(!lease||record.issued!==record.settled||!state.ok)return reject('temporary-hire');
+ const roster=releaseTemporaryHire(state.checkpoint.roster,lease);
+ if(!roster||record.balance>Number.MAX_SAFE_INTEGER-lease.cost)return reject('invalid-company');
+ const next={...record,balance:record.balance+lease.cost,companyCheckpoint:{...state.checkpoint,roster},recruitment:{version:1,hired:record.recruitment.hired.filter(h=>h.serviceId!==lease.serviceId)}};
+ delete next.temporaryHire;
+ return writeEconomy(storage,next)?{accepted:true,record:next}:reject('storage');
 }

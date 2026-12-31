@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'temporary-specialist',kind:'new',text:'Reservad un especialista para un único golpe por la mitad de su tarifa de fichaje. Ocupa una plaza y se marcha al liquidar el encargo.'},
  {id:'rescue-civilian-motion',kind:'improvement',text:'Los civiles que debéis rescatar tienen sprite propio con marcha en ocho direcciones, postura de espera y nombre visible cuando están a la vista.'},
  {id:'security-dog',kind:'new',text:'El aparcamiento tiene un perro de vigilancia que reconoce intrusos por el olfato, ladra y corre hacia ellos. Las puertas cerradas lo frenan.'},
  {id:'varied-sites',kind:'new',text:'Dos nuevos golpes: defendéis un transmisor entre vagones de mercancías y rescatáis a un testigo en un aparcamiento con vehículos y columnas.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'valuable-stock',kind:'new',text:'El almacén muestra móviles, relojes, tarjetas y hojas recuperadas, incluidos compradores y precio. Las navajas de sobra se venden por 5 €, otras hojas por 10 €.'},
  {id:'persistent-limbs',kind:'improvement',text:'Las heridas de brazos y piernas persisten entre encargos. Tratadlas en la enfermería o dejad descansar al operativo en reserva.'},
  {id:'black-ledger-thread',kind:'improvement',text:'La guarida indica el siguiente paso de la investigación Black Ledger y cuánto falta para abrir el canal.'},
- {id:'main-menu-saves',kind:'new',text:'El menú principal permite continuar, guardar y cargar tres ranuras locales, empezar otra partida y ajustar el sonido. El clic derecho queda reservado al juego.'},
 ]);

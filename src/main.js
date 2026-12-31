@@ -1,3 +1,5 @@
+import {quoteTemporaryHire,signTemporaryHire,cancelTemporaryHire} from './economy.js';
+import {renderTemporaryHire} from './temporaryHireView.js';
 import {RESCUE_CELL,rescueMotionFrame} from './rescueMotion.js';
 import {DOG} from './securityDog.js';
 import {openInfiltrationPlanner} from './infiltrationPlannerView.js';
@@ -1267,7 +1269,8 @@ function companyDeploymentRequest(){
  const stored=readCompanyBriefing(deploymentStorage());
  if(stored===null)return null;
  if(!stored.ok||!companyChoice||stored.revision!==companyChoice.companyRevision)return false;
- const ids=companyChoice.selectedIds;
+ const ids=companyChoice.selectedIds,lease=readEconomy(deploymentStorage()).temporaryHire;
+ if(lease&&(lease.jobId!==sideJob?.id||!ids.includes(lease.serviceId)))return false;
  if(new Set(ids).size!==2||!ids.every(id=>stored.candidates.some(candidate=>candidate.serviceId===id))||
     !sim.state.agents.every((agent,i)=>attributeServiceIdentity(agent)===ids[i]))return false;
  return {companyRevision:stored.revision,selectedIds:[...ids]};
@@ -1295,11 +1298,12 @@ function renderCompanyBriefing(anchor){
  companyBriefingPanel.disabled=!stored.ok;
  if(!stored.ok){companyChoice=null;el('company-briefing-status').textContent='No se puede comprobar la plantilla de la compañía.';el('company-pair-history').hidden=true;return;}
  if(!companyChoice||companyChoice.companyRevision!==stored.revision)companyChoice={companyRevision:stored.revision,selectedIds:[...stored.selectedIds]};
- const ids=companyChoice.selectedIds;
+ const ids=companyChoice.selectedIds,lease=readEconomy(deploymentStorage()).temporaryHire;
+ if(lease&&sideJob?.id===lease.jobId&&!ids.includes(lease.serviceId))ids[1]=lease.serviceId;
  for(let i=0;i<2;i++){
   const select=el('company-seat-'+i);
   select.replaceChildren(new Option('Elige operativo',''),...stored.candidates.map(row=>{
-   const option=new Option(row.alias,row.serviceId);
+   const option=new Option(row.alias+(lease?.serviceId===row.serviceId?' · por encargo':''),row.serviceId);
    option.disabled=row.serviceId===ids[1-i];
    return option;
   }));
@@ -1340,6 +1344,7 @@ function renderEconomyBalance(){
  renderFunds(line,wallet.balance,extra);
  updateCrewPurses(wallet.balance);
  renderCompanyBriefing(line);refreshBriefingCrew();
+ renderTemporaryHire(line,{wallet,job:sideJob,visible:briefing&&!selectingMission,quote:id=>quoteTemporaryHire(deploymentStorage(),id,sideJob?.id),sign:(id,expected)=>{const result=signTemporaryHire(deploymentStorage(),id,sideJob?.id,expected);if(result.accepted){companyChoice=null;renderEconomyBalance();sync();}return result;},cancel:()=>{const result=cancelTemporaryHire(deploymentStorage());if(result.accepted){companyChoice=null;renderEconomyBalance();sync();}return result;}});
  refreshMercenaryHub(wallet);
  renderReconnaissance(line,{wallet,key:currentReconScope(),state:sim.state,allowed:briefing&&deploymentRosterReady(),buy:(key,tier)=>{
   if(!briefing||selectingMission||!deploymentRosterReady()||key!==currentReconScope())return {accepted:false,reason:'stale'};

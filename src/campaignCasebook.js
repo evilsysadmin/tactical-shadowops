@@ -3,6 +3,7 @@ import {mercenaryBoard} from './mercenaryCampaign.js';
 import {SIDE_JOBS,closedSideJobFiles,sideJobOffers,patronFallouts,sideJobConflict} from './mercenarySideJobs.js';
 import {helixDossier,HELIX_FOLLOWUPS} from './mercenaryNarrative.js';
 import {FERRAN_JOBS} from './ferran.js';
+import {campaignAftermath} from './campaignAftermath.js';
 const JOBS=new Map(SIDE_JOBS.map(j=>[j.id,j]));
 const evidenceText={secured:'Prueba secundaria recuperada',missed:'Prueba secundaria perdida',unavailable:'Sin prueba secundaria disponible'};
 function jobRow(id,archive,available){
@@ -30,5 +31,5 @@ export function campaignCasebook(campaign,wallet){
  const helix=helixDossier(wallet);if(helix){const rows=[{title:'La copia de Biolab',state:'complete',text:'Recuperada en la operación '+helix.run}];const branch=HELIX_FOLLOWUPS.find(j=>j.branch===helix.choice),row=branch&&jobRow(branch.id,archive,available);if(row)rows.push(row);cases.push({title:'El expediente Helix',text:helix.choice?'Decisión registrada · '+(branch?.client??'Contacto privado'):'La copia contradice el encargo de Mantis. Hay que decidir qué hacer con ella.',rows});}
  const ferran=[];for(const job of FERRAN_JOBS){const row=jobRow(job.id,archive,available);if(!row)break;ferran.push(row);if(row.state!=='complete')break;}if(ferran.length)cases.push({title:'Los favores de Ferran',text:'Una cadena de favores. Las decisiones tomadas permanecen en el expediente.',rows:ferran});
  const recovery=[...available.values()].find(j=>j.odd);
- return {main:{title:board.locked?'Investigación pendiente':'Black Ledger',text:board.locked?'Reputación '+board.locked.reputation+'/'+board.locked.required+' para abrir el canal.':handoff&&!handoff.recipient?'Decisión pendiente: entrega de las pruebas.':summary.complete?'Expediente principal recuperado.':board.brief,rows:chapters},cases,recovery:recovery?{id:recovery.id,title:recovery.title,text:recovery.pay+' € · Encargos de poca monta, siempre renovables.',launch:true}:null,fallouts:patronFallouts(wallet).filter(f=>f.triggered).map(f=>({title:f.client,text:f.message}))};
+ return {main:{title:board.locked?'Investigación pendiente':'Black Ledger',text:board.locked?'Reputación '+board.locked.reputation+'/'+board.locked.required+' para abrir el canal.':handoff&&!handoff.recipient?'Decisión pendiente: entrega de las pruebas.':summary.complete?'Expediente principal recuperado.':board.brief,rows:chapters},cases,recovery:recovery?{id:recovery.id,title:recovery.title,text:recovery.pay+' € · Encargos de poca monta, siempre renovables.',launch:true}:null,fallouts:patronFallouts(wallet).filter(f=>f.triggered).map(f=>({title:f.client,text:f.message})),aftermath:campaignAftermath(campaign,wallet)};
 }

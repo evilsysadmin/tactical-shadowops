@@ -20,3 +20,13 @@ export function guardLook(guard,distance=Infinity){
  const close=distance<=CLOSE_LOOK,armor=armorOf(guard);
  return (steel?close?steel.name:steel.look:close?model.name:KIND[model.category]??'Arma')+(armor?' · '+(close?armor.name:'Chaleco'):'');
 }
+
+export function guardIntent(guard,round){
+ if(!(guard?.hp>0)||guard.dog)return '';
+ if(guard.alarmRun)return 'Va al panel de alarma';
+ if(guard.fleeing!=null)return 'Busca refuerzos';
+ if(guard.stalk)return guard.stalk.wait?'Espera al acecho':'Busca el costado';
+ if(guard.supportRound!=null&&guard.supportRound>=round-1)return 'Cubre a sus compañeros';
+ if(guard.flank?.round>=round-1)return 'Se recoloca para flanquear';
+ return '';
+}

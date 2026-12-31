@@ -8,7 +8,8 @@ export function accessoryGameEffects(id){
   const delta=Math.round((a[key]-1)*100);
   return delta?[{label,value:(delta>0?'+':'')+delta+' %'}]:[];
  });
- if(a.reloadApBonus)effects.push({label:'Coste de recarga por turnos',value:'−'+a.reloadApBonus+' AP'});
+ if(a.handlingDelta)effects.push({label:'Manejo',value:(a.handlingDelta>0?'+':'')+a.handlingDelta});
+ if(a.reloadApBonus)effects.push({label:'Coste de recarga por turnos',value:'+'+a.reloadApBonus+' AP'});
  return effects;
 }
 export function accessoryGameEffectLabel(id){

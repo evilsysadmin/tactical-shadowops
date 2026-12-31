@@ -1,4 +1,12 @@
+import {campaignCasebook} from './campaignCasebook.js';
+import {betranReconMatches} from './betranRecon.js';
+import {quoteTemporaryHire,signTemporaryHire,cancelTemporaryHire} from './economy.js';
+import {renderTemporaryHire} from './temporaryHireView.js';
+import {createCampaignCasebookView} from './campaignCasebookView.js';
 import {RESCUE_CELL,rescueMotionFrame} from './rescueMotion.js';
+import {quoteSupplyRequest,orderSupply,dismissSupply,markSupplyMessagesRead} from './economy.js';
+import {requestMessages} from './brokerRequests.js';
+import {createBrokerBbs} from './brokerBbs.js';
 import {DOG} from './securityDog.js';
 import {openInfiltrationPlanner} from './infiltrationPlannerView.js';
 import {infiltrationEntryClear,applyInfiltrationPlan,pendingPlanWaypoint} from './infiltrationPlan.js';
@@ -115,7 +123,7 @@ import {showClinicPhoto} from './clinicPhoto.js';
 import {mountHideoutDock,paintDockAvatar} from './hideoutDock.js';
 import {stampDeploymentTraits} from './deploymentTraits.js';
 import {barkFor,BARK_SECONDS,civilianBark} from './barks.js';
-import {guardThreatState,guardLook} from './guardThreatVisual.js';
+import {guardThreatState,guardLook,guardIntent} from './guardThreatVisual.js';
 import {PERKS} from './perks.js';
 import {NOISE,NOISE_VISIBLE,SMOKE,BLEED} from './noise.js';
 import {noiseVisual} from './noiseVisual.js';
@@ -319,7 +327,7 @@ setPoliceForce(jobSite(sideJob??{scenario:scenario.id})?.city);
 // Contacts' tips count on any job at that place, never inside the campaign.
 const missionHeists=wallet=>campaignStage===null&&!followupId?heistsAt(wallet,scenario.id):[];
 const heistMark=g=>{const st=heistStatus(g,squadObservesGuard(sim,g));return st&&brokerById(g.heist.broker).name+' · '+weaponDefinition(g.heist.model).name+' · '+HEIST_LABELS[st];};
-const createMission=(legacyGang=false)=>{const m=scenario.make({mode:'turns',extraMelee:!legacyGang,code:opCode,extraction,security,rescue:sideJob?.rescue,patrolsLate:patrolsLate(sideJob),contractRequiresIntel:sideJob?.requiresIntel===true,...missionEncounter()});prepareStarterDeployment(m);if(bindRosterToMission(m,loadedRoster)){refreshPreparationCareer(m);}m.state.difficulty=difficulty;return m;};
+const createMission=(legacyGang=false)=>{const m=scenario.make({mode:'turns',extraMelee:!legacyGang,code:opCode,extraction,security,rescue:sideJob?.rescue,patrolsLate:patrolsLate(sideJob),contractRequiresIntel:sideJob?.requiresIntel===true,...missionEncounter()});prepareStarterDeployment(m);if(betranReconMatches(readEconomy(deploymentStorage()),sideJob))m.state.betranRecon=true;if(bindRosterToMission(m,loadedRoster)){refreshPreparationCareer(m);}m.state.difficulty=difficulty;return m;};
 let briefing=true,selectingMission=!sideSelection.requested&&campaignStage===null&&!followupId,economyRun=null;
 let fieldWeaponIdentities=null;
 let smokeGfx,sim=createMission(),gfx,overlay,beacon,interior,lastEvent=0,audio,appendMode=false,lastStatus="",lastDoorEvent=0,lastWarningEvent=0,visualTime=0,pulses=[],labels=[],lastShot=0,reported=false,angles=new WeakMap();
@@ -586,7 +594,7 @@ function drawGuardThreat(gfx,g){
 // A hovered guard shows what it carries, as well as it can be seen from here.
 let reachLabel=null;
 function drawGuardLook(g){
- const near=Math.min(...sim.state.agents.filter(a=>a.hp>0).map(a=>Math.hypot(a.x-g.x,a.y-g.y))),caption=guardLook(g,near);
+ const near=Math.min(...sim.state.agents.filter(a=>a.hp>0).map(a=>Math.hypot(a.x-g.x,a.y-g.y))),caption=[guardLook(g,near),guardIntent(g,sim.state.turn?.round??0)].filter(Boolean).join(' · ');
  if(reachLabel&&caption)reachLabel.setText(caption).setPosition(Math.max(70,Math.min(W-70,g.x*S)),Math.min(H-18,g.y*S+24)).setVisible(true);
 }
 // A searching guard shows a '?' and a dashed line to the spot it is checking
@@ -1242,6 +1250,7 @@ function refreshMercenaryHub(wallet){
  drawCall(el('hideout-recommendation-text'),{job:recommendation,advance});
  el('hideout-recommendation-action').hidden=!recommendation&&!advance;
  if(el('hideout-campaign-thread'))el('hideout-campaign-thread').textContent=campaignThread(campaignRecord,wallet);
+ const bbsButton=el('hideout-bbs');if(bbsButton){const unread=requestMessages(wallet).filter(m=>!m.read).length;bbsButton.textContent='Portátil · BBS'+(unread?' · '+unread+' mensaje'+(unread===1?'':'s')+' nuevo'+(unread===1?'':'s'):'');}
  const chapter=el('hub-chapter'),chapterList=el('hub-chapter-progress');
  const label=board.kind==='main'?'CAPÍTULO '+String(board.stage+1).padStart(2,'0')+' / '+String(CAMPAIGN_STAGES.length).padStart(2,'0')+' · '+board.title:board.kind==='followup'?'EPÍLOGO · '+board.title:board.kind==='decision'?'DECISIÓN PENDIENTE':'EXPEDIENTE CERRADO';
  chapter.textContent=label;
@@ -1267,7 +1276,8 @@ function companyDeploymentRequest(){
  const stored=readCompanyBriefing(deploymentStorage());
  if(stored===null)return null;
  if(!stored.ok||!companyChoice||stored.revision!==companyChoice.companyRevision)return false;
- const ids=companyChoice.selectedIds;
+ const ids=companyChoice.selectedIds,lease=readEconomy(deploymentStorage()).temporaryHire;
+ if(lease&&(lease.jobId!==sideJob?.id||!ids.includes(lease.serviceId)))return false;
  if(new Set(ids).size!==2||!ids.every(id=>stored.candidates.some(candidate=>candidate.serviceId===id))||
     !sim.state.agents.every((agent,i)=>attributeServiceIdentity(agent)===ids[i]))return false;
  return {companyRevision:stored.revision,selectedIds:[...ids]};
@@ -1295,11 +1305,12 @@ function renderCompanyBriefing(anchor){
  companyBriefingPanel.disabled=!stored.ok;
  if(!stored.ok){companyChoice=null;el('company-briefing-status').textContent='No se puede comprobar la plantilla de la compañía.';el('company-pair-history').hidden=true;return;}
  if(!companyChoice||companyChoice.companyRevision!==stored.revision)companyChoice={companyRevision:stored.revision,selectedIds:[...stored.selectedIds]};
- const ids=companyChoice.selectedIds;
+ const ids=companyChoice.selectedIds,lease=readEconomy(deploymentStorage()).temporaryHire;
+ if(lease&&sideJob?.id===lease.jobId&&!ids.includes(lease.serviceId))ids[1]=lease.serviceId;
  for(let i=0;i<2;i++){
   const select=el('company-seat-'+i);
   select.replaceChildren(new Option('Elige operativo',''),...stored.candidates.map(row=>{
-   const option=new Option(row.alias,row.serviceId);
+   const option=new Option(row.alias+(lease?.serviceId===row.serviceId?' · por encargo':''),row.serviceId);
    option.disabled=row.serviceId===ids[1-i];
    return option;
   }));
@@ -1340,6 +1351,7 @@ function renderEconomyBalance(){
  renderFunds(line,wallet.balance,extra);
  updateCrewPurses(wallet.balance);
  renderCompanyBriefing(line);refreshBriefingCrew();
+ renderTemporaryHire(line,{wallet,job:sideJob,visible:briefing&&!selectingMission,quote:id=>quoteTemporaryHire(deploymentStorage(),id,sideJob?.id),sign:(id,expected)=>{const result=signTemporaryHire(deploymentStorage(),id,sideJob?.id,expected);if(result.accepted){companyChoice=null;renderEconomyBalance();sync();}return result;},cancel:()=>{const result=cancelTemporaryHire(deploymentStorage());if(result.accepted){companyChoice=null;renderEconomyBalance();sync();}return result;}});
  refreshMercenaryHub(wallet);
  renderReconnaissance(line,{wallet,key:currentReconScope(),state:sim.state,allowed:briefing&&deploymentRosterReady(),buy:(key,tier)=>{
   if(!briefing||selectingMission||!deploymentRosterReady()||key!==currentReconScope())return {accepted:false,reason:'stale'};
@@ -1502,6 +1514,8 @@ function showReport(){
   title.tabIndex=-1;title.focus({preventScroll:true});
   return;
  }
+ let bbsNotice=el('report-bbs-notice');if(!bbsNotice){bbsNotice=document.createElement('p');bbsNotice.id='report-bbs-notice';bbsNotice.className='briefing-note';el('report-credits').after(bbsNotice);}
+ const messages=committed.result.accepted?requestMessages(committed.result.record).filter(m=>m.requested+1===committed.result.record.settled):[];bbsNotice.hidden=!messages.length;bbsNotice.textContent=messages.length?'Portátil BBS · '+messages.length+' respuesta'+(messages.length===1?'':'s')+' de los brokers. '+messages.map(m=>(m.found?'OK':'KO')+' · '+m.label).join(' · '):'';
  const previous=readBest(bestKey()),globalPrevious=Math.max(sim.operation.extraction==='standard'&&sim.operation.security==='standard'?readBest(classicBestKey()):0,readBest(globalBestKey()));
  const best=bestScore(previous,report),globalBest=bestScore(globalPrevious,report);
  if(report.success){writeBest(bestKey(),best);writeBest(globalBestKey(),globalBest);}
@@ -1610,6 +1624,7 @@ const loadoutBoard=(()=>{
   partPlan:(serial,id)=>mountPlan(sim,wallet(),serial,id),mount:(serial,id,off)=>done(open()?mountOnWeapon(sim,wallet(),serial,id,off):sealed),
   spare:(seat,key,delta)=>{const w=wallet();return done(open()?changeSpares(sim,w,carriedSerials(sim,w),seat,key,delta):sealed,{...GIVE_REPLIES,...SPARE_REPLIES});}});
 })();
+function openCaseJob(id,terms='standard'){if(!briefing||legacyRealtimeBlocked)return;const wallet=readEconomy(deploymentStorage()),advance=wallet.mercenaryFinance?.advance,active=wallet.mercenary?.active;const resuming=active?.id===id&&(active.terms??'standard')===terms;const job=(resuming?SIDE_JOBS:sideJobOffers(wallet)).find(j=>j.id===id);if(!job||(!resuming&&(active||!sideJobQuote(wallet,id,terms)))||advance&&(advance.id!==id||terms!=='standard'))return;abandoning=true;writeSave();void goToUrl(sideJobLaunchUrl(launchUrl(launchParams).href,job,terms));}
 const nexoServices=createNexoServices(el('fixer-market'),{openStory:()=>openStory(),
  getWallet:armoryOptions.getWallet,
  allowed:()=>briefing&&sim.canConfigureArmory()&&el('fixer-market').open,
@@ -1619,7 +1634,7 @@ const nexoServices=createNexoServices(el('fixer-market'),{openStory:()=>openStor
  grantAdvance:(id,issued)=>{if(!briefing||legacyRealtimeBlocked||!el('fixer-market').open)return {accepted:false};return acceptSideJobAdvance(deploymentStorage(),id,issued);},
  cancelAdvance:()=>{if(!briefing||!el('fixer-market').open)return {accepted:false};if(!window.confirm('¿Cancelar anticipo? Se devolverá el dinero disponible y el resto quedará como deuda.'))return {accepted:false};return cancelSideJobAdvance(deploymentStorage());},
  recoverAdvance:run=>{if(!briefing||legacyRealtimeBlocked||!el('fixer-market').open)return {accepted:false};const storage=deploymentStorage(),lost=lostContractRecoveryStatus(storage),recovery=lost.reason==='save-present'?corruptContractRecoveryStatus(storage):lost;if(!recovery.available||recovery.run!==run)return {accepted:false};if(!window.confirm((recovery.corrupt?'¿Archivar el guardado dañado y cerrar la misión como fallida? Se conservará una copia del archivo original.':'¿Cerrar la misión perdida como fallida?')+' Perderás reputación y no podrás repetir el contrato.'+(recovery.amount?' El anticipo se convierte en deuda.':'')))return {accepted:false};return recovery.corrupt?recoverCorruptContract(storage,run):recoverLostContract(storage,run);},
- openSide:(id,terms='standard')=>{if(!briefing||legacyRealtimeBlocked||!el('fixer-market').open)return;const wallet=readEconomy(deploymentStorage()),advance=wallet.mercenaryFinance?.advance,active=wallet.mercenary?.active;const resuming=active?.id===id&&(active.terms??'standard')===terms;const job=(resuming?SIDE_JOBS:sideJobOffers(wallet)).find(j=>j.id===id);if(!job||(!resuming&&(active||!sideJobQuote(wallet,id,terms)))||advance&&(advance.id!==id||terms!=='standard'))return;abandoning=true;writeSave();void goToUrl(sideJobLaunchUrl(launchUrl(launchParams).href,job,terms));},
+ openSide:(id,terms='standard')=>{if(el('fixer-market').open)openCaseJob(id,terms);},
  onChange:()=>{renderEconomyBalance();sync();}
 });
 let journalSignature='';
@@ -1819,7 +1834,12 @@ el('open-contract-board').onclick=()=>openContracts();
  el('hideout-recommendation-action').onclick=()=>openContracts();
  const thread=document.createElement('p');thread.id='hideout-campaign-thread';thread.className='hideout-campaign-thread';
  const threadButton=document.createElement('button');threadButton.type='button';threadButton.id='hideout-campaign-action';threadButton.textContent='Ver expediente';threadButton.onclick=()=>showOperations(true,threadButton);
- el('hideout-recommendation-action').after(thread,threadButton);
+ const bbsButton=document.createElement('button');bbsButton.type='button';bbsButton.id='hideout-bbs';bbsButton.textContent='Portátil · BBS';
+ const bbs=createBrokerBbs({wallet:()=>readEconomy(deploymentStorage()),quote:(broker,kind,id,quantity)=>quoteSupplyRequest(deploymentStorage(),broker,kind,id,quantity),order:(broker,kind,id,expected)=>{const result=orderSupply(deploymentStorage(),broker,kind,id,expected);if(result.accepted)renderEconomyBalance();return result;},dismiss:broker=>{const result=dismissSupply(deploymentStorage(),broker);if(result.accepted)renderEconomyBalance();return result;},read:()=>{markSupplyMessagesRead(deploymentStorage());renderEconomyBalance();},openBroker:id=>brokerMarket.go(id),openCasebook:()=>casebook.open(),readCasebook:()=>campaignCasebook(readCampaign(deploymentStorage()),readEconomy(deploymentStorage())),focus:()=>{if(!document.querySelector('dialog[open]'))bbsButton.focus();}});
+ bbsButton.onclick=()=>bbs.open();
+ const casebookButton=document.createElement('button');casebookButton.type='button';casebookButton.id='hideout-casebook';casebookButton.textContent='Expedientes de la compañía';
+ const casebook=createCampaignCasebookView({read:()=>({campaign:readCampaign(deploymentStorage()),wallet:readEconomy(deploymentStorage())}),launch:id=>openCaseJob(id),main:kind=>kind==='followup'?openCampaignFollowup():openCampaignStage(),decision:()=>showOperations(true,casebookButton),focus:()=>casebookButton.focus()});
+ casebookButton.onclick=()=>casebook.open();el('hideout-recommendation-action').after(thread,threadButton,casebookButton,bbsButton);
  thread.textContent=campaignThread(campaignRecord,readEconomy(deploymentStorage()));
  const personnel=createPersonnelView(el,()=>({roster:readRoster(deploymentStorage()),career:readCareer(deploymentStorage()),wallet:readEconomy(deploymentStorage())}),{
   quote:id=>briefing&&!personnelResumeBlocked?quoteStoredCompanyHire(deploymentStorage(),id):{ok:false},

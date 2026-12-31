@@ -7,7 +7,7 @@ import {gunRecord,gunTale} from './gunPast.js';
 import {engraving} from './bossGun.js';
 import {concealWords,concealmentOf} from './concealment.js';
 import {caliberImage} from './caliberGuide.js';
-import {nexoMagazinePrice,normalizeMagazines,takesMagazines} from './magazines.js';
+import {normalizeMagazines,takesMagazines} from './magazines.js';
 import {conditionWords,gripWords,reachWords,roundsWords,sayFact,sketchStrokes} from './weaponSketch.js';
 import {pictureWithRetry} from './artRetry.js';
 import {mountDepotArt} from './depotArt.js';
@@ -421,10 +421,9 @@ function inspectRackUnit(container,unit,origin='main'){
 // Its magazine can be pulled for a twin that is going out, and put back later.
 export function magazineActions(unit,wallet,options,pending=false){
  if(!options.magazine||!takesMagazines(unit.model))return [];
- const spares=normalizeMagazines(wallet?.magazines,wallet?.equipmentUnits?.weapons)[unit.model]??0,price=nexoMagazinePrice(unit.model),out=unit.magazineOut===true;
+ const spares=normalizeMagazines(wallet?.magazines,wallet?.equipmentUnits?.weapons)[unit.model]??0,out=unit.magazineOut===true;
  const why=pending?'No disponible con una operación en curso':null,row=(id,label,reason,run,cost='')=>({id,label,enabled:!reason,reason,price:cost,run:reason?null:run});
- return [out?row('magazine-put','Ponerle un cargador',why??(spares?null:'No queda ninguno de este modelo'),()=>options.magazine('put',unit.serial)):row('magazine-take','Sacar el cargador',why,()=>options.magazine('take',unit.serial)),
-  row('magazine-buy','Comprar cargador · tienes '+spares,why??(wallet.balance>=price?null:'Fondos insuficientes'),()=>options.magazine('buy',unit.model,price),price+' €')];
+ return [out?row('magazine-put','Ponerle un cargador',why??(spares?null:'No queda ninguno de este modelo'),()=>options.magazine('put',unit.serial)):row('magazine-take','Sacar el cargador',why,()=>options.magazine('take',unit.serial))];
 }
 // Every action for one exact weapon, opened where the player points at it.
 function showUnitMenu(container,unit,binding,anchor,event,origin,wallet,options){

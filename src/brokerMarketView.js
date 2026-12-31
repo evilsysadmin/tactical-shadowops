@@ -27,7 +27,7 @@ import {supplyArtUrl} from './weaponArt.js';
 import {pictureWithRetry} from './artRetry.js';
 const SUPPLY_ART=Object.freeze({suppressor:'suppressor',optic:'optic','extended-mag':'magazine'});
 const REPLIES=Object.freeze({hush:'Sin conexión.',watched:'Por hoy no busca más números.',funds:'No os llega.','sold-out':'Eso ya no está.',stale:'El precio ha cambiado. Míralo otra vez.',deployed:'Volved cuando terminéis la operación en curso.','minimum-kit':'No os compro la última arma.',refused:'Eso no lo compro.','armor-full':'No os cabe otro chaleco en el almacén.','no-order':'Ese encargo ya no está en pie.',storage:'No se ha podido guardar. No se ha cerrado el trato.'});
-const DESK_SAYS=Object.freeze({'check-gun':'Número consultado.','name-owner':'Titular consultado.','police-file':'Archivo recibido.','road-file':'Archivo recibido.'});
+const DESK_SAYS=Object.freeze({'check-gun':'Número consultado.','name-owner':'Titular consultado.','police-file':'Archivo recibido.','road-file':'Archivo recibido.','site-file':'Planos recibidos.'});
 // Joaquim is one more contact: he keeps his own accounts, not another window.
 const NEXO=Object.freeze({id:'nexo',name:'Joaquim',trade:'Género de tercera',quirk:'Lo arregla todo en la trastienda. O casi.'});
 const contact=id=>id==='nexo'?NEXO:brokerById(id);
@@ -128,7 +128,7 @@ export function createBrokerMarket({getWallet,getSaved=()=>({}),getChoices,trade
   body.toggleAttribute('data-line',!!broker.desk);
   if(broker.desk&&!copAnswers(wallet)){body.replaceChildren(copSilent(make));counters=[];return;}
   if(broker.desk){
-   const desk=copDesk({wallet,make,button,pieceArt,pages:pages.sells,greet:level>1?broker.warm:broker.greet,check:g=>deal('check-gun',g.serial,g.price,''),who:g=>deal('name-owner',g.serial,g.price,''),file:price=>deal('police-file',null,price,''),road:price=>deal('road-file',null,price,'')});
+   const desk=copDesk({wallet,make,button,pieceArt,pages:pages.sells,greet:level>1?broker.warm:broker.greet,check:g=>deal('check-gun',g.serial,g.price,''),who:g=>deal('name-owner',g.serial,g.price,''),file:price=>deal('police-file',null,price,''),road:price=>deal('road-file',null,price,''),site:(id,price)=>deal('site-file',id,price,'')});
    body.replaceChildren(desk.view);counters=desk.counters;fit();return;
   }
   if(nexo||repair&&['chata','bastian'].includes(current)){
@@ -139,7 +139,7 @@ export function createBrokerMarket({getWallet,getSaved=()=>({}),getChoices,trade
   const note=nexo?null:orderNote(wallet,broker);if(note)intro.append(note);if(!nexo)intro.dataset.order=String(!!note);
   const sells=make('section'),offers=nexo?nexoOffers(wallet):brokerOffers(wallet,current),list=make('ul','broker-list');const sellNav=make('nav','broker-pages'),sellHead=make('header','broker-side');sellNav.setAttribute('aria-label','Páginas de lo que vende');sellHead.append(make('h4','','Hoy vende'),sellNav);sells.append(sellHead,list);
   // Identical boxes read as one line with a count; each click takes one.
-  const lines=nexo?offers.map(o=>({offer:o,left:o.left})):[];if(!nexo)for(const o of offers){const same=o.kind==='ammo'?lines.find(l=>l.offer.lot===o.lot):o.kind==='magazine'&&lines.find(l=>l.offer.kind==='magazine'&&l.offer.model===o.model);if(same)same.left++;else lines.push({offer:o,left:1});}
+  const lines=nexo?offers.map(o=>({offer:o,left:o.left})):[];if(!nexo)for(const o of offers){const same=o.kind==='ammo'?lines.find(l=>l.offer.lot===o.lot):o.kind==='magazine'&&lines.find(l=>l.offer.kind==='magazine'&&l.offer.model===o.model&&!!l.offer.request===!!o.request);if(same)same.left++;else lines.push({offer:o,left:1});}
   // What was put aside and the bargain go in front.
   lines.sort((a,b)=>Number(!!(b.offer.aside||b.offer.bargain))-Number(!!(a.offer.aside||a.offer.bargain)));
   for(const {offer:o,left} of lines)list.append(row(o.label,o.kind==='weapon'?weaponDefinition(o.model).caliber:o.kind==='magazine'?weaponDefinition(o.model).capacity+' balas · '+weaponDefinition(o.model).caliber+' · '+(left===1?'queda 1':'quedan '+left):o.kind==='armor'?(o.condition<50?'Muy tocado':o.condition<80?'Usado':'Como nuevo'):o.kind==='ammo'?(left===1?'Queda 1 caja':'Quedan '+left+' cajas'):o.kind==='bundle'?o.guns.map(g=>weaponDefinition(g.model).name).join(' · '):o.kind==='blade'?bladeStats(o.blade):o.kind==='papers'?PEOPLE[o.papers].cover+' · '+paperBurn(o.burn):o.kind==='jammer'?'Tres turnos · quedan '+left:accessoryFor(o.item),o.price,'Comprar',()=>deal('buy',o.id,o.price,o.label),{art:{bundle:o.guns,model:o.kind==='magazine'?null:o.model,condition:o.kind==='weapon'&&Number.isFinite(o.condition)?WORN_AS[wearTier(o.condition)]:null,magazine:o.kind==='magazine'?o.model:null,accessory:o.item,armor:o.armor,blade:o.blade,papers:o.papers,lot:o.lot,jammer:o.kind==='jammer'},word:o.kind==='weapon'?brokerWord(o.yours&&o.yours.identified!==false?{...broker,blind:false}:broker,o):null,id:o.id,offer:o.id,kind:o.kind,disabled:wallet.balance<o.price,note:o.kind==='bundle'?'Con su munición. Sin preguntas.':o.special?'Ejemplar único':o.yours?'Esta era vuestra':o.bargain?'Chollo · '+o.bargain:o.aside?'Apartado para vosotros':''}));

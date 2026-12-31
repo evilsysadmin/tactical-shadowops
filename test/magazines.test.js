@@ -36,20 +36,19 @@ test('a magazine comes out of a gun once and goes back once',()=>{
  const back=planMagazineChange(out.record,'put',2);assert.deepEqual(back.record.magazines,{});assert.equal('magazineOut' in back.record.weaponInstances.items[1],false);
  assert.equal(planMagazineChange({...wallet({}),issued:4},'take',2).reason,'deployed');
 });
-test('buying charges the quoted price for a model you own',()=>{
- const price=nexoMagazinePrice('kyonshang'),buy=planMagazineChange(wallet({}),'buy','kyonshang',price);
- assert.equal(buy.record.balance,500-price);assert.equal(buy.record.magazines.kyonshang,1);
- assert.equal(planMagazineChange(wallet({}),'buy','glock17',nexoMagazinePrice('glock17')).reason,'unknown');assert.equal(planMagazineChange(wallet({}),'buy','kyonshang',1).reason,'stale');
+test('magazine purchases are only available through the market',()=>{
+ const w=wallet({}),buy=planMagazineChange(w,'buy','kyonshang',nexoMagazinePrice('kyonshang'));
+ assert.equal(buy.reason,'market-only');assert.deepEqual(buy.record,w);
 });
 test('a broker sells spares for the guns they deal in and you own',()=>{
  const w={...wallet({},[{serial:1,model:'tt33',condition:50},{serial:2,model:'glock17',condition:90}]),mercenary:{clients:{Rook:{completed:3}}}};
  const offers=brokerOffers(w,'chata').filter(o=>o.kind==='magazine');assert.deepEqual([...new Set(offers.map(o=>o.model))],['tt33']);
- const deal=buyFromBroker(w,'chata',offers[0].id,offers[0].price);assert.equal(deal.record.magazines.tt33,1);assert.equal(brokerOffers(deal.record,'chata').filter(o=>o.kind==='magazine').length,2);
+ const deal=buyFromBroker(w,'chata',offers[0].id,offers[0].price);assert.equal(deal.record.magazines.tt33,1);assert.equal(brokerOffers(deal.record,'chata').filter(o=>o.kind==='magazine').length,offers.length-1);
  assert.ok(offers[0].price<nexoMagazinePrice('tt33'));
 });
 test('the rack menu offers to pull or refit the magazine, never on a shotgun',()=>{
  const options={magazine:()=>true},w=wallet({});
- assert.deepEqual(magazineActions(w.weaponInstances.items[0],w,options).map(a=>[a.id,a.enabled]),[['magazine-take',true],['magazine-buy',true]]);
+ assert.deepEqual(magazineActions(w.weaponInstances.items[0],w,options).map(a=>[a.id,a.enabled]),[['magazine-take',true]]);
  assert.equal(magazineActions({...w.weaponInstances.items[0],magazineOut:true},w,options)[0].enabled,false);
  assert.deepEqual(magazineActions({serial:5,model:'zabala-12'},w,options),[]);
 });

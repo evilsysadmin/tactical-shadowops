@@ -1,3 +1,4 @@
+import {magazineMarketOffers,requestedOffer} from './brokerRequests.js';
 import {weaponDefinition,STARTER_WEAPON} from './loadout.js';
 import {NEXO_WEAPON_CATALOG} from './armoryEconomy.js';
 import {ACCESSORIES} from './accessoryCatalog.js';
@@ -14,6 +15,9 @@ import {isWeaponIdentified} from './weaponInstances.js';
 export const JAMMER_NAME='Inhibidor electrónico';
 export function nexoOffers(wallet){
  const offers=[];if(!wallet)return offers;
+ const requested=requestedOffer(wallet,'nexo');if(requested)offers.push(requested);
+ const mags=magazineMarketOffers(wallet,{id:'nexo',markup:1.3},Object.keys(wallet.equipmentUnits?.weapons??{}));
+ for(const row of mags){const existing=offers.find(o=>!o.request&&o.kind==='magazine'&&o.model===row.model);if(existing)existing.left++;else offers.push({...row,id:'m:'+row.model,stockId:row.id});}
  if(specialOfferAccessible(wallet)){
   const plan=specialOfferPlan(wallet,wallet.nexoSpecialOffer.edition.sourceRun);
   if(plan.offer)offers.push({id:'s:'+plan.offer.edition.sourceRun,kind:'weapon',model:plan.offer.model,condition:plan.offer.condition??100,label:weaponDefinition(plan.offer.model).name+' · '+SPECIAL_EDITION.name,price:plan.price,left:1,special:true});

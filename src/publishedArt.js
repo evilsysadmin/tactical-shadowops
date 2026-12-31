@@ -91,6 +91,8 @@ export const PUBLISHED_ART=Object.freeze({
  "art/crew/marea_run_8x8.webp":"8e6cfffc13",
  "art/crew/marea_sneak_8x8.webp":"3fbd4e815d",
  "art/crew/marea_stance_8x8.webp":"6905707300",
+ "art/crew/rescue-civilian-down.webp":"250cd24ba8",
+ "art/crew/rescue-civilian-motion.webp":"b7bc2f91ac",
  "art/crew/sable_down.webp":"92cc850774",
  "art/crew/sable_figure.webp":"add347f17c",
  "art/crew/sable_portrait.webp":"b2861b5544",

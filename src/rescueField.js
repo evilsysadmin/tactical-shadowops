@@ -20,15 +20,15 @@ export function rescueFieldOrders(sim,index,x,y){
   {id:'rescue-treatment',label:'Tratar heridas',detail:detail(treatment,target.hp+'/'+target.maxHp+' HP'+(treatment.ok?' · +'+treatment.healing+' HP · 1 botiquín':'')),ok:treatment.ok,run:()=>sim.treatRescue(index)}
  ];
 }
-export function drawRescueTarget(gfx,target,scale){
+export function drawRescueTarget(gfx,target,scale,{figure=false}={}){
  const x=target.x*scale,y=target.y*scale,alive=target.hp>0,color=!alive?0x8c8580:target.released?0xe8c98a:0xc2a06b;
- gfx.fillStyle(0x10171c,.65);gfx.fillEllipse(x+2,y+5,28,21);
- if(!alive){gfx.lineStyle(5,color,.85);gfx.lineBetween(x-10,y-4,x+10,y+4);return;}
+ if(!figure){gfx.fillStyle(0x10171c,.65);gfx.fillEllipse(x+2,y+5,28,21);}
+ if(!alive){if(!figure){gfx.lineStyle(5,color,.85);gfx.lineBetween(x-10,y-4,x+10,y+4);}return;}
  // Neutral civilian silhouette, deliberately distinct from armed operatives.
- gfx.fillStyle(0x6a6457);gfx.fillRoundedRect(x-9,y-7,18,23,5);
+ if(!figure){gfx.fillStyle(0x6a6457);gfx.fillRoundedRect(x-9,y-7,18,23,5);
  gfx.lineStyle(5,0x514c45);gfx.lineBetween(x-5,y+9,x-7,y+16);gfx.lineBetween(x+5,y+9,x+7,y+16);
  gfx.fillStyle(0x9b866f);gfx.fillCircle(x,y-8,6);
- gfx.lineStyle(5,color);gfx.lineBetween(x-8,y-2,x-11,y+6);gfx.lineBetween(x+8,y-2,x+11,y+6);
+ gfx.lineStyle(5,color);gfx.lineBetween(x-8,y-2,x-11,y+6);gfx.lineBetween(x+8,y-2,x+11,y+6);}
  gfx.lineStyle(1.5,color,.95);gfx.strokeCircle(x,y,20);
  gfx.fillStyle(0x172025);gfx.fillRect(x-16,y+23,32,4);
  gfx.fillStyle(target.hp>=70?0x83c5a6:target.hp>=35?0xe5b86b:0xe37c6c);gfx.fillRect(x-16,y+23,32*target.hp/target.maxHp,4);

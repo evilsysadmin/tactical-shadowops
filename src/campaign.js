@@ -97,7 +97,8 @@ export function campaignEpilogue(record){
  const evidence=campaignEvidenceSummary(record);
  const ending=route.recipient==='cipher'?'Cipher cierra el expediente en los archivos reservados.':'Iris remite el expediente por el canal diplomático.';
  const scope=evidence.unknown?' Parte del historial de pruebas no consta.':evidence.missed?' Quedan lagunas en las pruebas originales.':' Las pruebas secundarias disponibles se recuperaron íntegramente.';
- return ending+scope;
+ const stakes=evidence.unknown?'':evidence.missed?' Quien financia las pruebas conserva una vía de escape.':' La cadena de custodia permite señalar a quien financia las pruebas.';
+ return ending+scope+stakes;
 }
 // Distinctions are projections of the saved campaign, not repeatable XP awards.
 // First-attempt completion means every recorded operation had exactly one attempt.

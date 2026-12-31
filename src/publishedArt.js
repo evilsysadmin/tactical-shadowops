@@ -226,6 +226,7 @@ export const PUBLISHED_ART=Object.freeze({
  "art/enemies/secretary_crouch_8.webp":"7202f52345",
  "art/enemies/secretary_down.webp":"3c592ad955",
  "art/enemies/secretary_idle_8.webp":"3b9e311280",
+ "art/enemies/security-dog.webp":"36a203aeed",
  "art/enemies/soldier_b_down.webp":"c97e52a29a",
  "art/enemies/soldier_b_figure.webp":"506a484615",
  "art/enemies/soldier_b_idle_8.webp":"33139de842",

@@ -393,5 +393,8 @@
         "Mantenimiento"
       ]
     }
+  ],
+  "dogPatrols": [
+    1
   ]
 }

@@ -260,3 +260,7 @@ Record the authored artistic brief **before** requesting generation. Record the 
 
 - Local ComfyUI, SDXL base 1.0, seed 251, 32 steps, DPM++ 2M Karras, CFG 6.5, denoise 0.42. Eight 1536×768 image-to-image direction sheets use the existing articulated street civilian silhouette as a guide, a recoloured burgundy hoodie, empty hands and civilian clothing.
 - `rescue-civilian-motion.webp` (960×1536) packs the resting stance and four walk poses per direction. Alpha is keyed against the guide and blue background. `rescue-civilian-down.webp` uses the corresponding 768×768 incapacitated guide, reduced to 256×256.
+
+### Security dog
+
+- Local ComfyUI, SDXL base 1.0, 768×768, 32 steps, DPM++ 2M Karras, CFG 6.5. German shepherd standing side and three-quarter views, seeds 82 and 69. Blue background keyed out while retaining dark fur, packed as two 256×256 frames in `security-dog.webp`. Mirrored headings reuse the same animal silhouettes.

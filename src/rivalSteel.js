@@ -1,9 +1,11 @@
 import {gameShotRoll} from './aimedShot.js';
+import {DOG} from './securityDog.js';
 import {BLADES} from './blades.js';
 import {weaponDefinition} from './loadout.js';
 // Guns are dear and get people locked up: most of a street crew turns up with
 // whatever hurts. They have to reach you first. Fictional game balance.
 export const STEEL=Object.freeze({
+ bite:Object.freeze({id:'bite',name:'Mordedura',look:'Perro de vigilancia',low:12,high:21,handling:12}),
  navaja:Object.freeze({id:'navaja',name:'Navaja',look:'Algo en la mano',low:11,high:18,handling:6,blade:true}),
  cuchillo:Object.freeze({id:'cuchillo',name:'Cuchillo',look:'Arma blanca',low:14,high:22,handling:3,blade:true}),
  machete:Object.freeze({id:'machete',name:'Machete',look:'Arma blanca',low:18,high:29,handling:-6,blade:true}),
@@ -34,9 +36,9 @@ export function steelOf(guard){
  return (guard.inventory?.equipment??[]).some(e=>e?.group==='weapons'&&e.quantity>0&&weaponDefinition(e.id))?null:STEEL[guard.steel];
 }
 export const knivesLeft=guard=>Math.max(0,(steelOf(guard)?.throws??0)-(guard?.thrown??0));
-export const steelReach=guard=>knivesLeft(guard)>0?THROW.reach:STEEL_REACH;
+export const steelReach=guard=>guard?.dog?DOG.reach:knivesLeft(guard)>0?THROW.reach:STEEL_REACH;
 // What is left on him for whoever searches the body.
-export const steelLoot=guard=>STEEL[guard?.steel]?.like??guard?.steel;
+export const steelLoot=guard=>guard?.dog?null:STEEL[guard?.steel]?.like??guard?.steel;
 const RANK=Object.freeze({rookie:-10,veteran:6,elite:14});
 export function steelOdds(guard,target,{distance=0,covered=false,back=false}={}){
  const steel=steelOf(guard),skill=Number.isFinite(target?.melee)?target.melee:50;

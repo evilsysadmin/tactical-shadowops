@@ -1,3 +1,6 @@
+import {quoteSupplyRequest,orderSupply,dismissSupply,markSupplyMessagesRead} from './economy.js';
+import {requestMessages} from './brokerRequests.js';
+import {createBrokerBbs} from './brokerBbs.js';
 import {openInfiltrationPlanner} from './infiltrationPlannerView.js';
 import {infiltrationEntryClear,applyInfiltrationPlan,pendingPlanWaypoint} from './infiltrationPlan.js';
 import {assetUrl} from './assetUrl.js';
@@ -1240,6 +1243,7 @@ function refreshMercenaryHub(wallet){
  drawCall(el('hideout-recommendation-text'),{job:recommendation,advance});
  el('hideout-recommendation-action').hidden=!recommendation&&!advance;
  if(el('hideout-campaign-thread'))el('hideout-campaign-thread').textContent=campaignThread(campaignRecord,wallet);
+ const bbsButton=el('hideout-bbs');if(bbsButton){const unread=requestMessages(wallet).filter(m=>!m.read).length;bbsButton.textContent='Portátil · BBS'+(unread?' · '+unread+' mensaje'+(unread===1?'':'s')+' nuevo'+(unread===1?'':'s'):'');}
  const chapter=el('hub-chapter'),chapterList=el('hub-chapter-progress');
  const label=board.kind==='main'?'CAPÍTULO '+String(board.stage+1).padStart(2,'0')+' / '+String(CAMPAIGN_STAGES.length).padStart(2,'0')+' · '+board.title:board.kind==='followup'?'EPÍLOGO · '+board.title:board.kind==='decision'?'DECISIÓN PENDIENTE':'EXPEDIENTE CERRADO';
  chapter.textContent=label;
@@ -1500,6 +1504,8 @@ function showReport(){
   title.tabIndex=-1;title.focus({preventScroll:true});
   return;
  }
+ let bbsNotice=el('report-bbs-notice');if(!bbsNotice){bbsNotice=document.createElement('p');bbsNotice.id='report-bbs-notice';bbsNotice.className='briefing-note';el('report-credits').after(bbsNotice);}
+ const messages=committed.result.accepted?requestMessages(committed.result.record).filter(m=>m.requested+1===committed.result.record.settled):[];bbsNotice.hidden=!messages.length;bbsNotice.textContent=messages.length?'Portátil BBS · '+messages.length+' respuesta'+(messages.length===1?'':'s')+' de los brokers. '+messages.map(m=>(m.found?'OK':'KO')+' · '+m.label).join(' · '):'';
  const previous=readBest(bestKey()),globalPrevious=Math.max(sim.operation.extraction==='standard'&&sim.operation.security==='standard'?readBest(classicBestKey()):0,readBest(globalBestKey()));
  const best=bestScore(previous,report),globalBest=bestScore(globalPrevious,report);
  if(report.success){writeBest(bestKey(),best);writeBest(globalBestKey(),globalBest);}
@@ -1817,7 +1823,9 @@ el('open-contract-board').onclick=()=>openContracts();
  el('hideout-recommendation-action').onclick=()=>openContracts();
  const thread=document.createElement('p');thread.id='hideout-campaign-thread';thread.className='hideout-campaign-thread';
  const threadButton=document.createElement('button');threadButton.type='button';threadButton.id='hideout-campaign-action';threadButton.textContent='Ver expediente';threadButton.onclick=()=>showOperations(true,threadButton);
- el('hideout-recommendation-action').after(thread,threadButton);
+ const bbsButton=document.createElement('button');bbsButton.type='button';bbsButton.id='hideout-bbs';bbsButton.textContent='Portátil · BBS';
+ const bbs=createBrokerBbs({wallet:()=>readEconomy(deploymentStorage()),quote:(broker,kind,id,quantity)=>quoteSupplyRequest(deploymentStorage(),broker,kind,id,quantity),order:(broker,kind,id,expected)=>{const result=orderSupply(deploymentStorage(),broker,kind,id,expected);if(result.accepted)renderEconomyBalance();return result;},dismiss:broker=>{const result=dismissSupply(deploymentStorage(),broker);if(result.accepted)renderEconomyBalance();return result;},read:()=>{markSupplyMessagesRead(deploymentStorage());renderEconomyBalance();},openBroker:id=>brokerMarket.go(id),focus:()=>bbsButton.focus()});
+ bbsButton.onclick=()=>bbs.open();el('hideout-recommendation-action').after(thread,threadButton,bbsButton);
  thread.textContent=campaignThread(campaignRecord,readEconomy(deploymentStorage()));
  const personnel=createPersonnelView(el,()=>({roster:readRoster(deploymentStorage()),career:readCareer(deploymentStorage()),wallet:readEconomy(deploymentStorage())}),{
   quote:id=>briefing&&!personnelResumeBlocked?quoteStoredCompanyHire(deploymentStorage(),id):{ok:false},

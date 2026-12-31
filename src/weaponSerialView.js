@@ -35,6 +35,7 @@ export function serialGameProfilePreview(unit,model,accessory=null){
  const fields=[['Daño de juego','damage'],['Capacidad','capacity'],['Reserva inicial','initialReserve']];
  const changes=fields.filter(([,key])=>baseline.stats[key]!==recorded.stats[key])
   .map(([label,key])=>label+' '+baseline.stats[key]+' → '+recorded.stats[key]);
+ if(accessory)changes.push('Manejo con accesorio '+recorded.stats.handling);
  return 'Vista previa de balance (no activa): '+(changes.length?changes.join(' · '):'Sin cambios en estos valores.');
 }
 export function createWeaponSerialView({anchor,getSim,getIndex,getWallet,getKey,onChange}){

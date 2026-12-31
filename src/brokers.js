@@ -1,9 +1,9 @@
+import {magazineMarketOffers,requestedOffer,buyMarketSupply} from './brokerRequests.js';
 import {findRows,takeValuable} from './valuables.js';
 import {conditionFloor} from './weaponConditionEffects.js';
 import {weaponReferenceValue,starterUnitsSold} from './armoryEconomy.js';
 import {STARTER_WEAPON,isStreetWeapon,weaponDefinition} from './loadout.js';
 import {accessoryDefinition} from './accessoryCatalog.js';
-import {magazinePrice,normalizeMagazines,takesMagazines} from './magazines.js';
 import {ammoLotId,ammoLotProfile,AMMO_BOX_ROUNDS} from './ammunitionCatalog.js';
 import {mergeAmmoStock} from './ammunitionStock.js';
 import {weaponUnitSalePlan} from './equipmentUnitTrade.js';
@@ -73,7 +73,7 @@ const settledOf=wallet=>Number.isSafeInteger(wallet?.settled)&&wallet.settled>=0
 export const PAPER_ROUND=2;
 export function normalizeBrokerVisits(raw,settled){
  if(raw?.settled!==settled||!Array.isArray(raw.taken))return null;
- const taken=[...new Set(raw.taken.filter(id=>typeof id==='string'&&/^[a-z]+:[waxpdsmbig][0-9]:[0-9]{1,2}$/.test(id)))].slice(0,64);
+ const taken=[...new Set(raw.taken.filter(id=>typeof id==='string'&&(/^[a-z]+:[waxpdsmbig][0-9]:[0-9]{1,2}$/.test(id)||/^[a-z]+:mag:[a-z0-9-]{1,32}:[0-2]$/.test(id))))].slice(0,256);
  return taken.length?{settled,taken}:null;
 }
 const between=([min,max],draw)=>min+Math.floor(draw*(max-min+1));
@@ -102,9 +102,9 @@ export function brokerOffers(wallet,id){
    :{id:broker.id+':'+slot+'0:0',kind:'weapon',model:item,condition,label:weaponDefinition(item).name,price:price(worth(item,condition)*broker.markup*factor),...extra};};
  const lucky=draw()<.3,cheap=single('d',between(broker.condition,draw()),BARGAIN[broker.id]??.85,{bargain:broker.bargain});if(lucky)offers.push(cheap);
  const aside=single('s',Math.min(100,broker.condition[1]+10),1,{aside:true});if(tier&&(broker.weapons.length||!offers.some(o=>o.item===aside.item)))offers.push(aside);
- // Spares for what they deal in, the crew's own models first. Not drawn: they always have some.
- const owned=new Set(Object.keys(wallet?.equipmentUnits?.weapons??{})),deals=broker.weapons.filter(takesMagazines);
- deals.filter(model=>owned.has(model)).slice(0,3).forEach((model,n)=>{for(let k=0;k<3;k++)offers.push({id:broker.id+':m'+n+':'+k,kind:'magazine',model,label:'Cargador · '+weaponDefinition(model).name,price:price(magazinePrice(model)*broker.markup)});});
+ // Independent, limited stock of spare magazines and a successful BBS search.
+ offers.push(...magazineMarketOffers(wallet,{...broker,markup:broker.markup*factor},broker.weapons));
+ const requested=requestedOffer(wallet,id);if(requested)offers.unshift(requested);
  // Cold steel, off a chance of its own so the rest of the counter does not move.
  (broker.blades??[]).forEach((kind,n)=>{if(nexoDeliveryDraw(settled+1,900+BROKERS.indexOf(broker)*5+n)<.65)offers.push({id:broker.id+':b'+n+':0',kind:'blade',blade:kind,label:bladeDefinition(kind).name,price:price(bladeDefinition(kind).price*broker.markup)});});
  // Other people's names, for whoever deals in them. One at a time, and never a pair the crew already has.
@@ -158,9 +158,9 @@ export function buyFromBroker(wallet,id,offerId,expectedPrice){
  if(!offer)return reject(wallet,'sold-out');
  if(offer.price!==expectedPrice)return reject(wallet,'stale');
  if(!(wallet.balance>=offer.price))return reject(wallet,'funds');
+ if(offer.request||offer.kind==='magazine')return buyMarketSupply(wallet,brokerById(id),offer,expectedPrice);
  const settled=settledOf(wallet),next={...wallet,balance:wallet.balance-offer.price,...(offer.yours?{resale:takeFromResale(wallet,offer.yours.id).resale}:{brokerVisits:{settled,taken:[...(normalizeBrokerVisits(wallet.brokerVisits,settled)?.taken??[]),offer.id]}}),brokerTies:tiesAfterTrade(wallet,id,settled)};
  if(offer.kind==='ammo')next.ammoStock=mergeAmmoStock(wallet.ammoStock,{[offer.lot]:AMMO_BOX_ROUNDS});
- else if(offer.kind==='magazine'){const held=normalizeMagazines(wallet.magazines,wallet.equipmentUnits.weapons);next.magazines={...held,[offer.model]:(held[offer.model]??0)+1};}
  else if(offer.kind==='blade'){const blades=addBlade(wallet.blades,offer.blade);if(!blades)return reject(wallet,'armor-full');next.blades=blades;}
  else if(offer.kind==='papers'){const papers=addPapers(wallet.papers,offer.papers,offer.burn);if(!papers)return reject(wallet,'armor-full');next.papers=papers;}
  else if(offer.kind==='bundle'){

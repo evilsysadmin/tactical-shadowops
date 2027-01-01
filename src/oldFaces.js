@@ -22,7 +22,7 @@ export const FACES=Object.freeze([
 ]);
 // Somebody else went down for what the crew did. Each time it was done makes it
 // likelier that his people work it out; whoever comes does not come for money.
-export const GRUDGE_CHANCE=22,GRUDGE_MOST=60;
+export const GRUDGE_CHANCE=14,GRUDGE_MOST=40;
 export const seeksOut=face=>face.side==='hunter'||face.side.startsWith('of-');
 export const faceById=id=>FACES.find(f=>f.id===id)??null;
 export const FACE_FROM=12,FACE_CHANCE=28,HUNTED_AT=50,HUNTER_CHANCE=45,FACE_REST=3,HUNTER_STARTS=4,HUNTER_EVERY=3;

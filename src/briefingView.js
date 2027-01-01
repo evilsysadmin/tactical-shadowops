@@ -1,3 +1,4 @@
+import {entryOf} from './entryPoints.js';
 import {planBriefing,planPlaces,planRoute} from './missionPlan.js';
 import {betranMapMarkers,betranBriefingText} from './betranRecon.js';
 import {POLICE_GANG} from './police.js';
@@ -132,7 +133,7 @@ export function contactNetworkSummary(record,assignedId){
 // Cache per simulation and endpoints: briefing refresh runs on every frame.
 const routeEstimates=new WeakMap();
 export function briefingRouteEstimate(sim){
- const from=sim.exit,to=sim.objective;
+ const from=entryOf(sim)??sim.exit,to=sim.objective;
  const key=[sim.w,sim.h,from?.x,from?.y,to?.x,to?.y].join(':');
  const cached=routeEstimates.get(sim);
  if(cached?.key===key)return cached.value;
@@ -144,7 +145,7 @@ export function briefingRouteEstimate(sim){
 }
 export function briefingRouteLabel(sim){
  const {width,height,steps}=briefingRouteEstimate(sim);
- return [width&&height?'Plano: '+width+' × '+height+' casillas':'',steps!==null?'Ruta mínima por casillas: '+steps+' ('+(sim.state?.plan?.kind==='breakout'?'hasta la salida':'extracción–objetivo')+', puertas transitables)':''].filter(Boolean).join(' · ');
+ return [width&&height?'Plano: '+width+' × '+height+' casillas':'',steps!==null?'Ruta mínima por casillas: '+steps+' ('+(sim.state?.plan?.kind==='breakout'?'hasta la salida':entryOf(sim)?'entrada–objetivo':'extracción–objetivo')+', puertas transitables)':''].filter(Boolean).join(' · ');
 }
 export function briefingSummary(sim,career={},contractRecord={}){
  const o=sim.operation,s=sim.state,threat=threatAssessment(s),contract=missionContract(sim),reserved=trustedContactIntel(s,contractRecord,contract.id);
@@ -250,7 +251,7 @@ function drawReconPlan(canvas,sim,record,ctx){
  }
  // Same geometry-only route as briefingRouteEstimate: no guards, locks,
  // observed contacts or hidden security determine this theoretical line.
- const route=sim.state.plan?planRoute(sim):typeof sim.path==='function'?sim.path(sim.exit,sim.objective):null;
+ const route=sim.state.plan?planRoute(sim):typeof sim.path==='function'?sim.path(entryOf(sim)??sim.exit,sim.objective):null;
  if(Array.isArray(route)&&route.length>1){
   ctx.strokeStyle='#dec58eaa';ctx.lineWidth=Math.max(1.2,cell*.075);ctx.setLineDash([Math.max(3,cell*.24),Math.max(3,cell*.2)]);
   ctx.beginPath();route.forEach((p,i)=>{if(i===0)ctx.moveTo(p.x*cell,p.y*cell);else ctx.lineTo(p.x*cell,p.y*cell);});ctx.stroke();ctx.setLineDash([]);
@@ -392,11 +393,13 @@ function mountPreparationArt(button,candidates){
  };
  attempt(0);
 }
-export function createBriefingView(el){
+export function createBriefingView(el,{onMap=null}={}){
  let lastPhase=null,lastSummary='',lastSim=null,lastRecord={},mapSize='';
  // Redraw the plan whenever its displayed width changes (entering the briefing, resizing).
- const redrawMap=(force=false)=>{const c=el('briefing-map');if(!lastSim||!c||!c.clientWidth)return;const size=c.clientWidth+'x'+c.clientHeight;if(!force&&size===mapSize)return;mapSize=size;drawBriefingMap(c,lastSim,lastRecord);};
- globalThis.addEventListener?.('resize',()=>redrawMap());
+ const redrawMap=(force=false)=>{const c=el('briefing-map');if(!lastSim||!c||!c.clientWidth)return;const size=c.clientWidth+'x'+c.clientHeight;if(!force&&size===mapSize)return;mapSize=size;drawBriefingMap(c,lastSim,lastRecord);onMap?.(c);};
+ // Told when its size changes, so nobody has to measure the page on every frame.
+ const watched=typeof globalThis.ResizeObserver==='function'&&!!el('briefing-map');
+ if(watched)new ResizeObserver(()=>redrawMap()).observe(el('briefing-map'));else globalThis.addEventListener?.('resize',()=>redrawMap());
  const screen=el('mission-briefing');
  const recon=screen.ownerDocument.createElement('p');recon.className='briefing-note';recon.id='briefing-betran-recon';recon.hidden=true;el('briefing-settings-details').before(recon);
  const remark=screen.ownerDocument.createElement('p');remark.className=el('briefing-advice').className;remark.id='briefing-companion-remark';remark.hidden=true;el('briefing-advice').after(remark);
@@ -414,10 +417,10 @@ export function createBriefingView(el){
  el('briefing-prepare').onclick=()=>setStep('equipment',true);
  el('briefing-mission-return').onclick=()=>setStep('mission',true);
  const put=(id,value)=>{const node=el(id);if(node.textContent!==value)node.textContent=value;};
- return {refresh(sim,phase,career={},contractRecord={}){
+ return {redraw:()=>redrawMap(true),refresh(sim,phase,career={},contractRecord={}){
   if(lastPhase!==phase){lastPhase=phase;const deployed=phase==='deployed';el('predeployment-screen').hidden=deployed;el('mission-selection').hidden=phase!=='selection';el('mission-briefing').hidden=phase!=='briefing';if(phase==='briefing')setStep('mission');el('dossier-tab-armory').hidden=deployed;el('dossier-tab-inventory').hidden=!deployed;const shell=document.querySelector('.ops-shell');shell.inert=!deployed;shell.setAttribute('aria-hidden',String(!deployed));document.body.dataset.deployment=phase;if(deployed){el('combat-settings-anchor').after(el('operation-settings'));}else{el('setup-settings').append(el('operation-settings'));}window.scrollTo(0,0);const art=predeploymentArtUrl(phase);if(art)document.body.style.setProperty('--briefing-art','url("'+art+'")');}
   if(phase==='deployed')return;
-  const summary=briefingSummary(sim,career,contractRecord),signature=JSON.stringify(summary),changed=signature!==lastSummary||sim!==lastSim;lastSim=sim;lastRecord=contractRecord;redrawMap(changed);if(!changed)return;lastSummary=signature;
+  const summary=briefingSummary(sim,career,contractRecord),signature=JSON.stringify(summary),changed=signature!==lastSummary||sim!==lastSim;lastSim=sim;lastRecord=contractRecord;if(changed||!watched)redrawMap(changed);if(!changed)return;lastSummary=signature;
   recon.hidden=!summary.betranRecon;put('briefing-betran-recon',summary.betranRecon);
   const selectedCard=[...document.querySelectorAll('[data-scenario-option]')].find(button=>button.dataset.scenarioOption===summary.scenario);put('selected-operation','Seleccionado: '+(selectedCard?.querySelector('strong')?.textContent||summary.operation));{const place=selectedCard?.querySelector('strong')?.textContent;put('briefing-operation',!place?summary.operation:summary.operation==='Clásica'||summary.operation===place?place:place+' · '+summary.operation);}for(const button of document.querySelectorAll('[data-scenario-option]'))button.setAttribute('aria-pressed',String(button.dataset.scenarioOption===summary.scenario));put('briefing-objective',summary.objective);put('briefing-extraction',summary.extraction);put('briefing-intel',summary.intel);meter(el('briefing-threat-guards'),summary.threat.guards);meter(el('briefing-threat-security'),summary.threat.security);put('briefing-optional',summary.optional);el('briefing-optional').hidden=!summary.optional;put('briefing-contract-name',summary.contract.name);put('briefing-contract-short',summary.contract.detail);put('briefing-difficulty-count',summary.difficultyName);put('briefing-contract',summary.contractHistory);renderContactNetwork(el('briefing-contract'),summary.contacts);summary.kits.forEach((kit,i)=>{put('briefing-kit-'+i,kit);renderBriefingWeaponArt(el('briefing-kit-'+i),sim.state.agents[i].loadout.slots);});summary.service.forEach((line,i)=>put('briefing-service-'+i,line));summary.skills.forEach((list,i)=>el('briefing-skills-'+i).replaceChildren(...list.map(k=>{const row=document.createElement('span');row.className='op-skill';row.style.setProperty('--v',String(k.value));const name=document.createElement('i'),val=document.createElement('b');name.textContent=k.short;const training=document.createElement('small');training.className='op-skill-next';training.textContent=k.fresh?'+':'';row.title=k.name+': '+k.value+(k.fresh?' · Practicada':'');training.setAttribute('aria-label',k.fresh?'Practicada':'');val.textContent=String(k.value);row.append(name,val,training);if(k.value>50)row.dataset.trained='true';return row;})));summary.perks.forEach((list,i)=>{const node=el('briefing-perks-'+i);node.replaceChildren(...list.map(p=>{const chip=document.createElement('span');chip.textContent=p.name;chip.title=p.effect;return chip;}));node.hidden=!list.length;});put('briefing-security',summary.security);el('briefing-security').hidden=!summary.security;put('briefing-advice',summary.advice);el('briefing-advice').hidden=!summary.advice;recovery.hidden=!summary.companionRecovery;if(recovery.textContent!==summary.companionRecovery)recovery.textContent=summary.companionRecovery;remark.hidden=!summary.companionRemark;const copy=summary.companionRemark?summary.companionRemark.speaker+': «'+summary.companionRemark.text+'»':'';if(remark.textContent!==copy)remark.textContent=copy;
  }};

@@ -10,6 +10,10 @@ import {requestMessages} from './brokerRequests.js';
 import {createBrokerBbs} from './brokerBbs.js';
 import {DOG} from './securityDog.js';
 import {openInfiltrationPlanner} from './infiltrationPlannerView.js';
+import {chooseEntry,entryOf,entryPoints,entryWord} from './entryPoints.js';
+import {renderEntryPicker} from './entryPicker.js';
+import {crewTalk,startTalk} from './crewTalk.js';
+import './entryPicker.css';
 import {infiltrationEntryClear,applyInfiltrationPlan,pendingPlanWaypoint} from './infiltrationPlan.js';
 import {assetUrl} from './assetUrl.js';
 import {patrolHesitating} from './guardMorale.js';
@@ -203,7 +207,7 @@ import {contextDeviceOrder} from './contextDeviceOrder.js';
 import {contextVentOrder} from './contextVentOrder.js';
 import {mountMobileRadial} from './mobileRadial.js';
 import {makeCamera,canvasPoint} from './camera.js';
-import {NO_INSETS,fieldInsets,followY,mapContent,openingView} from './openingView.js';
+import {NO_INSETS,fieldInsets,followX,followY,mapContent,openingView} from './openingView.js';
 import {tacticalRoomBounds,beginRoomTransition,stepRoomTransition} from './roomCamera.js';
 import {combatRoomFrame,makeCombatCamera} from './combatCamera.js';
 import {combatShadeBands,stepShadeOpacity} from './combatShade.js';
@@ -1112,8 +1116,8 @@ function advanceOpening(ms){
  if(visualTime-insetsAt>.4||fresh){insetsAt=visualTime;fresh=measureInsets()||fresh;}
  if(fresh){const next=openField();openingFor=sim;if(next){clearPreview();paintView(next);}return;}
  const a=sim.selection().find(p=>p.hp>0);if(!a||view.zoom<=1.04)return;
- const y=followY(view,a.y*S,viewportH,insets,rooms,S),gap=y-view.y;if(Math.abs(gap)<.5)return;
- clearPreview();paintView(cameraModel.bound({...view,y:reducedMotion.matches?y:view.y+gap*Math.min(1,ms/180)}));
+ const x=followX(view,a.x*S,viewportW,insets,rooms,S),y=followY(view,a.y*S,viewportH,insets,rooms,S);if(Math.abs(x-view.x)<.5&&Math.abs(y-view.y)<.5)return;
+ const k=reducedMotion.matches?1:Math.min(1,ms/180);clearPreview();paintView(cameraModel.bound({...view,x:view.x+(x-view.x)*k,y:view.y+(y-view.y)*k}));
 }
 function advanceDesktopCombatCamera(ms){
  if(touchPhone.matches||briefing||!camera||sim.state.phase!=='active'||sessionLocked()){
@@ -1727,7 +1731,15 @@ for(const key of ['primary','secondary'])el('equip-'+key).onclick=()=>inventoryA
 mountMedkitArt(el('dossier-medkit').closest('.inventory-consumable')?.querySelector('.inventory-item-icon'));
 el('dossier-medkit').onclick=()=>inventoryAction('heal',dossierIndex,()=>sim.useMedkit(dossierIndex));
 el('dossier-reload').onclick=()=>inventoryAction('reload',dossierIndex,()=>sim.reload(dossierIndex));
-const briefingView=createBriefingView(el);
+const briefingView=createBriefingView(el,{onMap:renderEntries});
+// Where the crew goes in, chosen on the plan. A plan made from another door is void.
+function renderEntries(canvas=el('briefing-map')){
+ const entries=briefing&&!selectingMission?entryPoints(sim,scenario.rooms):[];
+ renderEntryPicker(canvas,{entries,current:entryOf(sim),home:sim.exit,word:entryWord(sim),allowed:deploymentRosterReady(),pick:id=>{
+  if(!briefing||selectingMission||!chooseEntry(sim,id,scenario.rooms))return;
+  infiltrationPlans.delete(sim);planButton.textContent='Plan de infiltración';briefingView.redraw();tone(420);
+ }});
+}
 const infiltrationPlans=new WeakMap();
 const planButton=document.createElement('button');planButton.type='button';planButton.id='briefing-plan';planButton.textContent='Plan de infiltración';
 el('briefing-map').closest('figure').append(planButton);
@@ -2102,6 +2114,8 @@ function sync(){
  if(briefing&&missionDetails.getAttribute('aria-expanded')==='true')setMissionDetails(false);
  if(briefing&&campaignStage!==null){const candidates=campaignStageMedkitCandidates(campaignRecord,campaignStage,sim.state.agents),selector=el('campaign-medkit-recipient');if(!candidates.includes(campaignMedkitRecipient))campaignMedkitRecipient='auto';selector.value=campaignMedkitRecipient;for(const option of selector.options)option.disabled=option.value!=='auto'&&!candidates.includes(option.value);el('campaign-medkit-choice').hidden=candidates.length<2;const rows=previewCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents,sim.state.difficulty,campaignMedkitRecipient);renderCampaignSupplyPreview(el('briefing-campaign-supplies'),rows);}
  el('difficulty-options').disabled=!briefing;
+ // Behind the hideout and the briefing nobody sees the field: do not draw it.
+ if(camera&&camera.visible===briefing)camera.setVisible(!briefing);
  briefingView.refresh(sim,briefing?(selectingMission?'selection':'briefing'):'deployed',career,contractRecord);
  updateDossier();
  if(el('fixer-market').open)nexoServices.refresh();
@@ -2231,8 +2245,20 @@ function lightTheNight(s,geometry){
   if(!reducedMotion.matches)drawBurst(glow,geometry,at,S,{power:quiet?power*.5:power,reach});
  }
 }
+// The two of them, under their breath. The line follows whoever says it.
+const crewTalks=new WeakMap(),murmurs=[];
+function murmur(s,observed){
+ if(!crewTalks.has(s))crewTalks.set(s,startTalk());
+ const line=crewTalk(crewTalks.get(s),sim,visualTime,{sees:g=>observed.has(g),entry:!!entryOf(sim)});
+ if(line){for(const m of murmurs)m.until=Math.min(m.until,visualTime+.3);murmurs.push({agent:line.agent,until:visualTime+line.seconds,text:premiumScene.add.text(0,0,line.text,{fontFamily:'monospace',fontSize:'11px',fontStyle:'italic',color:'#c9f3e2',backgroundColor:'#0e2a29e6',padding:{x:5,y:3}}).setOrigin(.5,1).setDepth(6)});}
+ for(let i=murmurs.length-1;i>=0;i--){const m=murmurs[i],left=m.until-visualTime;
+  if(left<=0||!s.agents.includes(m.agent)||m.agent.hp<=0||m.agent.downed){m.text.destroy();murmurs.splice(i,1);continue;}
+  // Beside the speaker, on whichever side there is room, never over the other.
+  const x=m.agent.x*S,far=x+S*.5+m.text.width>view.x+(viewportW/2-insets.right)/view.zoom;m.text.setOrigin(far?1:0,.5).setPosition(x+(far?-S*.5:S*.5),m.agent.y*S-S*.2).setAlpha(Math.min(1,left/.5));}
+}
 function updateBarks(s,observed){
  if(!premiumScene)return;
+ if(!briefing)murmur(s,observed);
  s.guards.forEach((g,i)=>{const prev=barkModes.get(g);barkModes.set(g,g.mode);let line=g.dog?(prev!==g.mode&&g.mode==='combat'?'¡Guau!':null):barkFor(prev,g.mode,i*6+barkCount,g.profile?.id,{halt:!!g.haltWarning});if(!line&&g.dozing&&visualTime%6<.5&&!barks.some(b=>b.guard===g))line='Zzz…';if(!line)line=smallTalk(g,i);if(!line||!observed.has(g))return;
   if(!g.dog&&heardOfUs!==economyRun){const known=bossGunBark(g.profile?.id,g.mode,economyRun);if(known){heardOfUs=economyRun;const wallet=readEconomy(deploymentStorage());line=bossGunCarrier(wallet)?known:witnessBark(readLastNight(deploymentStorage(),wallet.settled),g.profile?.id,g.mode)??line;}}
   if(g.face&&g.mode==='combat'&&!facesHeard.has(g)){facesHeard.add(g);line=faceLine(g)??line;}

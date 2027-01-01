@@ -1,6 +1,11 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'lighter-hideout',kind:'improvement',text:'La guarida y el briefing van mucho más ligeros: el ordenador trabaja menos y se calienta menos.'},
+ {id:'wide-map-view',kind:'fix',text:'En los mapas anchos la cámara abre más cerca y os sigue: las fichas ya no tapan a la escuadra al empezar.'},
+ {id:'crew-talk',kind:'new',text:'Vega y Echo se hablan en voz baja durante la misión: del frío, del perro, del susto. Cada cual a su manera.'},
+ {id:'recruit-faces',kind:'improvement',text:'Los reclutas estrenan retrato, con la misma luz que Vega y Echo.'},
+ {id:'other-ways-in',kind:'new',text:'En el plano del briefing se elige por dónde entrar: la puerta o una ventana. La salida no se mueve, así que pensad la vuelta.'},
  {id:'living-hideout',kind:'improvement',text:'La guarida respira: las lámparas parpadean, las pantallas se mueven, hay polvo en el aire y el café humea.'},
  {id:'visible-weather',kind:'new',text:'El tiempo se ve y se oye en las misiones al aire libre: lluvia, charcos, relámpagos, niebla y nieve que guarda las huellas.'},
  {id:'guard-breaks-light',kind:'new',text:'Los guardias hacen pausas: fuman, miran el móvil o charlan, y vigilan peor. Las lámparas dan sombra y los disparos iluminan la sala.'},
@@ -8,9 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'raised-view',kind:'improvement',text:'Los escenarios ganan relieve: muros, puertas y muebles se levantan del suelo en todos los mapas. El primero estrena además decorado.'},
  {id:'two-days-off',kind:'new',text:'En la enfermería se puede descansar dos días: cura heridas y enfría el heat, pero los encargos con prisa no esperan.'},
  {id:'big-night',kind:'new',text:'Rook prepara una noche grande en un banco. Los recados previos son opcionales, pero cómo salgan se nota. Y quien dejáis marchar puede volver.'},
- {id:'first-screens-fit',kind:'improvement',text:'El briefing vuelve a caber entero en pantalla y cada encargo enseña bien la foto del sitio.'},
- {id:'prepare-the-job',kind:'new',text:'Antes de salir se puede preparar una cosa por encargo: un vigilante comprado, luces estropeadas, una tarjeta copiada u obras en la calle.'},
- {id:'question-the-held',kind:'new',text:'A un rival rendido se le puede preguntar por los suyos, por el dinero, o dejarlo marchar. Solo contesta una vez, y no todos hablan.'},
- {id:'break-lamps',kind:'new',text:'Las lámparas se pueden romper a mano: el rincón queda a oscuras y agachados cuesta mucho más veros. Ojo, el cristal suena.'},
- {id:'gang-grudges',kind:'new',text:'Cargarle el muerto a una banda ya no sale gratis: sus amigos atan cabos, y alguno puede presentarse en mitad de un encargo.'},
 ]);

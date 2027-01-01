@@ -10,6 +10,7 @@ import {campaignServiceIdentity} from './campaignIdentity.js';
 import {jobSite} from './worldMap.js';
 import {tripStop} from './borderStop.js';
 import {addValuables,normalizeValuables} from './valuables.js';
+import {GLOVES,glovesOdd} from './gloves.js';
 import {MASK,addMask,masksWorn,normalizeMasks,seizeMasks,wearMask} from './balaclava.js';
 import {carryBlade,normalizeBlades,settleBlades} from './blades.js';
 import {BURN,crossingBurn,nightBurn,normalizePapers,papersWorn,usePapers,wearPapers} from './passports.js';
@@ -111,7 +112,7 @@ export function sanitizeEconomy(value,legacyChoices={}){
  const trips=count(value?.trips),done=Math.min(issued,count(value?.settled));
  const looseEnds=normalizeLooseEnds(value?.looseEnds),ballisticEvidence=normalizeBallisticEvidence(value?.ballisticEvidence,done);
  const rush=normalizeRush(value?.rush,done);
- return {magazines,...(rush?{rush}:{}),...(ballisticEvidence.length?{ballisticEvidence}:{}),...(Object.keys(looseEnds).length?{looseEnds}:{}),...(done>=MONTH?{rentPaid:normalizeRentPaid(value?.rentPaid,done)}:{}),...(value?.supplies&&!evenSupplies(value.supplies)?{supplies:normalizeSupplies(value.supplies)}:{}),...(normalizeMasks(value?.masks).owned?{masks:normalizeMasks(value.masks)}:{}),...(trips?{trips}:{}),...(normalizeClock(value?.clock)?{clock:normalizeClock(value.clock)}:{}),...(away?{away}:{}),...(resale?{resale}:{}),...(armor.items.length?{armor}:{}),...(blades.items.length?{blades}:{}),...(papers.items.length?{papers}:{}),...(valuables.length?{valuables}:{}),...(brokerVisits?{brokerVisits}:{}),...(Object.keys(supplyRequests.active).length||supplyRequests.messages.length?{supplyRequests}:{}),...(Object.keys(brokerTies).length?{brokerTies}:{}),...recruitment,...temporaryHire,...personnelDeployment,...companyCheckpoint,...(Object.keys(mercenaryWounds).length?{mercenaryWounds}:{}),...(Object.keys(mercenaryInjuries).length?{mercenaryInjuries}:{}),...(value?.mercenaryFinance?{mercenaryFinance:normalizeAdvanceFinance(value.mercenaryFinance,issued,count(value?.settled))}:{}),...(value?.mercenary?{mercenary:normalizeMercenary(value.mercenary,issued,count(value?.settled))}:{}),...(jammerDeployment?{jammerDeployment}:{}),...roundDeployment,...(deployment?{weaponDeployment:deployment}:{}),weaponInstances:instances.ok?instances.ledger:null,...(recon?{recon}:{}),...(betranRecon?{betranRecon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)).filter(id=>Object.hasOwn(equipmentUnits.weapons,id)),...(starterUnitsSold(value?.starterUnitsSold)?{starterUnitsSold:starterUnitsSold(value.starterUnitsSold)}:{}),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),gadgetStock:normalizeGadgetStock(fresh?{jammers:0,vendorJammers:1}:value?.gadgetStock),ammoWarehouse:1,ammoStock,vendorStock:fresh?initialNexoStock():normalizeVendorStock(value?.vendorStock),nexoReputation,nexoSpecialOffer:normalizeSpecialOffer(value?.nexoSpecialOffer),equipmentUnits};
+ return {magazines,...(rush?{rush}:{}),...(ballisticEvidence.length?{ballisticEvidence}:{}),...(Object.keys(looseEnds).length?{looseEnds}:{}),...(done>=MONTH?{rentPaid:normalizeRentPaid(value?.rentPaid,done)}:{}),...(value?.supplies&&!evenSupplies(value.supplies)?{supplies:normalizeSupplies(value.supplies)}:{}),...(normalizeMasks(value?.masks).owned?{masks:normalizeMasks(value.masks)}:{}),...(normalizeMasks(value?.gloves).owned?{gloves:normalizeMasks(value.gloves)}:{}),...(trips?{trips}:{}),...(normalizeClock(value?.clock)?{clock:normalizeClock(value.clock)}:{}),...(away?{away}:{}),...(resale?{resale}:{}),...(armor.items.length?{armor}:{}),...(blades.items.length?{blades}:{}),...(papers.items.length?{papers}:{}),...(valuables.length?{valuables}:{}),...(brokerVisits?{brokerVisits}:{}),...(Object.keys(supplyRequests.active).length||supplyRequests.messages.length?{supplyRequests}:{}),...(Object.keys(brokerTies).length?{brokerTies}:{}),...recruitment,...temporaryHire,...personnelDeployment,...companyCheckpoint,...(Object.keys(mercenaryWounds).length?{mercenaryWounds}:{}),...(Object.keys(mercenaryInjuries).length?{mercenaryInjuries}:{}),...(value?.mercenaryFinance?{mercenaryFinance:normalizeAdvanceFinance(value.mercenaryFinance,issued,count(value?.settled))}:{}),...(value?.mercenary?{mercenary:normalizeMercenary(value.mercenary,issued,count(value?.settled))}:{}),...(jammerDeployment?{jammerDeployment}:{}),...roundDeployment,...(deployment?{weaponDeployment:deployment}:{}),weaponInstances:instances.ok?instances.ledger:null,...(recon?{recon}:{}),...(betranRecon?{betranRecon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)).filter(id=>Object.hasOwn(equipmentUnits.weapons,id)),...(starterUnitsSold(value?.starterUnitsSold)?{starterUnitsSold:starterUnitsSold(value.starterUnitsSold)}:{}),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),gadgetStock:normalizeGadgetStock(fresh?{jammers:0,vendorJammers:1}:value?.gadgetStock),ammoWarehouse:1,ammoStock,vendorStock:fresh?initialNexoStock():normalizeVendorStock(value?.vendorStock),nexoReputation,nexoSpecialOffer:normalizeSpecialOffer(value?.nexoSpecialOffer),equipmentUnits};
 }
 export function readEconomy(storage){
  const choices=readDeployment(storage);let data=null;
@@ -570,7 +571,7 @@ export function travelTo(storage,city,serials=[],parcel=null,{pass='bribe',choic
  const quote=travelQuote(city,bags.map(i=>i.model),crewCraft(storage),pass,way);if(!quote||!travelPasses(city,knownThere(record,city),way).includes(pass)||!destinations(record).some(d=>d.city===city))return reject('unknown');
  const sent=sendParcel(record,parcel,city,crewCraft(storage),false);if(!sent)return reject('stale');
  if(record.balance<quote.total+sent.price)return reject('funds');
- const trip=record.trips??0,stop=tripStop(city,bags.map(i=>i.model),trip,{wit,craft:crewCraft(storage),heat:record.mercenary?.heat?.[city]??0,pass,way,balance:record.balance-quote.total-sent.price,cover:papersWorn(record),masks:masksWorn(record)});
+ const trip=record.trips??0,stop=tripStop(city,bags.map(i=>i.model),trip,{wit,craft:crewCraft(storage),heat:record.mercenary?.heat?.[city]??0,pass,way,balance:record.balance-quote.total-sent.price,cover:papersWorn(record),masks:masksWorn(record),gloves:glovesOdd(record,city)});
  if(stop&&!(choice==='talk'||choice==='pay'&&!stop.broke))return {...reject('stopped'),stop};
  const paid=stop&&choice==='pay'?stop.price:0,seized=stop&&choice==='talk'&&!stop.talked?bags:[],marked=new Set(record.mercenary?.traced??[]),hot=seized.filter(g=>gunHot(g,marked.has(g.serial))).length;
  // A gun with a history costs a lawyer on top.
@@ -719,15 +720,15 @@ export function changeSupply(storage,seat,id,delta){
  const supplies=moveSupply(record.supplies,seat,id,delta);if(!supplies)return {accepted:false,reason:'missing',record};
  const next=sanitizeEconomy({...record,supplies});return writeEconomy(storage,next)?{accepted:true,record:next}:{accepted:false,reason:'storage',record};
 }
-function buyMask(storage){
+function buyMask(storage,item=MASK,slot='masks'){
  const record=readEconomy(storage),reject=reason=>({accepted:false,reason,record});if(record.issued>record.settled)return reject('deployed');
- const masks=addMask(record.masks);if(!masks)return reject('sold-out');if(record.balance<MASK.price)return reject('funds');
- const next={...record,masks,balance:record.balance-MASK.price};return writeEconomy(storage,next)?{accepted:true,price:MASK.price,record:next}:reject('storage');
+ const held=addMask(record[slot]);if(!held)return reject('sold-out');if(record.balance<item.price)return reject('funds');
+ const next={...record,[slot]:held,balance:record.balance-item.price};return writeEconomy(storage,next)?{accepted:true,price:item.price,record:next}:reject('storage');
 }
-export function changeMask(storage,seat,on){
+export function changeMask(storage,seat,on,slot='masks'){
  const record=readEconomy(storage);if(record.issued>record.settled)return {accepted:false,reason:'deployed',record};
- const masks=wearMask(record.masks,seat,on);if(!masks)return {accepted:false,reason:'missing',record};
- const next={...record,masks};return writeEconomy(storage,next)?{accepted:true,record:next}:{accepted:false,reason:'storage',record};
+ const held=wearMask(record[slot],seat,on);if(!held)return {accepted:false,reason:'missing',record};
+ const next={...record,[slot]:held};return writeEconomy(storage,next)?{accepted:true,record:next}:{accepted:false,reason:'storage',record};
 }
 export function changeBlade(storage,id,seat){
  const record=readEconomy(storage);if(record.issued>record.settled)return {accepted:false,reason:'deployed',record};
@@ -857,7 +858,7 @@ export function tradeWithNexo(storage,action,id,expected,liveChoices={}){
   const offer=nexoOffers(record).find(o=>o.id===id);
   if(!offer)return reject('sold-out');if(offer.price!==expected)return reject('stale');
   if(offer.request||offer.kind==='magazine'){const result=buyMarketSupply(record,{id:'nexo'},offer,expected);return result.accepted&&writeEconomy(storage,result.record)?result:result.accepted?reject('storage'):result;}
-  return kind==='w'?buyEquipmentUnit(storage,'weapons',key):kind==='a'?buyEquipmentUnit(storage,'accessories',key):kind==='l'?buyStockLots(storage,key):kind==='j'?tradeJammerStock(storage,1):kind==='k'?buyMask(storage):kind==='r'?buyNexoResale(storage,Number(key),expected):buyNexoSpecialEdition(storage,Number(key));
+  return kind==='w'?buyEquipmentUnit(storage,'weapons',key):kind==='a'?buyEquipmentUnit(storage,'accessories',key):kind==='l'?buyStockLots(storage,key):kind==='j'?tradeJammerStock(storage,1):kind==='k'?key==='gloves'?buyMask(storage,GLOVES,'gloves'):buyMask(storage):kind==='r'?buyNexoResale(storage,Number(key),expected):buyNexoSpecialEdition(storage,Number(key));
  }
  if(action!=='sell')return reject('unknown');
  const row=nexoSaleRows(record,readDeployment(storage),liveChoices).find(r=>r.serial===id);

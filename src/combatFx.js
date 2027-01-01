@@ -87,13 +87,19 @@ export function drawCombatFx(g,shots,S,now,reduced=false,muzzleOf=null){
 
 // Sample actual committed shot events against stable actor indexes; presentation only.
 export function actorCombatFrame(shots,index,hostile,now,reduced=false){
- let recoil=0,hit=0,fall=null,dx=0,dy=0,tilt=0,shooting=false;
+ let recoil=0,hit=0,fall=null,dx=0,dy=0,tilt=0,shooting=false,attacking=false;
  for(const shot of shots){
   const age=Math.max(0,now-shot.born),vx=shot.to.x-shot.from.x,vy=shot.to.y-shot.from.y,len=Math.hypot(vx,vy)||1;
   if(shot.hostile===hostile&&shot.sourceIndex===index&&age<.22){
-   shooting=shooting||!shot.blow;const k=Math.max(0,1-age/.20)**1.4;if(!shot.blow)recoil=Math.max(recoil,k);
-   // The shoulder takes the shot: a kick back and the head after it.
-   if(!reduced){dx-=vx/len*k*4;dy-=vy/len*k*3;tilt-=vx/len*k*.07;}
+   const k=Math.max(0,1-age/.20)**1.4;
+   if(shot.blow){
+    attacking=true;const lunge=Math.sin(Math.min(1,age/.22)*Math.PI);
+    if(!reduced){dx+=vx/len*lunge*5;dy+=vy/len*lunge*4;tilt+=vx/len*lunge*.12;}
+   }else{
+    shooting=true;recoil=Math.max(recoil,k);
+    // The shoulder takes the shot: a kick back and the head after it.
+    if(!reduced){dx-=vx/len*k*4;dy-=vy/len*k*3;tilt-=vx/len*k*.07;}
+   }
   }
   if(shot.hostile!==hostile&&shot.targetIndex===index&&shot.actualDamage>0){
    const t=Math.max(0,age-FLIGHT),k=age<FLIGHT?0:Math.max(0,1-t/.22);hit=Math.max(hit,k);
@@ -103,7 +109,7 @@ export function actorCombatFrame(shots,index,hostile,now,reduced=false){
    if(shot.downed)fall=reduced?1:Math.min(1,t/.28);
   }
  }
- return {shooting,recoil,hit,fall,dx,dy,tilt};
+ return {shooting,attacking,recoil,hit,fall,dx,dy,tilt};
 }
 
 // What each round did, rising from whoever took it. A critical is said out loud.

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {roadHours} from '../src/localSky.js';
 import {PACES,gameNow,hoursWords,jobHours,kilometres,normalizeClock,tripHours,wallClock,startedAt,JOB_HOURS} from '../src/gameClock.js';
 import {cityRoute,cityRoutes} from '../src/jobExpenses.js';
 import {CONTACTS} from '../src/cityContacts.js';
@@ -17,13 +18,13 @@ test('a trip takes what the distance takes, whatever it is made in',()=>{
  for(const j of SIDE_JOBS)assert.ok(Number.isSafeInteger(jobHours({},j)),j.id);assert.equal(jobHours({away:{city:'Belgrado'}},SIDE_JOBS.find(j=>j.id==='cipher-radio-catch')),0);
 });
 test('the clock only goes forward: out, back, and with a job abroad',()=>{
- const s=store(),city=destinations(readEconomy(s))[0].city,r=travelTo(s,city);assert.ok(r.accepted,r.reason);assert.equal(readEconomy(s).clock,tripHours(city));
- assert.ok(travelHome(s).accepted);assert.equal(readEconomy(s).clock,2*tripHours(city));
- const now=Date.UTC(2027,0,1,22);assert.equal(gameNow(readEconomy(s),0,now).getTime(),now+2*tripHours(city)*36e5);
+ const s=store(),city=destinations(readEconomy(s))[0].city,there=roadHours(readEconomy(s),city),r=travelTo(s,city);assert.ok(r.accepted,r.reason);assert.equal(readEconomy(s).clock,there);assert.ok(there>=tripHours(city));
+ const back=roadHours(readEconomy(s),city);assert.ok(travelHome(s).accepted);assert.equal(readEconomy(s).clock,there+back);
+ const now=Date.UTC(2027,0,1,22);assert.equal(gameNow(readEconomy(s),0,now).getTime(),now+(there+back)*36e5);
  const job=SIDE_JOBS.find(j=>j.id==='rook-club-papers'),t=store(),run=beginEconomyRunWithStock(t,{},undefined,undefined,0,undefined,job);assert.ok(run.accepted);
  const done=settleEconomyRun(t,run.id,{success:false,funding:'salvage'},null,job);assert.ok(done.accepted);assert.equal(done.record.clock,2*tripHours('Perpiñán')+JOB_HOURS);
  assert.equal(startedAt(done.record,job,now).getTime(),now+tripHours('Perpiñán')*36e5,'they went in after the way there');
- let u,out,near;for(near of SIDE_JOBS.filter(j=>jobHours({},j)===0)){u=store();out=beginEconomyRunWithStock(u,{},undefined,undefined,0,undefined,near);if(out.accepted)break;}assert.ok(out.accepted);const back=settleEconomyRun(u,out.id,{success:false,funding:'salvage'},null,near);assert.equal(back.record.clock,JOB_HOURS,'the night passes at home too');assert.equal(startedAt(back.record,near,now).getTime(),now);
+ let u,out,near;for(near of SIDE_JOBS.filter(j=>jobHours({},j)===0)){u=store();out=beginEconomyRunWithStock(u,{},undefined,undefined,0,undefined,near);if(out.accepted)break;}assert.ok(out.accepted);const home=settleEconomyRun(u,out.id,{success:false,funding:'salvage'},null,near);assert.equal(home.record.clock,JOB_HOURS,'the night passes at home too');assert.equal(startedAt(home.record,near,now).getTime(),now);
  assert.equal(normalizeClock(-3),0);assert.equal(normalizeClock('x'),0);assert.equal(readEconomy(store({clock:-5})).clock,undefined);
  assert.equal(hoursWords(5),'5 h');assert.equal(hoursWords(24),'1 día');assert.equal(hoursWords(51),'2 días y 3 h');
 });

@@ -24,6 +24,8 @@ import {intelAvailable,intelWindowNotice,extendIntelWindow,startIntelWindowOnPri
 import {activePowerEvent,powerEventNotice,startPowerEventOnIntel} from './ambientEvent.js';
 import {RUMMAGE_REACH,createDrawers,drawerPiece,findName,noteText,validDrawers} from './rummage.js';
 import {DOZE_SIGHT,advanceNight,dozes,nightHush} from './nightEvents.js';
+import {skyHush} from './weather.js';
+import {leavePrint} from './gloves.js';
 import {geometryFromMap} from './geometry.js';
 import {ambientLight,floorKind} from './environment.js';
 import {BLACK_ENVELOPE} from './levels.js';
@@ -385,7 +387,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  // A noise bubble: patrolling or searching guards that hear it go to look.
  // Guards in combat or with eyes on an operative are already busy.
  function emitNoise(at,loud,kind,skip=null){
-  const radius=loud*nightHush(state);
+  const radius=loud*Math.min(nightHush(state),skyHush(state));
   const p={x:at.x,y:at.y};state.noiseCount++;
   if(turnMode&&state.civilians&&alertedByNoise(kind))for(const c of state.civilians)if(heardAt(radius,dist(c,p),geometry.soundPath(c,p)))scareCivilian(c,p,state,notify);
   state.noises.push({id:state.noiseCount,x:p.x,y:p.y,radius,kind,time:state.time});
@@ -596,7 +598,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   return {ok:reason===null,reason,ap,seconds,kind:t?.kind??null,target:t?.id??null,terminal:t?.kind==='terminal'?t.id:null,keycard:card};
  }
  function completeHack(a,t){
-  a.hack=null;a.record.hacks++;
+  a.hack=null;a.record.hacks++;leavePrint(state,a,t.kind+':'+t.id);
   if(t.kind==='terminal'){t.item.hacked=true;for(const s of state.security.sensors)if(t.item.links.includes(s.id)){s.active=false;s.jamRounds=0;}const extended=extendIntelWindow(state,t.id);notify(a.name+': terminal comprometido. Sensores desactivados.'+(extended?' Ventana de inteligencia ampliada 3 rondas.':''));}
   else if(t.kind==='sensor'){t.item.active=false;t.item.alerted=false;t.item.jamRounds=0;notify(a.name+': cámara desactivada.');}
   else if(t.kind==='computer'){t.item.hacked=true;state.security.patrolsRevealed=true;notify(a.name+': datos descargados. Rutas de patrulla reveladas.'+(state.intel?.revealDevice===t.id&&!state.intel.collected?' Nueva oportunidad: inteligencia secundaria en '+state.intel.room+'.':''));}
@@ -853,7 +855,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  function rummage(index=state.selected,target=null){
   const plan=previewRummage(index,target);if(!plan?.ok)return false;
   const a=state.agents[index],d=state.drawers[plan.drawer];if(!spend(a,plan.ap))return false;
-  d.open=true;clearHold(a);a.route=[];a.waypoints=[];a.target=null;a.angle=Math.atan2(d.y-a.y,d.x-a.x);
+  d.open=true;leavePrint(state,a,'drawer:'+plan.drawer);clearHold(a);a.route=[];a.waypoints=[];a.target=null;a.angle=Math.atan2(d.y-a.y,d.x-a.x);
   if(plan.noise)emitNoise(d,plan.noise,'rummage');
   if(d.find==='keycard')state.keycards++;
   if(d.find==='routes')state.security.patrolsRevealed=true;
@@ -1719,7 +1721,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   notify('¡Se abre el portón! La banda de la calle ya está dentro.');huntSquad(state.guards.filter(g=>g.raider));
  }
  function takeObjective(i){
-  state.carrier=i;const first=state.objectiveSalvageRecovered!==true;state.objectiveSalvageRecovered=true;const reactiveWindow=first&&startIntelWindowOnPrimary(state);notify((state.eliminateAll?"Alijo de la banda recuperado.":state.siege?"Transmisión completa: tenéis los datos.":"Expediente recuperado.")+(first?" Material del alijo: "+salvageDisplayLabel(objectiveSalvage('primary'))+".":"")+(api?.level?.requiresIntel&&!state.intel?.collected?" Recupera también la inteligencia requerida.":state.eliminateAll?"":" Extrae a ambos agentes.")+(reactiveWindow?" Ventana de inteligencia secundaria: "+state.intel.roundsAfterPrimary+" rondas.":""));
+  leavePrint(state,state.agents[i],'objective');state.carrier=i;const first=state.objectiveSalvageRecovered!==true;state.objectiveSalvageRecovered=true;const reactiveWindow=first&&startIntelWindowOnPrimary(state);notify((state.eliminateAll?"Alijo de la banda recuperado.":state.siege?"Transmisión completa: tenéis los datos.":"Expediente recuperado.")+(first?" Material del alijo: "+salvageDisplayLabel(objectiveSalvage('primary'))+".":"")+(api?.level?.requiresIntel&&!state.intel?.collected?" Recupera también la inteligencia requerida.":state.eliminateAll?"":" Extrae a ambos agentes.")+(reactiveWindow?" Ventana de inteligencia secundaria: "+state.intel.roundsAfterPrimary+" rondas.":""));
  }
  function checkRaid(){
   if(!raidWaiting(state))return;

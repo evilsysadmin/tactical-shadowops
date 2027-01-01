@@ -58,3 +58,4 @@ body[data-away] :is(.job-route,.job-string){display:none;}
 .border-scene.border-scene.border-scene#travel .travel-way{display:grid;grid-template-columns:auto auto;gap:2px 12px;align-items:center;min-height:48px;padding:5px 11px;text-align:left;border:1px solid #3a4a51;border-bottom:3px solid #3a4a51;background:#05080ae6;color:#f0e8d6;}
 .border-scene.border-scene.border-scene#travel .travel-way[aria-pressed=true]{border-color:#d3ab5b;background:#3a2c12;}#travel .travel-way strong{font-size:.9rem;white-space:nowrap;}#travel .travel-way span{grid-row:2;font-size:.8rem;white-space:nowrap;}
 #travel .travel-way em{grid-area:1/2/3/3;color:#9fd8b4;font:400 1.3rem/1 'Depot Stencil',Impact,sans-serif;}#travel .travel-way em[data-level=some]{color:#f3c873;}#travel .travel-way em[data-level=high]{color:#ff8f74;}
+.travel-sky{color:#dfe6dc;font:500 .86rem/1.2 ui-monospace,monospace;text-shadow:0 1px 4px #000;}

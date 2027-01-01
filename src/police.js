@@ -1,4 +1,5 @@
 import {policeForce} from './policeForce.js';
+import {slowRoads} from './weather.js';
 // Lawful places have a phone at hand. One loud shot, or a witness who gets
 // away, and the police are on their way: through the front door, and shooting.
 const RESPONSE=Object.freeze({'hotel-v1':4,'bank-v1':3,'consulate-v1':3,'mall-v1':4,'lab-v1':5,'villa-v1':6});
@@ -10,7 +11,7 @@ export const policeComing=state=>!!state?.police&&!state.police.arrived&&state.p
 // 'called' only the first time; later shots change nothing.
 export function callPolice(state){
  if(!state?.police||state.police.arrived||state.police.left!==null)return null;
- state.police.left=state.police.rounds;return 'called';
+ state.police.left=state.police.rounds+(slowRoads(state.sky)?1:0);return 'called';
 }
 export function advancePolice(state){
  if(!policeComing(state))return null;

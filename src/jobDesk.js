@@ -1,3 +1,4 @@
+import {hoursWords} from './gameClock.js';
 import {planLabel} from './missionPlan.js';
 import {assetUrl} from './assetUrl.js';
 import {scenarioById} from './scenarios.js';
@@ -44,7 +45,7 @@ export function mountJobDesk(list,{selected=null,jobs=[],onShow=()=>{},onHide=()
   if(job)peek.append(createClientPortrait(job.client,doc));
   // The open file has the place photographed on top.
   const place=job&&!file.querySelector('.site-photo')?sitePhoto(job.scenario,doc):null;if(place){const shot=make('figure','job-site');shot.append(place,make('figcaption','',jobPlace(job)+(jobSite(job)?' · '+jobSite(job).city:'')));file.prepend(shot);}
-  peek.append(copy);if(job)peek.append(make('b','job-folder-pay',job.pay+' €'));b.append(peek);
+  peek.append(copy);if(job)peek.append(make('b','job-folder-pay',job.pay+' €'));if(Number.isFinite(job?.rush)){const late=make('em','job-folder-late',hoursWords(Math.max(1,job.rush)));late.title='Después lo hará otra gente';peek.append(late);b.dataset.rush='';}b.append(peek);
   b.onclick=()=>show(i);(past(file)?old:pile).append(b);return b;
  });
  const lines=pinJobs();
@@ -78,7 +79,8 @@ export function mountJobDesk(list,{selected=null,jobs=[],onShow=()=>{},onHide=()
    const from=home[p.sheet],{i,site}=placed[n];folders[i].dataset.pinned='true';
    // On the map only the town is written; the rest is told on a closer look.
    const twin=placed.slice(0,n).filter(o=>(o.site.label??o.site.city)===(site.label??site.city)).length;folders[i].prepend(make('span','job-city',(site.label??site.city)+(twin?' '+(twin+1):'')));
-   folders[i].setAttribute('aria-label',[site.city,text(folders[i],'strong'),text(folders[i],'small'),text(folders[i],'.job-folder-pay')].join(' · '));
+   const late=folders[i].querySelector('.job-folder-late');if(late)folders[i].querySelector('.job-city').append(make('i','job-city-late',late.textContent));
+   folders[i].setAttribute('aria-label',[site.city,text(folders[i],'strong'),text(folders[i],'small'),text(folders[i],'.job-folder-pay'),...(late?['Quedan '+late.textContent]:[])].join(' · '));
    folders[i].dataset.side=(p.note.y<height*.36?'under':'over')+' '+(p.note.x<width*.2?'right':p.note.x>width*.8?'left':'mid');folders[i].style.setProperty('--x',pct(p.note.x/width));folders[i].style.setProperty('--y',(p.note.y/width*100).toFixed(2)+'cqw');
    const bend=Math.min(60,Math.hypot(p.x-from.x,p.y-from.y)*.22);
    return [i,[draw('path','job-route',{d:'M'+from.x+' '+from.y+'Q'+(from.x+p.x)/2+' '+((from.y+p.y)/2-bend)+' '+p.x+' '+p.y}),draw('line','job-string',{x1:p.note.x,y1:p.note.y,x2:p.x,y2:p.y}),pin(p,i),draw('circle','job-pin-shine',{cx:p.x-1.6,cy:p.y-1.8,r:1.5})]];

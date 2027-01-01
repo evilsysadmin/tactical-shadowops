@@ -1,3 +1,4 @@
+import {GLOVES_PICTURE} from './gloves.js';
 import {MASK_PICTURE} from './balaclava.js';
 import {assetUrl} from './assetUrl.js';
 import {weaponDefinition} from './loadout.js';
@@ -27,7 +28,7 @@ export function pocketsFor(item,carried){
  // One handgun each: at the hip beside a long gun, or in front on its own.
  return pistol(item.model)&&carried.primary&&!pistol(carried.primary)?['primary','secondary']:['primary'];
 }
-const gearPicture=id=>id==='mask'?MASK_PICTURE:assetUrl((import.meta.env?.BASE_URL||'/')+'art/gear/'+(id==='jammer'?'phone':id)+'.webp');
+const gearPicture=id=>id==='mask'?MASK_PICTURE:id==='gloves'?GLOVES_PICTURE:assetUrl((import.meta.env?.BASE_URL||'/')+'art/gear/'+(id==='jammer'?'phone':id)+'.webp');
 export const magazinePicture=id=>assetUrl((import.meta.env?.BASE_URL||'/')+'art/gear/mag-'+magazineKind(id)+'.webp');
 const TABS=[['all','Todo'],['weapon','Armas'],['vest','Protección'],['magazine','Cargadores'],['accessory','Accesorios'],['kit','Material']];
 export function createLoadoutBoard({host,getSim,getIndex,getNames,getWallet,getChoices,getAssignments,figure,turnTo,give,stow,wear,partPlan,mount,spare,draw,supply,cupboard,doc=globalThis.document}){

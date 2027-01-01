@@ -2115,6 +2115,8 @@ function sync(){
  if(briefing&&missionDetails.getAttribute('aria-expanded')==='true')setMissionDetails(false);
  if(briefing&&campaignStage!==null){const candidates=campaignStageMedkitCandidates(campaignRecord,campaignStage,sim.state.agents),selector=el('campaign-medkit-recipient');if(!candidates.includes(campaignMedkitRecipient))campaignMedkitRecipient='auto';selector.value=campaignMedkitRecipient;for(const option of selector.options)option.disabled=option.value!=='auto'&&!candidates.includes(option.value);el('campaign-medkit-choice').hidden=candidates.length<2;const rows=previewCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents,sim.state.difficulty,campaignMedkitRecipient);renderCampaignSupplyPreview(el('briefing-campaign-supplies'),rows);}
  el('difficulty-options').disabled=!briefing;
+ // Behind the hideout and the briefing nobody sees the field: do not draw it.
+ if(camera&&camera.visible===briefing)camera.setVisible(!briefing);
  briefingView.refresh(sim,briefing?(selectingMission?'selection':'briefing'):'deployed',career,contractRecord);
  updateDossier();
  if(el('fixer-market').open)nexoServices.refresh();

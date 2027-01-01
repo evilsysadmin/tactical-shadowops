@@ -1377,7 +1377,7 @@ function renderEconomyBalance(){
  renderCompanyBriefing(line);refreshBriefingCrew();
  renderTemporaryHire(line,{wallet,job:sideJob,visible:briefing&&!selectingMission,quote:id=>quoteTemporaryHire(deploymentStorage(),id,sideJob?.id),sign:(id,expected)=>{const result=signTemporaryHire(deploymentStorage(),id,sideJob?.id,expected);if(result.accepted){companyChoice=null;renderEconomyBalance();sync();}return result;},cancel:()=>{const result=cancelTemporaryHire(deploymentStorage());if(result.accepted){companyChoice=null;renderEconomyBalance();sync();}return result;}});
  refreshMercenaryHub(wallet);
- renderReconnaissance(line,{wallet,key:currentReconScope(),state:sim.state,allowed:briefing&&deploymentRosterReady(),buy:(key,tier)=>{
+ renderReconnaissance(line,{wallet,key:currentReconScope(),state:sim.state,city:jobRoute(sideJob)?.city??null,allowed:briefing&&deploymentRosterReady(),buy:(key,tier)=>{
   if(!briefing||selectingMission||!deploymentRosterReady()||key!==currentReconScope())return {accepted:false,reason:'stale'};
   const result=buyReconnaissance(deploymentStorage(),key,tier);renderEconomyBalance();return result;
  }});

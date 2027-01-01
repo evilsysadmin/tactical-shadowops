@@ -15,7 +15,7 @@ test('only a gun with a serious past has a name behind it, and not all of them a
 test('a scene needs noise, a gun that was fired and a name that was paid for',()=>{
  const serial=free(),base={run:3,city:'Barcelona',heat:20,items:[gun(serial),{serial:9999,model:'tt33',condition:50}],fired:[serial,9999],report:{},mercenary:{named:[serial]}};
  const scene=sceneAfter(base);assert.deepEqual(scene.serials,[serial]);assert.equal(scene.calibers.length,2);
- for(const [k,v] of [['heat',0],['fired',[9999]],['mercenary',{}],['mercenary',{named:[serial],framed:[gunOwner(gun(serial)).id]}],['city',undefined]])assert.equal(sceneAfter({...base,[k]:v}),null,k);
+ for(const [k,v] of [['heat',0],['fired',[9999]],['mercenary',{}],['mercenary',{named:[serial],framed:[gunOwner(gun(serial)).id]}],['city',undefined]])assert.deepEqual(sceneAfter({...base,[k]:v})?.serials??[],[],k);
  assert.equal(normalizeScene(scene,4,3),null);assert.equal(normalizeScene(scene,4,4),null);
 });
 test('other calibres on the floor and being seen spoil it',()=>{

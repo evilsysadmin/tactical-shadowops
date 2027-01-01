@@ -76,6 +76,11 @@ export function raidDue(record){
  const state=record?.mercenary,run=record?.settled;if(!state||record.away||state.active||state.homeward||!(run>0)||record.issued!==run||state.raided===run)return false;
  const heat=normalizeHeat(state.heat)[HOME.city]??0;return draw({city:'redada',run})<raidChance(heat);
 }
+// What can be seen from the window before it happens.
+export function raidWatch(record){
+ if(!record||record.away)return null;const heat=normalizeHeat(record.mercenary?.heat)[HOME.city]??0,chance=raidChance(heat);
+ return chance?{stage:'parked',chance,words:'Un coche sin distintivos lleva horas enfrente. Redada tras el próximo trabajo: '+chance+' %.'}:heat>=RAID_AT-20?{stage:'passing',chance:0,words:'Un coche patrulla ha pasado dos veces por la calle.'}:null;
+}
 export const raidPrice=heat=>Math.round((80+heat*1.6)/10)*10;
 export const RAID_PAID=45,RAID_FLED=40;
 // What stays on the rack is what they carry off: never what is being worn.

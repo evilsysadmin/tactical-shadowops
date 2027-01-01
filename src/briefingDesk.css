@@ -763,7 +763,7 @@ body[data-deployment=briefing] #predeployment-screen {
   width:min(560px,86vw);
   padding:8px 14px;
   border:1px solid #8a7550;
-  background:#0e181cf5;
+  background:#0e181c;
   box-shadow:0 14px 34px #000c;
 }
 #predeployment-screen #mission-briefing #briefing-preparations>p:empty { display:none; }

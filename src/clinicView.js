@@ -1,10 +1,14 @@
 import {limbWords} from './limbWounds.js';
 import {campaignServiceIdentity} from './campaignIdentity.js';
+import {REST_PRICE,restQuote} from './restDays.js';
 import {pulseTrace} from './pulseTrace.js';
 const reasons={'funds':'Fondos insuficientes.','healthy':'No necesita tratamiento.','active-run':'No disponible durante una operación activa.','inactive-operative':'Operativo fuera de la plantilla.','stale':'El presupuesto ha cambiado. Revisa el expediente.','storage':'No se pudo guardar el tratamiento.'};
-export function createClinicView(el,{getPatients,getWallet,quote,treat,onChange,photo}){
+export function createClinicView(el,{getPatients,getWallet,quote,treat,rest=null,onChange,photo}){
  const dialog=el('mercenary-clinic'),list=el('clinic-patients'),status=el('clinic-status');
+ const bed=document.createElement('button');bed.type='button';bed.id='clinic-rest';bed.textContent='Descansar dos días · '+REST_PRICE+' €';if(rest)status.before(bed);
+ bed.onclick=()=>{const result=rest(restQuote(getWallet()).clock);status.textContent=result.accepted?'Dos días sin salir. Fuera, nadie ha esperado.':reasons[result.reason]??'Ahora no puede ser.';if(result.accepted)onChange();refresh();};
  function refresh(){
+  if(rest){const plan=restQuote(getWallet());bed.hidden=plan.reason==='rested'||plan.reason==='active-run';bed.disabled=!plan.ok;}
   el('clinic-balance').textContent='Fondos disponibles · '+getWallet().balance+' €';
   const patients=getPatients();
   list.replaceChildren(...patients.map(patient=>{

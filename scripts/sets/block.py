@@ -243,12 +243,26 @@ def planter():
     for k in range(60):
         a=r.uniform(0,6.28);d=r.uniform(.02,.34);p.disc(.5+d*np.cos(a),.5+d*np.sin(a),r.uniform(.04,.085),.95-d,[(44,92,42),(64,118,52),(36,76,38)][k%3],.03)
     return p
+def clothes():
+    p=Plate(1344,512);r=np.random.default_rng(3);p.box(.02,.47,.96,.05,.95,(190,192,194),.01)
+    for k in range(34):x=.03+k*.0277;p.box(x,.14+r.uniform(0,.05),.022,.66,r.uniform(.6,.85),[(40,52,84),(150,40,44),(226,218,200),(60,62,66),(92,112,84),(196,150,70)][r.integers(6)],.01,0,r.uniform(-.05,.05))
+    return p
+def showcase():
+    p=Plate(832,832);p.box(.08,.14,.84,.72,.7,(90,58,38),.02);p.box(.13,.19,.74,.62,.74,(34,38,64),.02);r=np.random.default_rng(4)
+    for k in range(5):
+        for j in range(3):p.disc(.22+k*.14,.3+j*.2,.032,.8,(226,186,82),.02);p.disc(.22+k*.14,.3+j*.2,.014,.82,[(230,240,250),(190,40,60),(60,150,110)][(k+j)%3],.01)
+    return p
+def bench():
+    p=Plate(832,832)
+    for k in range(5):p.box(.06,.3+k*.085,.88,.07,.5,(158,112,68),.02)
+    for x in(.14,.8):p.box(x,.27,.06,.48,.4,(60,64,68),.01)
+    return p
 def strip(f,n):
     def g():return f()
     return g
 B=', seen directly from above, orthographic top down view, straight overhead, isolated on a plain grey background, soft light from the top left, photorealistic, sharp fine detail'
 N='perspective, side view, front view, three quarter view, horizon, people, text, watermark, cartoon, painting, blurry, plastic toy, lowres'
-ITEMS={'washer':(washer,'white front loading industrial washing machine with round glass door'),'planter':(planter,'leafy green potted plant in a square stone planter'),'sandbags':(sandbags,'stacked beige burlap sandbags wall'),'tyres':(tyres,'three black rubber car tyres'),'genset':(genset,'olive green diesel power generator with ventilation grille and exhaust'),'hotelbed':(hotelbed,'hotel double bed with white sheets, two white pillows and a dark red bedspread'),'reception':(reception,'hotel reception desk of dark wood and marble with two monitors, a brass bell and a plant'),'teller':(teller,'bank teller counter with glass screen, monitors, papers and office chairs'),'labbench':(labbench,'white laboratory bench with microscope, centrifuge, coloured test tubes and a laptop'),
+ITEMS={'clothes':(clothes,'clothes rack in a fashion shop, row of hanging jackets and shirts'),'showcase':(showcase,'jewellery shop glass display case with gold rings and gems on dark blue velvet'),'bench':(bench,'wooden slatted public bench with steel legs'),'washer':(washer,'white front loading industrial washing machine with round glass door'),'planter':(planter,'leafy green potted plant in a square stone planter'),'sandbags':(sandbags,'stacked beige burlap sandbags wall'),'tyres':(tyres,'three black rubber car tyres'),'genset':(genset,'olive green diesel power generator with ventilation grille and exhaust'),'hotelbed':(hotelbed,'hotel double bed with white sheets, two white pillows and a dark red bedspread'),'reception':(reception,'hotel reception desk of dark wood and marble with two monitors, a brass bell and a plant'),'teller':(teller,'bank teller counter with glass screen, monitors, papers and office chairs'),'labbench':(labbench,'white laboratory bench with microscope, centrifuge, coloured test tubes and a laptop'),
 'stallm':(stallm,'market stall canvas awning with cream and dark red stripes, dusty'),'shopshelf':(shopshelf,'supermarket gondola shelf full of colourful packaged products'),'ammo':(ammo,'olive green military ammunition boxes stacked'),'cot':(cot,'army folding cot with olive blanket and pillow'),'minecart':(minecart,'rusty mine cart full of ore rocks'),'conftable':(conftable,'dark wood conference table with black leather chairs and papers'),'rack':(rack,'blue and orange steel warehouse pallet rack full of cardboard boxes'),'pallet':(pallet,'wooden pallet stacked with taped cardboard boxes'),'crates':(crates,'four stacked wooden shipping crates with nailed planks'),'drums':(drums,'three steel oil drums, blue and rusty'),
 'forklift':(forklift,'yellow forklift truck with black overhead guard and two steel forks'),'jersey':(jersey,'concrete jersey traffic barrier with red and white stripes'),'workdesk':(workdesk,'cheap office desk with a computer monitor, keyboard, papers, coffee mug and a black office chair'),'serverbox':(serverbox,'black server cabinet top with ventilation slots'),'files':(files,'grey metal filing cabinet with folders and papers on top'),
 'pool':(pool,'pool billiard table with green cloth, coloured balls and a cue'),'bar':(bar,'wooden pub bar counter with bottles, beer taps, a row of red leather bar stools and a back shelf full of liquor bottles'),'juke':(juke,'vintage jukebox with glowing amber lights and chrome'),'chopper':(chopper,'black chopper motorcycle with orange flames on the tank, wide chrome handlebar, leather seat and exhaust pipes'),

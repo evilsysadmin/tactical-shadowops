@@ -14,18 +14,22 @@ export function fieldInsets(field,panels,scale){
  return {left:over(squad)&&squad.right-field.left<field.width*.35?(squad.right-field.left+gap)*scale:gap*scale,right:gap*scale,
   top:over(banner)?(banner.bottom-field.top+gap)*scale:gap*scale,bottom:over(bar)?(field.bottom-bar.top+gap)*scale:gap*scale};
 }
-// Null when the whole map already fills the width: nothing to gain.
+// A map too wide to gain anything that way opens closer instead and follows
+// sideways too, so nobody starts the night underneath the cards.
+export const WIDE_ZOOM=1.2;
+// Null when there is nothing to gain: no cards in the way and it all fits.
 export function openingView(model,viewportW,viewportH,insets,content,size,point){
- const zoom=Math.min(2.5,(viewportW-insets.left-insets.right)/((content.right-content.left)*size));
- if(!(zoom>1.04))return null;
- const x=(content.left+content.right)/2*size+(insets.right-insets.left)/2/zoom;
- return model.bound({zoom,x,y:followY({y:point.y*size,zoom},point.y*size,viewportH,insets,content,size)});
+ const whole=Math.min(2.5,(viewportW-insets.left-insets.right)/((content.right-content.left)*size)),zoom=whole>1.04?whole:insets.left>60?WIDE_ZOOM:0;
+ if(!zoom)return null;
+ const from={x:point.x*size,y:point.y*size,zoom};
+ return model.bound({zoom,x:followX(from,from.x,viewportW,insets,content,size),y:followY(from,from.y,viewportH,insets,content,size)});
 }
-// Still while they stay in the middle of the free height; then just enough.
-export function followY(view,y,viewportH,insets,content,size){
- const z=view.zoom,free=viewportH-insets.top-insets.bottom,middle=(insets.top-insets.bottom)/2/z,slack=free*.22/z;
- let at=view.y;const seen=at+middle;
- if(y<seen-slack)at=y+slack-middle;else if(y>seen+slack)at=y-slack-middle;
- const min=content.top*size+(viewportH/2-insets.top)/z,max=content.bottom*size-(viewportH/2-insets.bottom)/z;
- return min>max?(min+max)/2:Math.max(min,Math.min(max,at));
+// Still while they stay in the middle of the free space; then just enough.
+function follow(at,zoom,p,viewport,before,after,low,high){
+ const middle=(before-after)/2/zoom,slack=(viewport-before-after)*.22/zoom,seen=at+middle;
+ let to=at;if(p<seen-slack)to=p+slack-middle;else if(p>seen+slack)to=p-slack-middle;
+ const min=low+(viewport/2-before)/zoom,max=high-(viewport/2-after)/zoom;
+ return min>max?(min+max)/2:Math.max(min,Math.min(max,to));
 }
+export const followY=(view,y,viewportH,insets,content,size)=>follow(view.y,view.zoom,y,viewportH,insets.top,insets.bottom,content.top*size,content.bottom*size);
+export const followX=(view,x,viewportW,insets,content,size)=>follow(view.x,view.zoom,x,viewportW,insets.left,insets.right,content.left*size,content.right*size);

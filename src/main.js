@@ -207,7 +207,7 @@ import {contextDeviceOrder} from './contextDeviceOrder.js';
 import {contextVentOrder} from './contextVentOrder.js';
 import {mountMobileRadial} from './mobileRadial.js';
 import {makeCamera,canvasPoint} from './camera.js';
-import {NO_INSETS,fieldInsets,followY,mapContent,openingView} from './openingView.js';
+import {NO_INSETS,fieldInsets,followX,followY,mapContent,openingView} from './openingView.js';
 import {tacticalRoomBounds,beginRoomTransition,stepRoomTransition} from './roomCamera.js';
 import {combatRoomFrame,makeCombatCamera} from './combatCamera.js';
 import {combatShadeBands,stepShadeOpacity} from './combatShade.js';
@@ -1115,8 +1115,8 @@ function advanceOpening(ms){
  if(visualTime-insetsAt>.4||fresh){insetsAt=visualTime;fresh=measureInsets()||fresh;}
  if(fresh){const next=openField();openingFor=sim;if(next){clearPreview();paintView(next);}return;}
  const a=sim.selection().find(p=>p.hp>0);if(!a||view.zoom<=1.04)return;
- const y=followY(view,a.y*S,viewportH,insets,rooms,S),gap=y-view.y;if(Math.abs(gap)<.5)return;
- clearPreview();paintView(cameraModel.bound({...view,y:reducedMotion.matches?y:view.y+gap*Math.min(1,ms/180)}));
+ const x=followX(view,a.x*S,viewportW,insets,rooms,S),y=followY(view,a.y*S,viewportH,insets,rooms,S);if(Math.abs(x-view.x)<.5&&Math.abs(y-view.y)<.5)return;
+ const k=reducedMotion.matches?1:Math.min(1,ms/180);clearPreview();paintView(cameraModel.bound({...view,x:view.x+(x-view.x)*k,y:view.y+(y-view.y)*k}));
 }
 function advanceDesktopCombatCamera(ms){
  if(touchPhone.matches||briefing||!camera||sim.state.phase!=='active'||sessionLocked()){
@@ -2250,7 +2250,8 @@ function murmur(s,observed){
  if(line){for(const m of murmurs)m.until=Math.min(m.until,visualTime+.3);murmurs.push({agent:line.agent,until:visualTime+line.seconds,text:premiumScene.add.text(0,0,line.text,{fontFamily:'monospace',fontSize:'11px',fontStyle:'italic',color:'#c9f3e2',backgroundColor:'#0e2a29e6',padding:{x:5,y:3}}).setOrigin(.5,1).setDepth(6)});}
  for(let i=murmurs.length-1;i>=0;i--){const m=murmurs[i],left=m.until-visualTime;
   if(left<=0||!s.agents.includes(m.agent)||m.agent.hp<=0||m.agent.downed){m.text.destroy();murmurs.splice(i,1);continue;}
-  m.text.setPosition(m.agent.x*S,m.agent.y*S-S*.62).setAlpha(Math.min(1,left/.5));}
+  // Beside the speaker, on whichever side there is room, never over the other.
+  const x=m.agent.x*S,far=x+S*.5+m.text.width>view.x+(viewportW/2-insets.right)/view.zoom;m.text.setOrigin(far?1:0,.5).setPosition(x+(far?-S*.5:S*.5),m.agent.y*S-S*.2).setAlpha(Math.min(1,left/.5));}
 }
 function updateBarks(s,observed){
  if(!premiumScene)return;

@@ -1,0 +1,173 @@
+{
+ "id": "smugglers-cove-v1",
+ "name": "Cala de los contrabandistas",
+ "title": "CALA DE LOS CONTRABANDISTAS",
+ "subtitle": "Fardos en la arena",
+ "button": "select-smugglers-cove",
+ "bestKey": "tactical-shadowops.smugglers-cove.best.v1",
+ "objectiveRoom": "El faro",
+ "exitRoom": "Senda de la cala",
+ "intel": null,
+ "patrols": [
+  [
+   [
+    10,
+    11
+   ],
+   [
+    17,
+    12
+   ]
+  ],
+  [
+   [
+    21,
+    9
+   ],
+   [
+    26,
+    9
+   ]
+  ],
+  [
+   [
+    15,
+    6
+   ],
+   [
+    20,
+    6
+   ]
+  ],
+  [
+   [
+    9,
+    7
+   ],
+   [
+    9,
+    4
+   ]
+  ],
+  [
+   [
+    25,
+    3
+   ],
+   [
+    19,
+    1
+   ]
+  ]
+ ],
+ "security": {},
+ "floor": "concrete",
+ "zones": [],
+ "rooms": [
+  {
+   "x": 2.6,
+   "y": 3.5,
+   "text": "Senda"
+  },
+  {
+   "x": 14,
+   "y": 6.5,
+   "text": "Arena"
+  },
+  {
+   "x": 23,
+   "y": 13.4,
+   "text": "Orilla"
+  },
+  {
+   "x": 26.6,
+   "y": 2.6,
+   "text": "El faro"
+  }
+ ],
+ "lights": [
+  {
+   "x": 8,
+   "y": 6,
+   "color": "#9fb8dc",
+   "radius": 4,
+   "strength": 0.3,
+   "zone": "concrete"
+  },
+  {
+   "x": 21,
+   "y": 10,
+   "color": "#ffd089",
+   "radius": 3.6,
+   "strength": 0.45,
+   "zone": "concrete"
+  }
+ ],
+ "interior": {},
+ "vents": [
+  {
+   "id": "cove-gully",
+   "a": [
+    4,
+    2
+   ],
+   "b": [
+    12,
+    10
+   ],
+   "rooms": [
+    "Senda",
+    "Orilla"
+   ]
+  }
+ ],
+ "grid":[
+  "##############################",
+  "#.........F...F.......F..F..D#",
+  "#E......F....................#",
+  "#....F..........F...F........#",
+  "#............F.............F.#",
+  "#..F.......F.................#",
+  "#.......................F....#",
+  "#............................#",
+  "#.F.........F....F.........F.#",
+  "#.....F......................#",
+  "#........F..........F........#",
+  "#.............F...F...FFFF...#",
+  "#.....................FFFF...#",
+  "#............................#",
+  "##############################"
+ ],
+ "furniture":[
+  {"x": 3, "y": 5, "frame": "sandbags", "w": 0.9, "h": 0.85},
+  {"x": 8, "y": 2, "frame": "sandbags", "w": 0.9, "h": 0.85},
+  {"x": 14, "y": 1, "frame": "sandbags", "w": 0.9, "h": 0.85},
+  {"x": 20, "y": 3, "frame": "sandbags", "w": 0.9, "h": 0.85},
+  {"x": 25, "y": 1, "frame": "sandbags", "w": 0.9, "h": 0.85},
+  {"x": 6, "y": 9, "frame": "sandbags", "w": 0.9, "h": 0.85},
+  {"x": 17, "y": 8, "frame": "sandbags", "w": 0.9, "h": 0.85},
+  {"x": 24, "y": 6, "frame": "sandbags", "w": 0.9, "h": 0.85},
+  {"x": 11, "y": 5, "frame": "sandbags", "w": 0.9, "h": 0.85},
+  {"x": 5, "y": 3, "frame": "hedge", "w": 0.9, "h": 0.85},
+  {"x": 10, "y": 1, "frame": "hedge", "w": 0.9, "h": 0.85},
+  {"x": 16, "y": 3, "frame": "hedge", "w": 0.9, "h": 0.85},
+  {"x": 22, "y": 1, "frame": "hedge", "w": 0.9, "h": 0.85},
+  {"x": 2, "y": 8, "frame": "hedge", "w": 0.9, "h": 0.85},
+  {"x": 27, "y": 4, "frame": "hedge", "w": 0.9, "h": 0.85},
+  {"x": 12, "y": 8, "frame": "hedge", "w": 0.9, "h": 0.85},
+  {"x": 9, "y": 10, "frame": "pallets", "w": 0.9, "h": 0.85},
+  {"x": 14, "y": 11, "frame": "pallets", "w": 0.9, "h": 0.85},
+  {"x": 20, "y": 10, "frame": "pallets", "w": 0.9, "h": 0.85},
+  {"x": 22, "y": 11, "frame": "largeDesk", "w": 0.9, "h": 0.85},
+  {"x": 22, "y": 12, "frame": "largeDesk", "w": 0.9, "h": 0.85},
+  {"x": 23, "y": 11, "frame": "largeDesk", "w": 0.9, "h": 0.85},
+  {"x": 23, "y": 12, "frame": "largeDesk", "w": 0.9, "h": 0.85},
+  {"x": 24, "y": 11, "frame": "largeDesk", "w": 0.9, "h": 0.85},
+  {"x": 24, "y": 12, "frame": "largeDesk", "w": 0.9, "h": 0.85},
+  {"x": 25, "y": 11, "frame": "largeDesk", "w": 0.9, "h": 0.85},
+  {"x": 25, "y": 12, "frame": "largeDesk", "w": 0.9, "h": 0.85},
+  {"x": 18, "y": 11, "frame": "barrels", "w": 0.9, "h": 0.85},
+  {"x": 13, "y": 4, "frame": "crate", "w": 0.9, "h": 0.85},
+  {"x": 27, "y": 8, "frame": "barrels", "w": 0.9, "h": 0.85}
+ ]
+}

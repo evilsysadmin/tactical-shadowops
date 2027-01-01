@@ -1,0 +1,189 @@
+{
+ "id": "mountain-pass-v1",
+ "name": "Paso de montaña",
+ "title": "PASO DE MONTAÑA",
+ "subtitle": "Una raya que no se ve",
+ "button": "select-mountain-pass",
+ "bestKey": "tactical-shadowops.mountain-pass.best.v1",
+ "objectiveRoom": "Puesto de aduana",
+ "exitRoom": "Al otro lado",
+ "intel": null,
+ "patrols": [
+  [
+   [
+    15,
+    2
+   ],
+   [
+    15,
+    6
+   ]
+  ],
+  [
+   [
+    17,
+    10
+   ],
+   [
+    17,
+    14
+   ]
+  ],
+  [
+   [
+    19,
+    3
+   ],
+   [
+    19,
+    7
+   ]
+  ],
+  [
+   [
+    8,
+    6
+   ],
+   [
+    12,
+    7
+   ]
+  ],
+  [
+   [
+    26,
+    6
+   ],
+   [
+    26,
+    10
+   ]
+  ],
+  [
+   [
+    22,
+    10
+   ],
+   [
+    25,
+    10
+   ]
+  ]
+ ],
+ "security": {},
+ "floor": "concrete",
+ "zones": [],
+ "rooms": [
+  {
+   "x": 3,
+   "y": 1.6,
+   "text": "Pinar"
+  },
+  {
+   "x": 16.5,
+   "y": 8.5,
+   "text": "Muro viejo"
+  },
+  {
+   "x": 23.5,
+   "y": 8.4,
+   "text": "Aduana"
+  },
+  {
+   "x": 26.6,
+   "y": 14.4,
+   "text": "Al otro lado"
+  }
+ ],
+ "lights": [
+  {
+   "x": 23.5,
+   "y": 8,
+   "color": "#ffd089",
+   "radius": 2.8,
+   "strength": 0.5,
+   "zone": "concrete"
+  },
+  {
+   "x": 17,
+   "y": 3.8,
+   "color": "#ffd089",
+   "radius": 2.8,
+   "strength": 0.4,
+   "zone": "concrete"
+  },
+  {
+   "x": 17,
+   "y": 12,
+   "color": "#9fb8dc",
+   "radius": 2.8,
+   "strength": 0.3,
+   "zone": "concrete"
+  }
+ ],
+ "interior": {},
+ "vents": [
+  {
+   "id": "pass-gully",
+   "a": [
+    14,
+    14
+   ],
+   "b": [
+    18,
+    14
+   ],
+   "rooms": [
+    "Pinar",
+    "Al otro lado"
+   ]
+  }
+ ],
+ "grid":[
+  "##############################",
+  "#...............#............#",
+  "#........F......#.F.....F....#",
+  "#..F......................F..#",
+  "#..........F..........F.....F#",
+  "#.....F......F..#...F........#",
+  "#...............#....#####...#",
+  "#.F.............#.F..#D.F#...#",
+  "#......F..F.....#....#...#.F.#",
+  "#.............F.#..F.##+##...#",
+  "#....F..........#............#",
+  "#...........F..............F.#",
+  "#.......F..........F..F......#",
+  "#...F........F..#...........E#",
+  "#...............#............#",
+  "##############################"
+ ],
+ "furniture":[
+  {"x": 3, "y": 3, "frame": "planter", "w": 0.9, "h": 0.85},
+  {"x": 6, "y": 5, "frame": "planter", "w": 0.9, "h": 0.85},
+  {"x": 5, "y": 10, "frame": "planter", "w": 0.9, "h": 0.85},
+  {"x": 9, "y": 2, "frame": "planter", "w": 0.9, "h": 0.85},
+  {"x": 10, "y": 8, "frame": "planter", "w": 0.9, "h": 0.85},
+  {"x": 12, "y": 11, "frame": "planter", "w": 0.9, "h": 0.85},
+  {"x": 8, "y": 12, "frame": "planter", "w": 0.9, "h": 0.85},
+  {"x": 13, "y": 5, "frame": "planter", "w": 0.9, "h": 0.85},
+  {"x": 18, "y": 2, "frame": "planter", "w": 0.9, "h": 0.85},
+  {"x": 19, "y": 12, "frame": "planter", "w": 0.9, "h": 0.85},
+  {"x": 27, "y": 11, "frame": "planter", "w": 0.9, "h": 0.85},
+  {"x": 24, "y": 2, "frame": "planter", "w": 0.9, "h": 0.85},
+  {"x": 28, "y": 4, "frame": "planter", "w": 0.9, "h": 0.85},
+  {"x": 20, "y": 5, "frame": "planter", "w": 0.9, "h": 0.85},
+  {"x": 2, "y": 7, "frame": "planter", "w": 0.9, "h": 0.85},
+  {"x": 7, "y": 8, "frame": "sandbags", "w": 0.9, "h": 0.85},
+  {"x": 11, "y": 4, "frame": "sandbags", "w": 0.9, "h": 0.85},
+  {"x": 4, "y": 13, "frame": "sandbags", "w": 0.9, "h": 0.85},
+  {"x": 14, "y": 9, "frame": "sandbags", "w": 0.9, "h": 0.85},
+  {"x": 18, "y": 7, "frame": "sandbags", "w": 0.9, "h": 0.85},
+  {"x": 22, "y": 12, "frame": "sandbags", "w": 0.9, "h": 0.85},
+  {"x": 26, "y": 3, "frame": "sandbags", "w": 0.9, "h": 0.85},
+  {"x": 13, "y": 13, "frame": "sandbags", "w": 0.9, "h": 0.85},
+  {"x": 22, "y": 4, "frame": "sandbags", "w": 0.9, "h": 0.85},
+  {"x": 19, "y": 9, "frame": "generator", "w": 0.9, "h": 0.85},
+  {"x": 24, "y": 7, "frame": "desk", "w": 0.9, "h": 0.85},
+  {"x": 27, "y": 8, "frame": "crate", "w": 0.9, "h": 0.85}
+ ]
+}

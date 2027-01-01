@@ -64,7 +64,7 @@ import {STEEL_REACH,resolveSteel,steelLoot,steelOf} from './rivalSteel.js';
 import {policeForce} from './policeForce.js';
 import {POLICE_GANG,callPolice,advancePolice,createPolice,policeGuards,validPolice} from './police.js';
 import {hunterDue} from './oldFaces.js';
-import {turnWheel} from './errands.js';
+import {joined,turnWheel} from './errands.js';
 import {planWalker,planShort,TAIL_REACH,TAIL_CLOSE,WALKS,handsOn,SWOOPS,HUNT_PACE,validPlan,createPlan,createCharges,validPlanSnapshot,chargesLeft,planMark,planDone,planHaul,planDelivered,advancePlan,panicPlan} from './missionPlan.js';
 import {createSiege,siegeDone,advanceSiege,waveGuards} from './siege.js';
 import {createRaid,callRaid,advanceRaid,raidWaiting} from './raid.js';
@@ -603,7 +603,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   a.hack=null;a.record.hacks++;leavePrint(state,a,t.kind+':'+t.id);
   if(t.kind==='terminal'){t.item.hacked=true;for(const s of state.security.sensors)if(t.item.links.includes(s.id)){s.active=false;s.jamRounds=0;}const extended=extendIntelWindow(state,t.id);notify(a.name+': terminal comprometido. Sensores desactivados.'+(extended?' Ventana de inteligencia ampliada 3 rondas.':''));}
   else if(t.kind==='sensor'){t.item.active=false;t.item.alerted=false;t.item.jamRounds=0;notify(a.name+': cámara desactivada.');}
-  else if(t.kind==='computer'){t.item.hacked=true;state.security.patrolsRevealed=true;const cup=state.plan?.tell===t.id?state.security.charges.find(c=>c.id===state.plan.right):null;if(cup)state.plan.known=true;notify(a.name+': datos descargados. Rutas de patrulla reveladas.'+(cup?' Y una costumbre: la suya es la taza de '+cup.room+'.':'')+(state.intel?.revealDevice===t.id&&!state.intel.collected?' Nueva oportunidad: inteligencia secundaria en '+state.intel.room+'.':''));}
+  else if(t.kind==='computer'){t.item.hacked=true;state.security.patrolsRevealed=true;const cup=state.plan?.tell===t.id?state.security.charges.find(c=>c.id===state.plan.right):null;if(cup)state.plan.known=true;notify(a.name+': datos descargados. Rutas de patrulla reveladas.'+(cup?' Y una costumbre: la suya es la '+(state.plan.deed==='mole'?'taquilla':'taza')+joined(' de '+cup.room)+'.':'')+(state.intel?.revealDevice===t.id&&!state.intel.collected?' Nueva oportunidad: inteligencia secundaria en '+state.intel.room+'.':''));}
   else if(t.kind==='alarm'){t.item.hacked=true;if(state.lockdown&&state.security.alarms.every(p=>p.hacked)){state.lockdown=false;state.lockdownEvents++;notify(a.name+': alarma general silenciada.');}else notify(a.name+': panel de alarma desactivado. La alarma no podrá escalar.');}
   else if(t.kind==='breaker'){
    t.item.hacked=true;state.blackouts++;
@@ -619,7 +619,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   else if(t.kind==='charge'){
    const numbers=turnWheel(t.item);if(numbers){notify(a.name+': un clic. '+(numbers===1?'Queda un número.':'Quedan '+numbers+' números.'));return;}
    t.item.hacked=true;const left=chargesLeft(state),deed=handsOn(state.plan);
-   if(deed){notify(a.name+': '+deed.hands+' '+t.item.room+'. '+(planDone(state)?state.plan.haul?'Es todo. Fuera de aquí.':'Ahora, fuera y sin ruido.':left===1?'Queda uno.':'Quedan '+left+'.'));return;}
+   if(deed){notify(a.name+': '+joined(deed.hands+' '+t.item.room)+'. '+(planDone(state)?state.plan.haul?'Es todo. Fuera de aquí.':'Ahora, fuera y sin ruido.':left===1?'Queda uno.':'Quedan '+left+'.'));return;}
    if(!left)state.plan.left=state.plan.fuse;
    notify(a.name+': carga puesta en '+t.item.room+'. '+(left?(left===1?'Queda una.':'Quedan '+left+'.'):'Era la última: '+state.plan.fuse+' turnos para salir.'));
   }
@@ -1798,7 +1798,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   plan.found=true;const from=center(...missionPlan.starts[0]);
   const near=state.guards.filter(g=>g.hp>0&&!g.dog&&!g.outside&&!g.engaged).map(g=>({g,route:path(g,from)})).filter(c=>c.route?.length).sort((a,b)=>dist(a.g,from)-dist(b.g,from)).slice(0,2);
   for(const {g,route} of near){g.alerted=true;g.mode='investigate';g.lastSeen={...from};g.searchTime=Math.max(g.searchTime||0,BODY_SEARCH);g.route=route;}
-  notify('Han abierto la puerta y no estáis. Os buscan.');
+  notify(plan.trail?'Han dado con vuestras huellas. Os buscan.':'Han abierto la puerta y no estáis. Os buscan.');
  }
  // The marked man on his way out. He does not stop to shoot; he can be stopped.
  function walkOut(g,index,dt){
@@ -1820,7 +1820,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(!to)return false;
   if(dist(g,to)<.7){
    if(plan.kind==='tail'){if(++plan.stop>=missionPlan.stops.length){plan.arrived=true;return true;}}
-   else{to.hacked=true;to.lost=true;notify('Los otros se han llevado lo de '+to.room+'.');if(planShort(state)){failPlan(SWOOPS.rivals.short);return true;}}
+   else{to.hacked=true;to.lost=true;notify(joined('Los otros se han llevado lo de '+to.room+'.'));if(planShort(state)){failPlan(SWOOPS.rivals.short);return true;}}
    g.route=[];plan.stepRound=null;return true;
   }
   if(plan.stepRound!==state.turn.round||!g.route.length){plan.stepRound=state.turn.round;g.route=path(g,to)||[];}

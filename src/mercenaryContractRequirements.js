@@ -23,7 +23,7 @@ export function unmetContractRequirements(job,report){
  const missing=[];
  if(job?.rescue&&(report?.rescued?.id!==job.rescue.id||!Number.isFinite(report?.rescued?.hp)||report.rescued.hp<=0||report.rescued.hp>100))missing.push('el '+who(job)+' no fue extraído con vida');
  if(job?.plan&&report?.plan!==job.plan.kind)missing.push('no se hizo lo que pedía el encargo');
- if(job?.plan?.right&&report?.wrongCup)missing.push('no era su taza');
+ if(job?.plan?.right&&report?.wrongCup)missing.push(job.plan.deed==='mole'?'no era su taquilla':'no era su taza');
  if(job?.requiresUntouched&&report?.neutralized>0)missing.push('alguien despertó en el suelo');
  if(job?.plan?.bring&&!['alive','dead'].includes(report?.capture))missing.push('no trajisteis a '+job.plan.name);
  if(job?.siege&&report?.siege!==true)missing.push('la transmisión no se completó');

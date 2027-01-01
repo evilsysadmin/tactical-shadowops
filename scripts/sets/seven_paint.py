@@ -94,5 +94,32 @@ def coast_road(m):
     P=auto(m,{'hedge':('bush',1.18,1.1),'sandbags':('boulder',1.12,1.05)},sk)
     P('suv',7.5,7,2.95,0,1.6);P('truck',14,7,3.98,0,1.85);P('suv',20.5,7,2.95,0,1.6,v='68');P('log',24.5,7,3.95,90,1.2)
     return .72,[(3,3,4.2,'#9fb8dc',.45),(10.2,7,2.6,'#ffe6b0',.75),(17.4,7,2.8,'#ffe6b0',.8),(23.1,7,3,'#ffedc4',1.05),(5,7,2.2,'#ff5a48',.35),(27,2.6,3.6,'#9fb8dc',.5),(8,12,5,'#9fb8dc',.35),(20,12,5,'#9fb8dc',.35),(14,2,5,'#9fb8dc',.3)]
+def sea(w,h,seed):
+    r=np.random.default_rng(seed);W,H=int(w*T),int(h*T);n=np.zeros((H,W),'float32')
+    for c,a in((260,1),(90,.6),(34,.35),(12,.2)):
+        q=r.random((H//c*2+4,W//(c*3)+3)).astype('float32');im=Image.fromarray(q).resize(((W//(c*3)+3)*c*3,(H//c*2+4)*(c//2)),Image.BICUBIC);n+=a*np.asarray(im)[:H,:W]
+    n=np.clip((n/2.15-.5)*2.2+.5,0,1)[...,None];v=np.array((18,46,58))*(1-n)+np.array((52,104,112))*n+np.clip(n-.8,0,1)*300;return Image.fromarray(np.clip(v,0,255).astype('uint8'))
+def night_train(m):
+    m.floor(tex('vinyl',4,.62,.5),0,0,12.5,8);m.floor(tex('ware',5,.55,.5),12.5,0,11,8);m.floor(tex('parquet',4,.62,.6),23.5,0,10.5,8)
+    rugs(m,2,3.05,9.9,1.9,(64,28,30),(150,118,70));d=ImageDraw.Draw(m.im,'RGBA')
+    for x in(12.5,23.5):
+        for y in range(int(.9*T),int(7.1*T),14):d.line([(x-.5)*T,y,(x+.5)*T,y],fill=(0,0,0,70),width=4)
+    auto(m,{'sofa':('seats',1.02,1.0,0)})
+    return .66,[(3,4,3,'#ffd9a0',.7),(6.5,4,3.2,'#ffd9a0',.75),(10,4,3,'#ffd9a0',.7),(15.5,4,3.2,'#dfe8ee',.5),(20.5,4,3.2,'#dfe8ee',.5),(26,4,3.2,'#ffc680',.8),(30.5,4,3.4,'#ffc680',.8)]
+def smugglers_cove(m):
+    m.im.paste(ground(30,15,71,(140,122,92),(186,166,128),2,(150,140,120),.5,[(0,2.6,9,2.6)]),(0,0))
+    m.im.paste(ground(30,3.2,72,(82,82,66),(120,116,88),14,(140,134,120),2.6),(0,0),Image.fromarray(np.repeat(np.clip(255-np.arange(int(3.2*T))*1.15,0,255).astype('uint8')[:,None],30*T,1)))
+    w=sea(30,4.4,5);W,H=w.size;r=np.random.default_rng(8);edge=70+26*np.sin(np.arange(W)/170)+12*np.sin(np.arange(W)/47);yy=np.arange(H)[:,None]
+    wet=np.clip((yy-edge+64)*3.2,0,120).astype('uint8');m.im.paste((62,54,42),(0,int(10.6*T)),Image.fromarray(wet))
+    m.im.paste(w,(0,int(10.6*T)),Image.fromarray(np.clip((yy-edge)*3.4,0,235).astype('uint8')));d=ImageDraw.Draw(m.im,'RGBA')
+    for k,al in((0,190),(34,90),(80,50)):
+        pts=[(x,int(10.6*T+edge[x]+6+k+5*np.sin(x/23+k))) for x in range(0,W,6)];d.line(pts,fill=(226,236,232,al),width=6 if k==0 else 3)
+    sk={(x,y) for x in(22,23,24,25) for y in(11,12)}
+    P=auto(m,{'hedge':('bush',1.18,1.1),'sandbags':('boulder',1.14,1.05),'pallets':('bale',1.1,None)},sk);P('boat',24,12,3.98,0,1.75,v='68')
+    return .66,[(5,3,5,'#9fb8dc',.4),(14,6,5.4,'#9fb8dc',.45),(22.5,10.4,3.6,'#ffd089',.8),(26.5,3,4.4,'#ffe6b0',.55),(8,10,4.6,'#9fb8dc',.45),(16,12,4.4,'#9fb8dc',.45)]
+def mountain_pass(m):
+    m.im.paste(ground(30,16,81,(70,76,54),(118,114,84),9,(122,118,110),4.6,[(0,3.9,30,3.9),(0,12,30,12)]),(0,0));m.floor(tex('oily',5,.7,.5),21.5,6.5,4,3)
+    auto(m,{'planter':('pine',1.5,None),'sandbags':('boulder',1.14,1.05)})
+    return .64,[(5,4,5.4,'#9fb8dc',.45),(5,12,5.4,'#9fb8dc',.45),(12,8,4.6,'#9fb8dc',.4),(16.8,3.9,3,'#ffd089',.6),(23.4,7.8,2.9,'#ffc27a',1),(20,12,4.6,'#9fb8dc',.4),(27,12.6,4,'#bcd0ea',.55),(26,3,4,'#9fb8dc',.4)]
 for n in which:
     m=Map(f'{W}/src/maps/{n}.json');b,l=globals()[n.replace('-','_')](m);m.light(b,l);m.save(f'{W}/public/art/sets/{n}.webp');print(n,os.path.getsize(f'{W}/public/art/sets/{n}.webp'))

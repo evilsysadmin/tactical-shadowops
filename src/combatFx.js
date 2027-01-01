@@ -36,7 +36,19 @@ function drawThrown(g,shot,S,t,reduced){
  const x=(shot.from.x+(shot.to.x-shot.from.x)*t)*S,y=(shot.from.y+(shot.to.y-shot.from.y)*t)*S,turn=Math.atan2(shot.to.y-shot.from.y,shot.to.x-shot.from.x)+(reduced?0:t*Math.PI*4),c=Math.cos(turn)*8,s=Math.sin(turn)*8;
  g.lineStyle(3,0x2c2f33,.95);g.beginPath();g.moveTo(x-c,y-s);g.lineTo(x,y);g.strokePath();g.lineStyle(3,0xf2f7fa,1);g.beginPath();g.moveTo(x,y);g.lineTo(x+c,y+s);g.strokePath();
 }
-export function drawCombatFx(g,shots,S,now,reduced=false){
+// A shot keeps its first visible barrel position throughout the short-lived effect.
+const muzzleSnapshots=new WeakMap();
+function shotMuzzle(shot,ax,ay,bx,by,fallback,muzzleOf){
+ if(!muzzleOf)return fallback;
+ if(!muzzleSnapshots.has(shot)){
+  const tip=muzzleOf(shot),dx=bx-ax,dy=by-ay,distance=Math.hypot(dx,dy);
+  const reach=tip&&((tip.x-ax)*dx+(tip.y-ay)*dy)/distance;
+  const valid=tip&&Number.isFinite(tip.x)&&Number.isFinite(tip.y)&&Math.hypot(tip.x-ax,tip.y-ay)<55&&reach>=-5&&reach<distance*.85;
+  muzzleSnapshots.set(shot,valid?tip:fallback);
+ }
+ return muzzleSnapshots.get(shot);
+}
+export function drawCombatFx(g,shots,S,now,reduced=false,muzzleOf=null){
  for(const shot of shots){
   // A blow has no flash and no tracer: the arc of the arm, and where it lands.
   if(shot.blow){
@@ -50,7 +62,8 @@ export function drawCombatFx(g,shots,S,now,reduced=false){
   }
   const {head,tail,tracerAlpha,flash,impact}=shotFrame(shot,now,reduced),ax=shot.from.x*S,ay=shot.from.y*S,bx=shot.to.x*S,by=shot.to.y*S;
   const len=Math.hypot(bx-ax,by-ay);if(!len)continue;
-  const dx=(bx-ax)/len,dy=(by-ay)/len,muzzle=Math.min(14,len*.35),mx=ax+dx*muzzle,my=ay+dy*muzzle;
+  const muzzle=Math.min(14,len*.35),fallback={x:ax+(bx-ax)/len*muzzle,y:ay+(by-ay)/len*muzzle};
+  const {x:mx,y:my}=shotMuzzle(shot,ax,ay,bx,by,fallback,muzzleOf),path=Math.hypot(bx-mx,by-my)||1,dx=(bx-mx)/path,dy=(by-my)/path;
   const color=shot.hostile?0xffa07a:shot.reaction?0xaed2fa:0xffdf9c;
   if(flash>0){
    g.fillStyle(0xffbc6a,.3*flash);g.fillCircle(mx,my,9);

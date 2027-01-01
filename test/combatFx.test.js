@@ -70,3 +70,11 @@ test('a thrown knife crosses the field before it lands',()=>{
  const at=age=>{const pts=[],g=new Proxy({},{get:(_,k)=>(...a)=>{if(k==='moveTo'||k==='lineTo')pts.push(a);if(k==='arc')pts.push('arc');}});drawCombatFx(g,[{blow:true,thrown:true,born:0,from:{x:0,y:0},to:{x:4,y:0},actualDamage:9}],10,age,true);return pts;};
  assert.ok(at(.05).length>2&&!at(.05).includes('arc'));assert.ok(at(.3).includes('arc'));assert.deepEqual(at(2),[]);
 });
+
+test('a visible barrel supplies a stable flash and tracer origin across frames',()=>{
+ const shot={id:1,from:{x:1,y:1},to:{x:4,y:1},born:0};let muzzle={x:65,y:40};
+ const flashes=[];const g=new Proxy({},{get:(_,key)=>(...args)=>{if(key==='fillCircle')flashes.push(args);}});
+ drawCombatFx(g,[shot],48,.02,true,()=>muzzle);assert.deepEqual(flashes[0].slice(0,2),[65,40]);
+ muzzle={x:70,y:44};flashes.length=0;
+ drawCombatFx(g,[shot],48,.04,true,()=>muzzle);assert.deepEqual(flashes[0].slice(0,2),[65,40]);
+});

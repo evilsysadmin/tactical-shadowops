@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {crewGuardPose,crewIdleTargets} from '../src/directionalIdle.js';
-import {rivalMotionFrames,rivalMotionPose,rousedRival,RIVAL_CYCLE} from '../src/rivalMotion.js';
+import {rivalFireFrames,RIVAL_FIRE_KEYS,rivalMotionFrames,rivalMotionPose,rousedRival,RIVAL_CYCLE} from '../src/rivalMotion.js';
 import {heldInMotion} from '../src/heldWeapon.js';
 const cell=(angle,o)=>rivalMotionPose('t',angle,o).frame;
 test('every armed rival ships one sheet with walk, run and stances in eight headings',()=>{
@@ -26,4 +26,20 @@ test('the weapon follows the hand and goes up with the arms; bodies keep the lyi
  assert.match(crewGuardPose('thug',0,loaded,{motion,down:true}).texture,/_down$/);
  assert.equal(crewGuardPose('thug',0,new Set(['street_thug']),{motion}).texture,'premium-idle-street_thug','the old drawing until the sheet arrives');
  const guard={hp:100,mode:'combat',inventory:{equipment:[{group:'weapons',id:'tt33',quantity:1}]}};assert.equal(heldInMotion(guard,true).held.raised,true);assert.equal(heldInMotion({...guard,hp:0},true),null);
+});
+
+test('street rivals aim and recover from a shot with the selected appearance, and retain wounds and fallback stances',()=>{
+ assert.equal(rivalFireFrames(1280,1280).length,64);
+ for(const key of RIVAL_FIRE_KEYS){
+  const art=(fx,low=false,armed=true)=>rivalMotionPose('default',0,{aiming:true,armed,low,fx,fireKey:key,fireTexture:'premium-idle-'+key+'_fire'});
+  assert.deepEqual([1,.65,.3,0].map(recoil=>art({shooting:true,recoil}).frame),['e-0','e-1','e-2','e-3']);
+  assert.deepEqual([1,.65,.3,0].map(recoil=>art({shooting:true,recoil},true).frame),['e-4','e-5','e-6','e-7']);
+  assert.equal(art({}).frame,'e-3');assert.equal(art({},true).frame,'e-7');
+  assert.equal(art({hit:.8}).frame,'stance-e-3');assert.equal(art({},false,false).texture,'default');
+  assert.ok(art({shooting:true,recoil:.65}).hand);
+ }
+ const files=new Set(['street_thug','street_thug_motion','street_thug_fire','street_thug_b','street_thug_b_motion','street_thug_b_fire']);
+ assert.equal(crewGuardPose('thug',0,files,{look:1,motion:{aiming:true,armed:true}}).texture,'premium-idle-street_thug_b_fire');
+ files.delete('street_thug_b_fire');
+ assert.equal(crewGuardPose('thug',0,files,{look:1,motion:{aiming:true,armed:true}}).texture,'premium-idle-street_thug_b_motion');
 });

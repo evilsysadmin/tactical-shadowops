@@ -79,6 +79,7 @@ export function mountJobDesk(list,{selected=null,jobs=[],others='otra gente',onS
    const from=home[p.sheet],{i,site}=placed[n];folders[i].dataset.pinned='true';
    // On the map only the town is written; the rest is told on a closer look.
    const twin=placed.slice(0,n).filter(o=>(o.site.label??o.site.city)===(site.label??site.city)).length;folders[i].prepend(make('span','job-city',(site.label??site.city)+(twin?' '+(twin+1):'')));
+   const who=jobs.find(j=>j.id===files[i].dataset.sideJob)?.client;if(who){const face=make('span','job-city-face');face.append(createClientPortrait(who,doc));face.setAttribute('aria-hidden','true');folders[i].prepend(face);}
    const late=folders[i].querySelector('.job-folder-late');if(late)folders[i].querySelector('.job-city').append(make('i','job-city-late',late.textContent));
    folders[i].setAttribute('aria-label',[site.city,text(folders[i],'strong'),text(folders[i],'small'),text(folders[i],'.job-folder-pay'),...(late?['Quedan '+late.textContent]:[])].join(' · '));
    folders[i].dataset.side=(p.note.y<height*.36?'under':'over')+' '+(p.note.x<width*.2?'right':p.note.x>width*.8?'left':'mid');folders[i].style.setProperty('--x',pct(p.note.x/width));folders[i].style.setProperty('--y',(p.note.y/width*100).toFixed(2)+'cqw');

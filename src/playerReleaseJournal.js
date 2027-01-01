@@ -10,7 +10,7 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'living-hideout',kind:'improvement',text:'La guarida respira: las lámparas parpadean, las pantallas se mueven, hay polvo en el aire y el café humea.'},
  {id:'visible-weather',kind:'new',text:'El tiempo se ve y se oye en las misiones al aire libre: lluvia, charcos, relámpagos, niebla y nieve que guarda las huellas.'},
  {id:'guard-breaks-light',kind:'new',text:'Los guardias hacen pausas: fuman, miran el móvil o charlan, y vigilan peor. Las lámparas dan sombra y los disparos iluminan la sala.'},
+ {id:'bbs-jobs-to-table',kind:'improvement',text:'En la BBS, «Encargos» abre la mesa de operaciones, que ahora se ve en vuestro portátil y enseña bien quién hace cada encargo.'},
  {id:'raised-view',kind:'improvement',text:'Los escenarios ganan relieve: muros, puertas y muebles se levantan del suelo en todos los mapas. El primero estrena además decorado.'},
  {id:'two-days-off',kind:'new',text:'En la enfermería se puede descansar dos días: cura heridas y enfría el heat, pero los encargos con prisa no esperan.'},
- {id:'big-night',kind:'new',text:'Rook prepara una noche grande en un banco. Los recados previos son opcionales, pero cómo salgan se nota. Y quien dejáis marchar puede volver.'},
 ]);

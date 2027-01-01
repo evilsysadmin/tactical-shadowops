@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'gang-grudges',kind:'new',text:'Cargarle el muerto a una banda ya no sale gratis: sus amigos atan cabos, y alguno puede presentarse en mitad de un encargo.'},
  {id:'three-new-places',kind:'new',text:'Tres sitios nuevos: un tren parado de noche, una cala con fardos y un paso de montaña por el que cruzar la frontera. Y un topo al que delatar.'},
  {id:'six-more-nights',kind:'new',text:'Seis encargos distintos: un accidente, una caja fuerte a oído, una fiesta sin armas, un apagón, una carrera con otra cuadrilla y un seguimiento.'},
  {id:'convoy-and-exchange',kind:'new',text:'Dos golpes contra reloj: un convoy parado ante un tronco en la carretera de la costa y un intercambio ajeno en el muelle.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'painted-sets-all',kind:'improvement',text:'Todos los escenarios estrenan decorado: suelos, muebles y luces propios, y cada sala amueblada con sentido. Un banco parece un banco.'},
  {id:'villa-set',kind:'improvement',text:'El chalé es ya una casa creíble: jardín con césped, cocina, comedor, garaje con coche y despacho. Más lugares en camino.'},
  {id:'hideout-halo',kind:'improvement',text:'En la guarida se ilumina el propio objeto que señaláis, sin puntitos. Rook estrena cara de pocos amigos.'},
- {id:'staff-walk',kind:'improvement',text:'Camareros, limpiadoras, oficinistas y estibadores andan de verdad, y corren cuando huyen.'},
 ]);

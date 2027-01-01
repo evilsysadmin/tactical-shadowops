@@ -1,6 +1,7 @@
 import {planWalker} from './missionPlan.js';
 import {weaponDefinition} from './loadout.js';
 import {heatIn} from './heat.js';
+import {normalizeBlamed} from './framing.js';
 // People with a name. Now and then one of them is on duty where the crew has
 // been sent, and nobody warned them. Whoever walks away remembers it; whoever
 // dies does not come back. A few are paid to find the crew, and only turn up
@@ -14,8 +15,15 @@ export const FACES=Object.freeze([
  person('opositora','«La Opositora»','paid','cz75',70,'¡Me quedan dos exámenes, no me fastidiéis!','¡Vosotros! ¡Suspendí por vuestra culpa!','¡Desperté en un armario! ¿Os parece normal?'),
  person('abuelo','«El Abuelo»','paid','gp100',74,'Me jubilo el viernes. Qué mala suerte tenéis.','Retrasé la jubilación por vosotros.','Me levanté, hijos. Siempre me levanto.'),
  person('perdiguera','«La Perdiguera»','hunter','mp5',72,'Por fin. Me pagan por los dos.','Ya os olía desde la calle.','Ahora es personal. Y me siguen pagando.'),
- person('recibo','«Recibo»','hunter','deagle-44',70,'Traigo una factura a vuestro nombre.','Segundo aviso.','Con recargo por lo de la otra noche.')
+ person('recibo','«Recibo»','hunter','deagle-44',70,'Traigo una factura a vuestro nombre.','Segundo aviso.','Con recargo por lo de la otra noche.'),
+ person('tornillo','«Tornillo»','of-bikers','python-357',72,'¡Mi hermano está dentro por lo que hicisteis vosotros!','¡Aún no me habéis pedido perdón!','¡Me tumbáis, me culpáis! ¿Algo más?'),
+ person('corto','«Yuri el Corto»','of-east','makarov',76,'Nosotros no fuimos. Vosotros sí.','Segunda visita. No habrá tercera.','Me levanto despacio. Pero me levanto.'),
+ person('tata','«La Tata»','of-street','mustang-380',70,'¡A mis niños no los culpa nadie!','¡Que os he visto, sinvergüenzas!','¡Con lo mayor que soy y me tiráis al suelo!')
 ]);
+// Somebody else went down for what the crew did. Each time it was done makes it
+// likelier that his people work it out; whoever comes does not come for money.
+export const GRUDGE_CHANCE=22,GRUDGE_MOST=60;
+export const seeksOut=face=>face.side==='hunter'||face.side.startsWith('of-');
 export const faceById=id=>FACES.find(f=>f.id===id)??null;
 export const FACE_FROM=12,FACE_CHANCE=28,HUNTED_AT=50,HUNTER_CHANCE=45,FACE_REST=3,HUNTER_STARTS=4,HUNTER_EVERY=3;
 const ENDS=Object.freeze(['up','down','dead']);
@@ -29,7 +37,8 @@ export function faceTonight(record,job,run){
  const state=record?.mercenary;if(!job||job.odd||job.combat||job.siege||!(state?.reputation>=FACE_FROM)||!Number.isSafeInteger(run))return null;
  const known=normalizeFaces(state.faces,record.settled),free=side=>FACES.filter(f=>f.side===side&&known[f.id]?.end!=='dead'&&!(known[f.id]&&run-known[f.id].run<FACE_REST));
  const pick=(list,salt)=>{const old=list.filter(f=>known[f.id]),from=old.length&&draw(run,salt)%2?old:list;return from.length?from[draw(run,salt+1)%from.length]:null;};
- const hunter=heatIn(state,job)>=HUNTED_AT&&draw(run,1)%100<HUNTER_CHANCE?pick(free('hunter'),2):null;
+ const angry=Object.entries(normalizeBlamed(state.blamed)).map(([gang,times],i)=>draw(run,11+i)%100<Math.min(GRUDGE_MOST,times*GRUDGE_CHANCE)?pick(free('of-'+gang),21+i):null).find(Boolean);
+ const hunter=angry??(heatIn(state,job)>=HUNTED_AT&&draw(run,1)%100<HUNTER_CHANCE?pick(free('hunter'),2):null);
  const face=hunter??(draw(run,4)%100<FACE_CHANCE?pick(free(job.tier==='street'||job.crew==='bikers'?'street':'paid'),5):null);
  return face?{id:face.id,last:known[face.id]?.end??null}:null;
 }
@@ -44,7 +53,7 @@ export function plantFace(state,tonight){
  delete holder.inventory.weaponMarkings;delete holder.steel;
  const slots=Object.fromEntries(Object.entries(holder.bodySlots?.equipment??{}).filter(([k])=>!k.startsWith('weapons:')));
  holder.bodySlots={...holder.bodySlots,equipment:{...slots,['weapons:'+face.gun]:weapon.category==='pistols'?'holster':'hands'}};
- holder.face={id:face.id,...(tonight.last?{last:tonight.last}:{}),...(face.side==='hunter'?{hunter:true}:{})};
+ holder.face={id:face.id,...(tonight.last?{last:tonight.last}:{}),...(seeksOut(face)?{hunter:true}:{})};
  return holder;
 }
 export const hunterDue=(guard,round)=>guard?.face?.hunter===true&&guard.hp>0&&!guard.outside&&round>=HUNTER_STARTS&&(round-HUNTER_STARTS)%HUNTER_EVERY===0;

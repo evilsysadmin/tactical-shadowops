@@ -269,3 +269,8 @@ Record the authored artistic brief **before** requesting generation. Record the 
 
 - `public/art/crew/*_walk_8x8.webp`: poses and depth rendered by `scripts/crew-rig`, painted with local ComfyUI, `sd_xl_base_1.0.safetensors` with `controlnet-union-sdxl-promax.safetensors` (depth, .7), image-to-image at denoise .74, seed 7.
 - `public/art/clients/rook-portrait.webp`: local ComfyUI, SDXL base, text-to-image at 1024×1024, 34 steps, CFG 6, seeds 11, 29 and 47, best of three (29), cropped and graded down to match the other contacts. Replaces a portrait that looked like Joaquim's.
+
+## 2027-01-01 — The staff walk and run
+
+- Context: `art/enemies/<who>_gait.webp`, 1280×2560, eight by sixteen cells of 160 px, for dock_worker, hotel_staff, housekeeper, office_worker and secretary: eight headings of walk, then eight of run.
+- Generator: local ComfyUI, `sd_xl_base_1.0.safetensors`, image-to-image over the crew rig (`scripts/crew-rig/staff_batch.py`, `staff_compose.py`), seed 7.

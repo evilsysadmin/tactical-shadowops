@@ -14,6 +14,11 @@ const KINDS=['walk','run','stance'],CELL=192;
 export const RIVAL_CYCLE=Object.freeze({walk:1.2,run:1.6});
 export const rivalMotionFrames=(w,h)=>w===16*CELL&&h===12*CELL?KINDS.flatMap((kind,k)=>IDLE_DIRECTIONS.flatMap((dir,row)=>Array.from({length:8},(_,col)=>{
  const n=k*64+row*8+col;return {name:kind+'-'+dir+'-'+col,x:n%16*CELL,y:Math.floor(n/16)*CELL,w:CELL,h:CELL};}))):null;
+// People who only work there: eight headings of walk, then eight of run.
+export const STAFF_SHEET='_gait';
+const STAFF_CELL=160;
+export const staffGaitFrames=(w,h)=>w===8*STAFF_CELL&&h===16*STAFF_CELL?['walk','run'].flatMap((kind,k)=>IDLE_DIRECTIONS.flatMap((dir,row)=>Array.from({length:8},(_,col)=>({name:kind+'-'+dir+'-'+col,x:col*STAFF_CELL,y:(k*8+row)*STAFF_CELL,w:STAFF_CELL,h:STAFF_CELL})))):null;
+export const staffGaitPose=(texture,angle,{running=false,stride=0}={})=>{const kind=running?'run':'walk';return {texture,frame:kind+'-'+idleDirection(angle)+'-'+phase(kind,stride),rotation:0};};
 export const rousedRival=g=>g?.alerted===true||g?.engaged===true||g?.haltWarning===true||g?.mode==='combat'||g?.mode==='suspect';
 const phase=(kind,stride)=>Number.isFinite(stride)&&stride>0?Math.floor(stride%RIVAL_CYCLE[kind]/RIVAL_CYCLE[kind]*8)%8:0;
 // Standing and roused, the weapon is already up.

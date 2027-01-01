@@ -3,6 +3,8 @@
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'case-board',kind:'improvement',text:'Los expedientes son ahora un corcho con fotos y notas a mano: solo lo que tu equipo ha vivido.'},
  {id:'job-deadlines',kind:'new',text:'Algunos encargos corren prisa: pagan mejor, pero si no los cogéis a tiempo se los queda otra gente.'},
+ {id:'advice-and-noise',kind:'new',text:'Con el dossier pagado, tu equipo dice qué arma del almacén llevaría. Y el calibre se oye: un .22 no suena como un .44.'},
+ {id:'pistol-character',kind:'new',text:'Cada pistola tiene carácter propio: certera, tumba, dócil o de bolsillo. Dos del mismo calibre ya no se comportan igual.'},
  {id:'cheap-balaclavas',kind:'improvement',text:'Los pasamontañas cuestan 4 € y no se agotan: se venden casi a peso.'},
  {id:'rook-own-face',kind:'improvement',text:'Rook estrena cara para no confundirlo con Joaquim, y la ficha de cada mercenario tiene una sola pestaña de equipamiento.'},
  {id:'walk-or-run',kind:'new',text:'Andar o correr con la tecla Z: corriendo llegáis más lejos, andando se os oye la mitad. La cuadrilla estrena animación de andar.'},
@@ -11,6 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'gear-from-file',kind:'improvement',text:'En la ficha de cada mercenario equipáis o soltáis todo sin elegir misión: armas, chaleco, cargadores, cuchillo, botiquines y material.'},
  {id:'paper-real-hour',kind:'fix',text:'Cada encargo consume unas horas, también en casa, y el periódico cuenta el golpe a la hora local a la que entrasteis.'},
  {id:'search-furniture',kind:'new',text:'Registrad escritorios, archivadores y cajas con el menú del botón derecho: dinero, tarjetas, rondas y notas que conviene leer.'},
- {id:'night-events',kind:'new',text:'Algunas noches pasa algo que nadie había previsto, y cambia lo que teníais pensado. No todos los trabajos salen igual.'},
- {id:'travel-hours',kind:'new',text:'Viajar lleva horas según la distancia, y en los viajes largos eliges transporte: cada uno con su precio, su duración y su riesgo.'},
 ]);

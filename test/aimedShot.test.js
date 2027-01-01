@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {CHARACTERS} from '../src/pistolCharacter.js';
 import {CRITICAL,basicCritical,aimedShotQuote,basicHitZone,resolveAimedShot,gameShotRoll} from '../src/aimedShot.js';
 import {makeSim} from '../src/sim.js';
 import {guardDisrupted} from '../src/guardDisruption.js';
@@ -120,7 +121,7 @@ test('a plain shot that lands on the head is a critical and shakes the rival',()
  const chance=make().previewAttack(0).hitChance;
  const seedFor=want=>{for(let n=0;n<100000;n++){const zone=basicHitZone(gameShotRoll(n,0,2)),lands=gameShotRoll(n,0,3)<chance;if(lands&&want(zone,gameShotRoll(n,0,1)))return n;}throw Error('no seed');};
  const shoot=seed=>{const sim=make(),g=sim.state.guards[0];g.hp=1000;delete g.armor;sim.state.combatRollSeed=seed;const plan=sim.previewAttack(0);assert.ok(sim.attack(0));return {sim,g,plan,shot:sim.state.shots.at(-1)};};
- const plain=shoot(seedFor((z,r)=>z==='legs'&&!basicCritical(z,r))),head=shoot(seedFor(z=>z==='head')),luck=shoot(seedFor((z,r)=>z==='legs'&&r<CRITICAL.luck));
+ const plain=shoot(seedFor((z,r)=>z==='legs'&&!basicCritical(z,r))),head=shoot(seedFor(z=>z==='head')),luck=shoot(seedFor((z,r)=>z==='legs'&&r<CRITICAL.luck+CHARACTERS.steady.luck));
  assert.equal(plain.shot.critical,false);assert.equal(plain.shot.actualDamage,plain.plan.damage);
  for(const hit of [head,luck]){assert.equal(hit.shot.critical,true);assert.equal(hit.shot.actualDamage,hit.plan.criticalRound);assert.equal(guardDisrupted(hit.g,1),true);assert.match(hit.sim.state.message,/Crítico/);}
 });

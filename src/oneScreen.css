@@ -65,7 +65,7 @@
 }
 /* The photo of the place takes whatever room the file leaves it. */
 @media(min-width:1101px) and (max-height:820px){
- #fixer-market[open][data-nexo-mode=contracts] .nexo-service-list:has(.job-folders) [data-nexo-dossier]:not([hidden]){align-self:stretch;}
+ #fixer-market[open][data-nexo-mode=contracts] .nexo-service-list:has(.job-folders) [data-nexo-dossier]:has(.job-site):not([hidden]){align-self:stretch;}
  #fixer-market .job-folders~[data-nexo-dossier] .job-site{flex:1 1 54px;display:flex;flex-direction:column;min-height:54px;max-height:170px;}
  #fixer-market .job-folders~[data-nexo-dossier] .job-site .site-photo{flex:1;min-height:0;aspect-ratio:auto!important;}
 }

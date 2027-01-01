@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'living-hideout',kind:'improvement',text:'La guarida respira: las lámparas parpadean, las pantallas se mueven, hay polvo en el aire y el café humea.'},
  {id:'visible-weather',kind:'new',text:'El tiempo se ve y se oye en las misiones al aire libre: lluvia, charcos, relámpagos, niebla y nieve que guarda las huellas.'},
  {id:'guard-breaks-light',kind:'new',text:'Los guardias hacen pausas: fuman, miran el móvil o charlan, y vigilan peor. Las lámparas dan sombra y los disparos iluminan la sala.'},
  {id:'raised-view',kind:'improvement',text:'Los escenarios ganan relieve: muros, puertas y muebles se levantan del suelo en todos los mapas. El primero estrena además decorado.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'break-lamps',kind:'new',text:'Las lámparas se pueden romper a mano: el rincón queda a oscuras y agachados cuesta mucho más veros. Ojo, el cristal suena.'},
  {id:'gang-grudges',kind:'new',text:'Cargarle el muerto a una banda ya no sale gratis: sus amigos atan cabos, y alguno puede presentarse en mitad de un encargo.'},
  {id:'three-new-places',kind:'new',text:'Tres sitios nuevos: un tren parado de noche, una cala con fardos y un paso de montaña por el que cruzar la frontera. Y un topo al que delatar.'},
- {id:'six-more-nights',kind:'new',text:'Seis encargos distintos: un accidente, una caja fuerte a oído, una fiesta sin armas, un apagón, una carrera con otra cuadrilla y un seguimiento.'},
 ]);

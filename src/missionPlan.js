@@ -2,11 +2,14 @@
 // plays differently: charges in any order, a way out from the inside, or one
 // man who will not wait, sometimes wanted in one piece: alive he has to be
 // brought along, dead a photograph is enough. A plan belongs to the contract, never to the map.
-export const PLAN_KINDS=Object.freeze(['sabotage','breakout','hunt']);
+import {validErrand,errandDone,errandRight,errandObjective,errandAsks,errandRequirement,errandResult,deedOf} from './errands.js';
+export const PLAN_KINDS=Object.freeze(['sabotage','breakout','hunt','errand']);
 const whole=(n,least)=>Number.isSafeInteger(n)&&n>=least,tile=p=>Array.isArray(p)&&p.length===2&&p.every(n=>whole(n,0));
 // He hears shooting: no more waiting than it takes to grab his coat.
 export const HUNT_PANIC=2,HUNT_PACE=Object.freeze({walk:1.7,run:2.5});
+const places=(list,least=1)=>Array.isArray(list)&&list.length>=least&&new Set(list.map(c=>c.id)).size===list.length&&list.every(c=>typeof c.id==='string'&&typeof c.room==='string'&&tile([c.x,c.y]));
 export function validPlan(plan){
+ if(plan?.kind==='errand')return validErrand(plan,places);
  if(plan?.kind==='sabotage')return whole(plan.fuse,2)&&Array.isArray(plan.charges)&&plan.charges.length>1&&new Set(plan.charges.map(c=>c.id)).size===plan.charges.length&&plan.charges.every(c=>typeof c.id==='string'&&typeof c.room==='string'&&tile([c.x,c.y]));
  if(plan?.kind==='breakout')return whole(plan.quiet,1)&&typeof plan.room==='string'&&Array.isArray(plan.starts)&&plan.starts.length===2&&plan.starts.every(tile);
  return plan?.kind==='hunt'&&whole(plan.guard,0)&&whole(plan.leaves,2)&&typeof plan.name==='string'&&typeof plan.room==='string'&&(plan.bring===undefined||plan.bring===true&&plan.deadPays>0&&plan.deadPays<=1);
@@ -14,18 +17,20 @@ export function validPlan(plan){
 export const createCharges=plan=>plan.charges.map(c=>({id:c.id,x:c.x+.5,y:c.y+.5,room:c.room,hacked:false}));
 export function createPlan(plan){
  if(plan.kind==='sabotage')return {kind:plan.kind,fuse:plan.fuse,left:null};
+ if(plan.kind==='errand')return {kind:plan.kind,deed:plan.deed,left:null,...(plan.right?{right:plan.right,tell:plan.tell,hint:plan.hint,known:false}:{})};
  if(plan.kind==='breakout')return {kind:plan.kind,room:plan.room,left:plan.quiet,found:false};
  return {kind:plan.kind,guard:plan.guard,name:plan.name,room:plan.room,left:plan.leaves,leaving:false,...(plan.bring?{bring:true,deadPays:plan.deadPays}:{})};
 }
 // A saved mission keeps its own clock, but never another contract's plan.
 export function validPlanSnapshot(raw,expected){
  if(!expected||!raw)return !expected&&!raw;
- return raw.kind===expected.kind&&raw.guard===expected.guard&&raw.bring===expected.bring&&raw.deadPays===expected.deadPays&&(raw.left===null||whole(raw.left,0));
+ return raw.kind===expected.kind&&raw.deed===expected.deed&&raw.right===expected.right&&raw.guard===expected.guard&&raw.bring===expected.bring&&raw.deadPays===expected.deadPays&&(raw.left===null||whole(raw.left,0));
 }
 const chargesOf=state=>state?.security?.charges??[];
 export const chargesLeft=state=>chargesOf(state).filter(c=>!c.hacked).length;
 export const planMark=state=>state?.plan?.kind==='hunt'?state.guards[state.plan.guard]??null:null;
-export const planDone=state=>state.plan.kind==='sabotage'?chargesLeft(state)===0:state.plan.kind==='hunt'?!(planMark(state)?.hp>0):true;
+export const planDone=state=>state.plan.kind==='errand'?errandDone(state.plan,chargesOf(state)):state.plan.kind==='sabotage'?chargesLeft(state)===0:state.plan.kind==='hunt'?!(planMark(state)?.hp>0):true;
+export const planRight=state=>state?.plan?.kind!=='errand'||errandRight(state.plan,chargesOf(state));
 // Down and breathing: worth the whole fee, if he gets to the door.
 export const planHaul=state=>!!state?.plan?.bring&&planDone(state)&&planMark(state).dead!==true;
 export const HAND_OVER=2.4;
@@ -54,6 +59,7 @@ export function planCountdown(state){
 }
 export function planObjective(state){
  const plan=state.plan,all=chargesOf(state).length;
+ if(plan.kind==='errand')return errandObjective(plan,chargesOf(state));
  if(plan.kind==='sabotage')return planDone(state)?'CARGAS PUESTAS · SALID':'CARGAS '+(all-chargesLeft(state))+'/'+all;
  if(plan.kind==='breakout')return 'SALID DE AQUÍ';
  if(planHaul(state))return 'VIVO · ARRASTRADLO A LA SALIDA';
@@ -62,6 +68,7 @@ export function planObjective(state){
 // Places the client has told the crew about. Never where anybody is now.
 export function planPlaces(sim){
  const s=sim.state,plan=s.plan;
+ if(plan?.kind==='errand')return planDone(s)?[]:chargesOf(s).filter(c=>!c.hacked&&(!plan.known||c.id===plan.right)).map(c=>({id:'charge-'+c.id,x:c.x,y:c.y,label:plan.known?'SU TAZA':deedOf(plan).mark}));
  if(plan?.kind==='sabotage')return chargesOf(s).filter(c=>!c.hacked).map(c=>({id:'charge-'+c.id,x:c.x,y:c.y,label:'CARGA'}));
  if(plan?.kind==='hunt'&&!planDone(s)){const [x,y]=planMark(s).points[0];return [{id:'mark',x:x+.5,y:y+.5,label:'SUELE ESTAR AQUÍ'}];}
  return [];
@@ -81,21 +88,24 @@ export function planRoute(sim){
 const list=words=>words.length<2?words.join(''):words.slice(0,-1).join(', ')+' y '+words.at(-1);
 export function planBriefing(state,exitRoom){
  const plan=state.plan;
+ if(plan.kind==='errand')return errandAsks(plan,chargesOf(state).map(c=>c.room),exitRoom);
  if(plan.kind==='sabotage')return {objective:'Poned una carga en '+list(chargesOf(state).map(c=>c.room))+', en el orden que queráis. Con la última empieza la cuenta: '+plan.fuse+' turnos para estar fuera.',extraction:'Los dos en '+exitRoom+' antes de que todo salte.'};
  if(plan.kind==='breakout')return {objective:'Empezáis dentro: '+plan.room+'. No hay nada que recoger. En '+plan.left+' turnos pasarán a veros y no estaréis.',extraction:'Salid los dos por '+exitRoom+'.'};
  if(plan.bring)return {objective:'Traed a '+plan.name+', que suele estar en '+plan.room+'. Se marcha en '+plan.left+' turnos por '+exitRoom+'; si oye jaleo, antes.',extraction:plan.deadPays<1?'Vivo, arrastradlo hasta '+exitRoom+'. Muerto basta una foto, pero solo pagan el '+Math.round(plan.deadPays*100)+' %.':'Vivo, arrastradlo hasta '+exitRoom+'. Muerto basta una foto, y pagan lo mismo.'};
  return {objective:plan.name+' suele estar en '+plan.room+'. Dejadlo fuera de combate, como queráis. Se marcha en '+plan.left+' turnos por '+exitRoom+'; si oye jaleo, antes.',extraction:'Cuando esté hecho, salid los dos por '+exitRoom+'.'};
 }
-export const planStart=state=>state.plan.kind==='sabotage'?'Colocad las '+chargesOf(state).length+' cargas y salid antes de que salten.':state.plan.kind==='breakout'?'Estáis dentro y aún no lo saben. Salid los dos.':state.plan.bring?'Traed a '+state.plan.name+' antes de que se marche.'+(state.plan.deadPays<1?' Mejor vivo.':' Vivo o muerto.'):'Encontrad a '+state.plan.name+' antes de que se marche.';
+export const planStart=state=>state.plan.kind==='errand'?deedOf(state.plan).label+'. Que mañana nadie note nada.':state.plan.kind==='sabotage'?'Colocad las '+chargesOf(state).length+' cargas y salid antes de que salten.':state.plan.kind==='breakout'?'Estáis dentro y aún no lo saben. Salid los dos.':state.plan.bring?'Traed a '+state.plan.name+' antes de que se marche.'+(state.plan.deadPays<1?' Mejor vivo.':' Vivo o muerto.'):'Encontrad a '+state.plan.name+' antes de que se marche.';
 export const planResult=(state,success)=>{
  const plan=state.plan,all=chargesOf(state).length;
+ if(plan.kind==='errand')return errandResult(plan,chargesOf(state),success);
  if(plan.kind==='sabotage')return ['Cargas',(all-chargesLeft(state))+' de '+all+(success?' · Todo por los aires':''),success];
  if(plan.kind==='breakout')return ['Encerrona',success?'Fuera los dos':'No salisteis',success];
  if(success&&plan.bring)return [plan.name,planHaul(state)?'Entregado con vida':'Muerto · Foto hecha',planHaul(state)||plan.deadPays===1];
  return [plan.name,plan.gone?'Se marchó':planDone(state)?'Fuera de combate':'Sigue en pie',planDone(state)];
 };
 export const PLAN_LABELS=Object.freeze({sabotage:'Sabotaje',breakout:'Salir de una encerrona',hunt:'Un hombre marcado'});
-export const planLabel=plan=>plan.bring?(plan.deadPays<1?'Captura: mejor vivo':'Vivo o muerto'):PLAN_LABELS[plan.kind];
+export const planLabel=plan=>plan.kind==='errand'?deedOf(plan).label:plan.bring?(plan.deadPays<1?'Captura: mejor vivo':'Vivo o muerto'):PLAN_LABELS[plan.kind];
 export function planRequirement(plan){
+ if(plan.kind==='errand')return errandRequirement(plan);
  return plan.kind==='sabotage'?'Colocar las '+plan.charges.length+' cargas y salir antes de la explosión':plan.kind==='breakout'?'Sacar a los dos operativos del edificio':plan.bring?'Traer vivo a '+plan.name+', o una foto si ha muerto ('+(plan.deadPays<1?'se paga el '+Math.round(plan.deadPays*100)+' %':'se paga igual')+')':'Dejar fuera de combate a '+plan.name+' antes de que se marche';
 }

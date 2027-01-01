@@ -2306,7 +2306,7 @@ function drawSecurity(s,geometry){
  if(event){const zones=event.zones.filter(z=>!tripped.some(b=>b.zones.includes(z)));if(zones.length)tripped.push({id:'ambient-power:'+zones.join(','),zones});}
  for(const b of tripped){gfx.fillStyle(0x03070a,.38);for(const [x,y] of breakerTiles(b))gfx.fillRect(x*S,y*S,S,S);}
  for(const b of s.security.breakers||[])drawSecurityHardware(gfx,'breaker',b,S);
- for(const c of s.security.charges||[])drawSecurityHardware(gfx,'charge',c,S,ambientPulse(visualTime,reducedMotion.matches));
+ for(const c of s.security.charges||[])drawSecurityHardware(gfx,s.plan?.deed==='poison'?'cup':s.plan?.deed?'deed':'charge',c,S,ambientPulse(visualTime,reducedMotion.matches));
  {const key=tripped.map(b=>b.id).join();if(lampScene&&key!==lampKey){lampKey=key;lampEdges?.destroy();lampEdges=drawLampEdges(lampScene);}}
  // Hiding spots: a small badge on each tall cabinet. Hollow teal = free,
  // filled teal = an operative inside, amber = a body stowed inside.

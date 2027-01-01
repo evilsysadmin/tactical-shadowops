@@ -4,13 +4,14 @@ import {isUnderworld} from './enemyProfiles.js';
 import {jobSite} from './worldMap.js';
 import {linkedTowns} from './linkedCases.js';
 import {ferranPrint} from './ferran.js';
+import {dullNews,obituary} from './errands.js';
 import {faceById} from './oldFaces.js';
 import {forceOf} from './policeForce.js';
 // What the town reads the next morning. Papers, people and events are made up.
 export const LAST_NIGHT_KEY='tactical-shadowops.last-night.v1';
 const PAPERS=Object.freeze({'Barcelona':'El Correo del Besòs','Valencia':'Diario de la Albufera','Marbella':'La Voz del Estrecho','Perpiñán':'Le Petit Catalan du Matin','Marsella':'La Gazette du Vieux-Port','Basilea':'Rheinblatt am Morgen','Luxemburgo':'Le Quotidien des Remparts','Nápoles':'Il Mattino del Porto Vecchio','Belgrado':'Savski Glasnik','Estambul':'Haliç Postası','Londres':'The Thames Evening Mail','Bangkok':'Chao Phraya Herald','Dubái':'Creek Morning News','Buenos Aires':'El Matutino del Riachuelo','Asunción':'La Tarde Guaraní'});
 const PLACE=Object.freeze({'black-envelope':'unas oficinas','warehouse-v1':'un almacén','warehouse-expanded-v1':'un almacén','lab-v1':'un laboratorio','consulate-v1':'un consulado','hotel-v1':'un hotel','bank-v1':'un banco','docks-v1':'los muelles','biker-club-v1':'un club de moteros','biker-den-v1':'un local de moteros','mall-v1':'un centro comercial','barracks-v1':'un cuartel','villa-v1':'una villa','radio-station-v1':'una emisora','desert-town-v1':'un pueblo del desierto','mountain-fort-v1':'un fortín','sahel-mine-v1':'una mina','garage-v1':'un aparcamiento','rail-yard-v1':'un patio de trenes'});
-const PLANS=Object.freeze(['sabotage','breakout','hunt']);
+const PLANS=Object.freeze(['sabotage','breakout','hunt','errand']);
 const DAY=/^\d{4}-\d\d-\d\d$/,HOUR=/^([01]\d|2[0-3]):[0-5]\d$/;
 export const clockTime=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
 export const today=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -34,14 +35,16 @@ export function lastNight(report,{scenario,job=null,run,police=false,witnesses=0
  if(!report||!Number.isSafeInteger(run)||run<1)return null;
  const failed=!report.success&&report.aborted&&!report.playerShots&&!report.shots&&!report.neutralized;if(failed)return null;
  const town=trail.some(c=>c.run===run&&c.loud)?linkedTowns(trail,jobSite(job)?.city??'Barcelona')[0]:null;
- return {version:1,run,scenario:String(scenario??''),job:job?.id??null,success:report.success===true,ghost:report.ghost===true,alarm:report.alarm===true,shots:whole(report.shots),...withoutHim(casualties(report),report.capture),...(report.capture==='alive'?{taken:true}:{}),...(report.face?.end==='dead'&&faceById(report.face.id)?{fallen:report.face.id}:{}),...(whole(report.dead)?{dead:Math.min(whole(report.dead),whole(report.neutralized))}:{}),police:police===true,odd:!!job?.odd,...(town?{linked:town}:{}),...(whole(witnesses)?{witnesses:whole(witnesses)}:{}),...(PLANS.includes(report.plan)?{plan:report.plan}:{}),...(whole(report.headshots)?{headshots:whole(report.headshots)}:{}),...(whole(report.bodiesFound)?{bodies:whole(report.bodiesFound)}:{}),...(report.disabledBreakers?.length?{dark:true}:{}),...(report.rescued?{rescued:true}:{}),...(report.compromised===true?{seen:true}:{}),...(Number.isFinite(report.seconds)&&report.seconds>0?{minutes:Math.max(1,Math.min(99,Math.ceil(report.seconds/60)))}:{}),...(DAY.test(at??'')?{at}:{}),...(HOUR.test(time??'')?{time}:{})};
+ return {version:1,run,scenario:String(scenario??''),job:job?.id??null,success:report.success===true,...(typeof report.deed==='string'&&report.success?{deed:report.deed.slice(0,12),...(report.wrongCup?{wrongCup:true}:{})}:{}),ghost:report.ghost===true,alarm:report.alarm===true,shots:whole(report.shots),...withoutHim(casualties(report),report.capture),...(report.capture==='alive'?{taken:true}:{}),...(report.face?.end==='dead'&&faceById(report.face.id)?{fallen:report.face.id}:{}),...(whole(report.dead)?{dead:Math.min(whole(report.dead),whole(report.neutralized))}:{}),police:police===true,odd:!!job?.odd,...(town?{linked:town}:{}),...(whole(witnesses)?{witnesses:whole(witnesses)}:{}),...(PLANS.includes(report.plan)?{plan:report.plan}:{}),...(whole(report.headshots)?{headshots:whole(report.headshots)}:{}),...(whole(report.bodiesFound)?{bodies:whole(report.bodiesFound)}:{}),...(report.disabledBreakers?.length?{dark:true}:{}),...(report.rescued?{rescued:true}:{}),...(report.compromised===true?{seen:true}:{}),...(Number.isFinite(report.seconds)&&report.seconds>0?{minutes:Math.max(1,Math.min(99,Math.ceil(report.seconds/60)))}:{}),...(DAY.test(at??'')?{at}:{}),...(HOUR.test(time??'')?{time}:{})};
 }
 // The arrest makes the same edition.
 export function blame(store,settled,name){const night=readLastNight(store,settled);return night&&typeof name==='string'?keepLastNight(store,{...night,blamed:name.slice(0,40)}):false;}
 export function readLastNight(store,settled){
  try{const v=JSON.parse(store?.getItem(LAST_NIGHT_KEY)??'null');return v?.version===1&&v.run===settled&&typeof v.scenario==='string'?v:null;}catch{return null;}
 }
-export function keepLastNight(store,night){try{if(night){store?.setItem(LAST_NIGHT_KEY,JSON.stringify(night));fileEdition(store,night);}return !!night;}catch{return false;}}
+export function keepLastNight(store,night){try{if(night){
+ const earlier=filed(store).find(v=>v.run<night.run);if(earlier?.deed==='poison')night={...night,obit:{right:!earlier.wrongCup}};
+ store?.setItem(LAST_NIGHT_KEY,JSON.stringify(night));fileEdition(store,night);}return !!night;}catch{return false;}}
 // Every front page is kept, newest first. A new game starts again from its
 // first night, so anything filed from there on belonged to somebody else.
 export const PRESS_KEY='tactical-shadowops.press.v1';
@@ -132,8 +135,11 @@ function writeStory(raw,job=null){
  else{kind='quiet';headline=pick(['Extraño robo en '+where,'Un golpe rápido y pocas ganas de hablar'],n);lead='Alguien se llevó anoche unos papeles de '+where+'. '+hurt+', pero nadie recuerda ninguna cara.';quote='«Iban con prisa. Educados, eso sí.» Un testigo.';}
  if(plan&&PLAN_NEWS[plan]&&!(night.ghost&&dead)){const told=PLAN_NEWS[plan](where,night);headline=pick(told.headlines,n);lead=told.lead+' '+(plan==='sabotage'&&!down&&!out?'No hubo heridos':hurt)+'.'+(night.police?' Las patrullas llegaron a tiempo de intercambiar disparos.':'');quote=pick(told.quotes,n);}
  const seen=whole(night.witnesses)>0||night.police===true;
+ // A deed nobody noticed is not news. Whoever was seen or heard still is.
+ const unseen=night.deed&&night.success&&night.ghost&&!down&&!out,obit=night.obit?[obituary(night.obit.right===true,n)]:[];
+ if(unseen)return {kind:'nothing',city,paper:PAPERS[city]??'El Matinal',...dullNews(n),story:[pick(BRIEFS,n+2),pick(BRIEFS,n+7)],scenario:night.scenario,run:n,...editionDate(night.at),number:8120+n,weather:paperSky(city,night.at,n),note:null,faces:[],briefs:[...obit,CAT[(n-1)%CAT.length],pick(BRIEFS,n)]};
  return {kind,city,paper:PAPERS[city]??'El Matinal',headline,lead,quote,story:chronicle(night,{where,city,dead,down,out,shots,n}),scenario:night.scenario,run:n,...editionDate(night.at),number:8120+n,weather:paperSky(city,night.at,n),
-  note:ferranPrint(job,night)??(night.blamed?arrestNote(forceOf(city).name,where,String(night.blamed).slice(0,40)):pressNote(kind,forceOf(city).name,where,down,n,seen,dead,out,typeof night.linked==='string'?night.linked.slice(0,24):'')),faces:seen&&!night.blamed?[pick(FACES,n),pick(FACES,n+1)]:[],briefs:[CAT[(n-1)%CAT.length],pick(BRIEFS,n),pick(BRIEFS,n+5)]};
+  note:ferranPrint(job,night)??(night.blamed?arrestNote(forceOf(city).name,where,String(night.blamed).slice(0,40)):pressNote(kind,forceOf(city).name,where,down,n,seen,dead,out,typeof night.linked==='string'?night.linked.slice(0,24):'')),faces:seen&&!night.blamed?[pick(FACES,n),pick(FACES,n+1)]:[],briefs:[...obit,CAT[(n-1)%CAT.length],pick(BRIEFS,n),...(obit.length?[]:[pick(BRIEFS,n+5)])]};
 }
 // Jobs that were not about a folder are not told as if one were missing.
 const PLAN_NEWS=Object.freeze({

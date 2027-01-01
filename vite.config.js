@@ -29,4 +29,5 @@ function artFromBucket(){
   transform(code,id){return /\.css(\?|$)/.test(id)?{code:bucketCss(code),map:null}:null;},
   closeBundle(){dropPublished(out);}};
 }
-export default defineConfig({plugins:[artFromBucket()]});
+const mongo=process.env.TACTICAL_LOCAL_MONGO;
+export default defineConfig(async()=>({plugins:[artFromBucket(),...(mongo?[(await import(new URL('./scripts/local-account.mjs',import.meta.url).href)).localAccountPlugin(mongo)]:[])]}));

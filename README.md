@@ -8,6 +8,8 @@ Prototipo 0.29 de espionaje táctico cenital, independiente del resto de ShadowO
 
 ## Jugar localmente
 
+Con `make`: `make play` abre el juego, `make try PR=1229` abre una PR sin cambiar de rama y con su propia partida, `make test` pasa las pruebas y `make db` juega guardando en un Mongo local con Docker (`make db-show` enseña lo guardado). `make` a secas lista todo.
+
 ```sh
 npm install
 npm run dev

@@ -9,7 +9,7 @@ const SITES=Object.freeze({
  'warehouse-expanded-v1':[{role:'dock-worker',points:[[3,13],[17,13]],item:'keycard'},{role:'office-worker',points:[[21,9],[23,9]]}],
  'biker-club-v1':[{role:'hotel-staff',name:'Camarero',points:[[8,9],[11,9]]}],
  'hotel-v1':[{role:'hotel-staff',points:[[8,3],[11,3]],item:'keycard'},{role:'housekeeper',points:[[8,9],[12,9]]}],
- 'bank-v1':[{role:'office-worker',points:[[8,1],[8,3]],item:'keycard'},{role:'secretary',points:[[2,9],[6,9]],item:'pendrive'}],
+ 'bank-v1':[{role:'office-worker',points:[[8,1],[8,2]],item:'keycard'},{role:'secretary',points:[[2,9],[6,9]],item:'pendrive'}],
  'consulate-v1':[{role:'office-worker',points:[[9,1],[9,3]],item:'keycard'},{role:'secretary',points:[[8,10],[11,10]],item:'pendrive'}],
  'docks-v1':[{role:'dock-worker',points:[[8,2],[11,2]]},{role:'dock-worker',points:[[7,9],[7,11]],item:'keycard'}],
  'villa-v1':[{role:'housekeeper',points:[[10,1],[10,3]],item:'keycard'},{role:'hotel-staff',points:[[2,11],[6,11]]}],

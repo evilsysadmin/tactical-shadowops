@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'painted-sets-all',kind:'improvement',text:'Todos los escenarios estrenan decorado: suelos, muebles y luces propios, y cada sala amueblada con sentido. Un banco parece un banco.'},
  {id:'villa-set',kind:'improvement',text:'El chalé es ya una casa creíble: jardín con césped, cocina, comedor, garaje con coche y despacho. Más lugares en camino.'},
  {id:'hideout-halo',kind:'improvement',text:'En la guarida se ilumina el propio objeto que señaláis, sin puntitos. Rook estrena cara de pocos amigos.'},
  {id:'staff-walk',kind:'improvement',text:'Camareros, limpiadoras, oficinistas y estibadores andan de verdad, y corren cuando huyen.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'advice-and-noise',kind:'new',text:'Con el dossier pagado, tu equipo dice qué arma del almacén llevaría. Y el calibre se oye: un .22 no suena como un .44.'},
  {id:'pistol-character',kind:'new',text:'Cada pistola tiene carácter propio: certera, tumba, dócil o de bolsillo. Dos del mismo calibre ya no se comportan igual.'},
  {id:'cheap-balaclavas',kind:'improvement',text:'Los pasamontañas cuestan 4 € y no se agotan: se venden casi a peso.'},
- {id:'rook-own-face',kind:'improvement',text:'Rook estrena cara para no confundirlo con Joaquim, y la ficha de cada mercenario tiene una sola pestaña de equipamiento.'},
 ]);

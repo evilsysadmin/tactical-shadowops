@@ -280,3 +280,12 @@ Record the authored artistic brief **before** requesting generation. Record the 
 
 - Context: `art/enemies/<who>_gait.webp`, 1280×2560, eight by sixteen cells of 160 px, for dock_worker, hotel_staff, housekeeper, office_worker and secretary: eight headings of walk, then eight of run.
 - Generator: local ComfyUI, `sd_xl_base_1.0.safetensors`, image-to-image over the crew rig (`scripts/crew-rig/staff_batch.py`, `staff_compose.py`), seed 7.
+
+## Painted map sets
+
+`public/art/sets/*.webp`, one picture per map at 80 px per tile, walls and doors
+transparent. Furniture comes from top-down blockouts (`scripts/sets/block.py`)
+repainted with SDXL img2img on the local ComfyUI; indoor floors are SDXL
+textures (`floors*.py`); open ground, rails and rugs are drawn by the composers
+(`villa.py`, `ware.py`, `biker.py`, `four_paint.py`, `five_paint.py`,
+`seven_paint.py`). `refit.py` keeps the grid and the furniture list together.

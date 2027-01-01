@@ -77,8 +77,8 @@ export function actorCombatFrame(shots,index,hostile,now,reduced=false){
  let recoil=0,hit=0,fall=null,dx=0,dy=0,tilt=0,shooting=false;
  for(const shot of shots){
   const age=Math.max(0,now-shot.born),vx=shot.to.x-shot.from.x,vy=shot.to.y-shot.from.y,len=Math.hypot(vx,vy)||1;
-  if(shot.hostile===hostile&&shot.sourceIndex===index&&age<.18){
-   shooting=true;const k=Math.max(0,1-age/.16);recoil=Math.max(recoil,k);
+  if(shot.hostile===hostile&&shot.sourceIndex===index&&age<.22){
+   shooting=shooting||!shot.blow;const k=Math.max(0,1-age/.20)**1.4;if(!shot.blow)recoil=Math.max(recoil,k);
    // The shoulder takes the shot: a kick back and the head after it.
    if(!reduced){dx-=vx/len*k*4;dy-=vy/len*k*3;tilt-=vx/len*k*.07;}
   }

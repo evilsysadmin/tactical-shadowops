@@ -124,10 +124,6 @@
 #fixer-market[open][data-nexo-mode=contracts]{--nexo-side:0px!important;grid-template-columns:minmax(0,1fr)!important;}
 @media(min-width:1000px){#fixer-market[open][data-nexo-mode=contracts] .nexo-service-list:has(.job-folders){grid-template-columns:min(69%,(100dvh - 160px)*1.7972) minmax(0,1fr)!important;}}
 #fixer-market[open][data-nexo-mode=contracts]>:is(.nexo-service-panel,.market-heading){grid-column:1/-1!important;}
-/* The private channel: one long transmission on the monitor side of the room. */
-body[data-deployment=selection] #mission-selection #hub-operations-panel .hub-expeditions{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px;max-width:640px;}
-body[data-deployment=selection] #mission-selection #hub-operations-panel .hub-expeditions>:is(#story-dossier,#hub-contracts){grid-column:1!important;grid-row:auto!important;}
-#hub-operations-panel #hub-contracts{padding-block:0!important;border:0;background:none;}
 #open-contract-board{justify-self:start;}
 #fixer-market .nexo-offer-fee>em{font-style:normal;color:#d8cba6;font-size:.95rem;white-space:nowrap;}
 #fixer-market .nexo-offer-rate{color:#d8cba6;font-size:.84rem;}#fixer-market .nexo-offer-rate[data-rate=ghost]{color:#9fd8c8;}#fixer-market .nexo-offer-rate[data-rate=loud]{color:#e59a82;}#fixer-market .nexo-offer-rate s{opacity:.7;}

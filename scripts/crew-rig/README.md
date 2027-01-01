@@ -6,6 +6,10 @@ One articulated body draws every pose of the crew; ComfyUI adds cloth and faces 
 2. `python3 squad_compose.py` cuts them out, keeps the body's colours and writes `public/art/crew/<key>_<run|sneak|stance>_8x8.webp`.
 3. `python3 hands.py ../../src/crewHands.js` writes where the right hand is in each cell.
 
+## Firing cycle
+
+`COMFY_URL=http://host:8188 python3 fire_batch.py vega echo` paints recoil recovery from the current stance art. The final frame of each recovery reuses the original aim drawing. It writes the two optional eight-direction firing atlases and `src/fireHands.js`. Use `FIRE_DIRECTION=0` to preview just the right-facing row.
+
 ## Rivals
 
 The 21 armed rivals use the same body with a depth ControlNet, so the painter can change more without losing the pose. ComfyUI needs `controlnet-union-sdxl-promax.safetensors`.

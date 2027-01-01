@@ -36,3 +36,13 @@ test('getting down and up passes through halfway once',()=>{
  assert.equal(at(a,false,1),false);assert.equal(at(a,true,1.1),true);assert.equal(at(a,true,1.2),true);assert.equal(at(a,true,1.4),false);
  assert.equal(at(a,false,2),true);assert.equal(at(a,true,3,true),false,'nothing extra with reduced motion');
 });
+test('founders recover through four directional firing cells, with an optional art fallback',()=>{
+ const ready=new Set([...loaded,'vega-fire','echo-fire']);
+ for(const key of ['vega','echo'])for(const [pose,offset] of [['aim',0],['crouchAim',4]]){
+  const frames=[1,.65,.3,0].map(recoil=>motionPose(key,{frame:pose},Math.PI,0,ready,{shooting:true,recoil}));
+  assert.deepEqual(frames.map(f=>f.frame),[0,1,2,3].map(c=>'w-'+(c+offset)));
+  assert.ok(frames.every(f=>f.texture==='premium-crew-'+key+'-fire'&&f.hand));
+  assert.equal(motionPose(key,{frame:pose},0,0,loaded,{shooting:true,recoil:1}).texture,'premium-crew-'+key+'-stance');
+  assert.equal(motionPose(key,{frame:pose},0,0,ready,{shooting:true,recoil:1,reduced:true}).texture,'premium-crew-'+key+'-stance');
+ }
+});

@@ -1,0 +1,72 @@
+/* The radio, terminal and archive are separate places on the communications desk. */
+body[data-deployment=selection] #mission-selection #hub-operations-panel .hub-expeditions{
+ display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);grid-template-rows:auto auto;
+ gap:12px 18px;align-items:start;max-width:1120px;height:auto;margin:0 0 16px;
+}
+body[data-deployment=selection] #mission-selection #hub-operations-panel #story-dossier{
+ grid-column:1;grid-row:1;overflow:hidden;padding:0 18px 16px;border:1px solid #817456;
+ border-radius:6px;background:linear-gradient(145deg,#222b28f7,#121c20f5);box-shadow:0 12px 26px #0005;
+}
+.comms-radio-art{
+ height:clamp(112px,17vh,190px);margin:0 -18px 14px;
+ background:linear-gradient(0deg,#222b28,transparent 35%),url('/art/hideout/radio-station.webp') center 53%/cover;
+}
+#story-dossier .comms-channel{display:block;color:#9fd8c4;font-size:.73rem;letter-spacing:.11em;text-transform:uppercase;}
+#story-dossier[data-unheard] .comms-channel{color:#c3b693;}
+#story-dossier[data-unheard] #hub-story-brief{margin-bottom:0;}
+body[data-deployment=selection] #mission-selection #hub-operations-panel #hub-contracts{grid-column:1;grid-row:2;padding:0;border:0;background:none;box-shadow:none;}
+#hub-contracts:not(:has(> :not([hidden]))){min-height:0;}
+#hub-operations-panel .comms-stations{grid-column:2;grid-row:1 / span 2;display:grid;gap:12px;min-width:0;}
+#hub-operations-panel .comms-station{
+ display:grid;grid-template-columns:42% minmax(0,1fr);align-items:stretch;width:100%;margin:0;padding:0;
+ min-height:134px;overflow:hidden;text-align:left;border:1px solid #817456;border-radius:6px;
+ background:linear-gradient(140deg,#27332ef7,#121c20f7);color:#e5dfcd;box-shadow:0 9px 20px #0005;
+ transition:border-color .15s,background .15s;
+}
+#hub-operations-panel .comms-station:is(:hover,:focus-visible){border-color:#e6c181; background:#344137;}
+#hub-operations-panel .comms-station:focus-visible{outline:2px solid #e6c181;outline-offset:3px;}
+.comms-station-art{display:block;background-position:center;background-size:cover;min-width:0;}
+#hideout-bbs .comms-station-art{background-image:url('/art/hideout/bbs-terminal.webp');}
+#hideout-casebook .comms-station-art{background-image:url('/art/hideout/company-files.webp');}
+.comms-station-copy{display:grid;align-content:center;gap:7px;min-width:0;padding:15px 16px;}
+.comms-station-copy strong{font-family:Georgia,serif;font-size:clamp(1.05rem,2vw,1.35rem);line-height:1.13;color:#ebe0c6;}
+.comms-station-copy>span{font-size:.84rem;line-height:1.3;color:#b8c6c1;}
+.comms-station-status{font-size:.72rem;color:#91ac9f;}
+.comms-station[data-unread] .comms-station-status{color:#94edc3;font-weight:700;}
+.comms-station[data-unread]{border-color:#8bc4a7!important;}
+@media(max-width:680px) and (orientation:portrait){
+ body[data-deployment=selection] #mission-selection #hub-operations-panel .hub-expeditions{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;gap:10px;}
+ #hub-operations-panel .comms-stations{grid-column:1;grid-row:3;gap:9px;}
+ #hub-operations-panel .comms-station{min-height:108px;grid-template-columns:37% minmax(0,1fr);}
+ .comms-radio-art{height:100px;}
+ .comms-station-copy{padding:10px 12px;}
+}
+@media(orientation:landscape) and (max-height:520px){
+ body[data-deployment=selection] #mission-selection #hub-operations-panel .hub-expeditions{gap:7px 10px;}
+ body[data-deployment=selection] #mission-selection #hub-operations-panel #story-dossier{padding:0 10px 9px;}
+ .comms-radio-art{height:64px;margin:0 -10px 7px;}
+ #hub-operations-panel .comms-stations{gap:7px;}
+ #hub-operations-panel .comms-station{min-height:80px;grid-template-columns:36% minmax(0,1fr);}
+ .comms-station-copy{gap:3px;padding:8px;}
+ .comms-station-copy strong{font-size:1rem;}
+ .comms-station-copy>span{font-size:.72rem;}
+}
+@media(prefers-reduced-motion:reduce){.comms-station{transition:none!important;}}
+body[data-deployment=selection] #mission-selection #hub-operations-panel #story-dossier{margin:0;}
+#hub-operations-panel #story-title{font-size:clamp(1.35rem,2.4vw,1.9rem);margin-block:6px;}
+@media(max-width:680px) and (orientation:portrait){
+ #predeployment-screen:has(#hub-operations-panel:not([hidden])) .setup-heading{display:none;}
+ #mission-selection:has(#hub-operations-panel:not([hidden]))>small{display:none;}
+}
+/* An incoming job needs room for its message and the deployment action. */
+#story-dossier:not([data-unheard]) .comms-radio-art{height:clamp(42px,8vh,80px);margin-bottom:8px;}
+@media(min-width:681px) and (max-height:740px){
+ body[data-deployment=selection] #mission-selection #hub-operations-panel .hub-expeditions:has(#story-dossier:not([data-unheard])){grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);}
+ #story-dossier:not([data-unheard]) #hub-story-transmission{padding:7px 10px;}
+ #story-dossier:not([data-unheard]) #hub-story-brief{margin-block:5px;}
+}
+@media(orientation:landscape) and (max-height:520px){
+ body[data-deployment=selection] #mission-selection #hub-operations-panel #story-dossier:not([data-unheard]){max-height:calc(100dvh - 84px);overflow-y:auto;padding-top:8px;scroll-padding-bottom:50px;}
+ #story-dossier:not([data-unheard]) .comms-radio-art,#story-dossier[data-cover] #story-kind{display:none;}
+ #story-dossier:not([data-unheard]) #campaign-start{position:sticky;bottom:0;z-index:1;margin-bottom:0;background:#51452f;box-shadow:0 9px 0 #172023,0 -7px 12px #172023b3;}
+}

@@ -22,6 +22,11 @@ export const SMOKE=Object.freeze({perOperative:1,range:6,radius:1.6,rounds:3,sec
 // Guards notice a downed colleague within this range of their vision cone and search the spot.
 export const BODY_SIGHT=4.3,BODY_SEARCH=6;
 export const NOISE_STRIDE=.7,NOISE_MUFFLE=.55,NOISE_SEARCH=3.5,NOISE_VISIBLE=1.1;
+// A small round makes less of a bang: a .22 is a clap behind a wall, a magnum
+// wakes the street up. 9 × 19 mm is the measure; long guns keep their own.
+const BANG=Object.freeze({'.22 LR':.5,'.25 ACP':.62,'.32 ACP':.7,'.380 ACP':.8,'.38 Special':.85,'9 × 18 mm':.88,'7,62 × 25 mm':1.15,'.357 Magnum':1.25,'.44 Magnum':1.4});
+export const caliberNoise=weapon=>['pistols','smgs'].includes(weapon?.category)?BANG[weapon.caliber]??1:1;
+export const gunNoise=weapon=>(weapon?.noiseScale??1)*caliberNoise(weapon);
 export const shotNoise=shot=>shot.hostile?NOISE.hostile:shot.weaponCategory==='smgs'?NOISE.smg:shot.weaponCategory==='shotguns'?NOISE.shotgun:shot.weaponCategory==='rifles'?NOISE.rifle:NOISE.pistol;
 // Effective reach toward a listener: walls and closed doors cut it.
 // Low furniture muffles half as much as a wall.

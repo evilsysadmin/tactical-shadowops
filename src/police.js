@@ -11,7 +11,7 @@ export const policeComing=state=>!!state?.police&&!state.police.arrived&&state.p
 // 'called' only the first time; later shots change nothing.
 export function callPolice(state){
  if(!state?.police||state.police.arrived||state.police.left!==null)return null;
- state.police.left=state.police.rounds+(slowRoads(state.sky)?1:0)+(state.police.detour>0?Math.min(3,state.police.detour):0);return 'called';
+ state.police.left=state.police.rounds+(slowRoads(state.sky)?1:0)+Math.max(1-state.police.rounds,Math.min(4,Number.isSafeInteger(state.police.detour)?state.police.detour:0));return 'called';
 }
 export function advancePolice(state){
  if(!policeComing(state))return null;
@@ -21,5 +21,5 @@ export const policeCountdown=state=>policeComing(state)?policeForce().short+' ·
 // For the debrief and the heat that stays in town.
 export const policeOutcome=state=>!state?.police?null:state.police.arrived?'arrived':state.police.left!==null?'called':null;
 export function validPolice(raw,expected){
- return raw===undefined?expected===undefined:!!expected&&raw?.rounds===expected.rounds&&raw.from===expected.from&&typeof raw.arrived==='boolean'&&(raw.left===null||Number.isSafeInteger(raw.left)&&raw.left>=0&&raw.left<=raw.rounds+4);
+ return raw===undefined?expected===undefined:!!expected&&raw?.rounds===expected.rounds&&raw.from===expected.from&&typeof raw.arrived==='boolean'&&(raw.left===null||Number.isSafeInteger(raw.left)&&raw.left>=0&&raw.left<=raw.rounds+5);
 }

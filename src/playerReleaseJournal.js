@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'big-night',kind:'new',text:'Rook prepara una noche grande en un banco. Los recados previos son opcionales, pero cómo salgan se nota. Y quien dejáis marchar puede volver.'},
  {id:'first-screens-fit',kind:'improvement',text:'El briefing vuelve a caber entero en pantalla y cada encargo enseña bien la foto del sitio.'},
  {id:'prepare-the-job',kind:'new',text:'Antes de salir se puede preparar una cosa por encargo: un vigilante comprado, luces estropeadas, una tarjeta copiada u obras en la calle.'},
  {id:'question-the-held',kind:'new',text:'A un rival rendido se le puede preguntar por los suyos, por el dinero, o dejarlo marchar. Solo contesta una vez, y no todos hablan.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'long-guns-in-town',kind:'improvement',text:'Disparar un arma larga en ciudad calienta mucho más que una pistola, y el periódico lo cuenta. En zona de guerra, nadie pregunta.'},
  {id:'the-gift',kind:'new',text:'El regalo: una noche ruidosa con armas ajenas y otra de puntillas para dejarlas en su cajón. Si sale bien, el bruto es otro.'},
  {id:'quiet-errands',kind:'new',text:'Encargos de pura finura: un café con sorpresa, micrófonos, una foto, un cambiazo… Nadie debe saber que habéis estado.'},
- {id:'mixed-desk',kind:'improvement',text:'La mesa de encargos llega más variada: rescates, asedios, sabotajes y cacerías, sin dos noches iguales seguidas.'},
 ]);

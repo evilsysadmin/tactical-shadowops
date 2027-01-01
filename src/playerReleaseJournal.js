@@ -1,7 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
- {id:'bbs-jobs-to-table',kind:'improvement',text:'En la BBS, «Encargos» abre la mesa de operaciones. Los mensajes de cada contacto siguen en su propio hilo.'},
+ {id:'bbs-jobs-to-table',kind:'improvement',text:'En la BBS, «Encargos» abre la mesa de operaciones, que ahora se ve en vuestro portátil y enseña bien quién hace cada encargo.'},
  {id:'two-days-off',kind:'new',text:'En la enfermería se puede descansar dos días: cura heridas y enfría el heat, pero los encargos con prisa no esperan.'},
  {id:'big-night',kind:'new',text:'Rook prepara una noche grande en un banco. Los recados previos son opcionales, pero cómo salgan se nota. Y quien dejáis marchar puede volver.'},
  {id:'first-screens-fit',kind:'improvement',text:'El briefing vuelve a caber entero en pantalla y cada encargo enseña bien la foto del sitio.'},

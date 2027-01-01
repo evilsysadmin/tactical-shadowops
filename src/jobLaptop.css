@@ -1,0 +1,30 @@
+/* The jobs come in through the terminal, so they are read on the crew's own
+   laptop: plastic around the screen, a lens on top, the hinge underneath. */
+#fixer-market[open][data-nexo-mode=contracts]{
+ box-sizing:border-box;border:13px solid #0000;border-top-width:17px;border-bottom-width:30px;border-radius:16px 16px 9px 9px;
+ background:
+  radial-gradient(ellipse 90% 70% at 50% 0,#1d4a3a55,#0000 70%) padding-box,
+  linear-gradient(180deg,#0a1714,#06100e) padding-box,
+  radial-gradient(circle at 50% 8px,#7fb8ff 0 1px,#16242c 1.5px 3px,#0000 3.5px) border-box,
+  linear-gradient(0deg,#0d0f10 0 3px,#4a5053 3px 4px,#23272a 4px 11px,#0c0e0f 11px 12px,#0000 12px) border-box,
+  linear-gradient(180deg,#3a4043,#1d2123 12%,#16191b 85%,#24292b) border-box!important;
+ box-shadow:0 0 0 1px #000,0 22px 50px #000c,inset 0 0 0 1px #000!important;
+}
+#fixer-market[open][data-nexo-mode=contracts] .nexo-service-list:has(.job-folders){border:1px solid #23493c;background:linear-gradient(180deg,#0e211c,#0a1714);box-shadow:inset 0 0 40px #0009;}
+#fixer-market[open][data-nexo-mode=contracts] .market-heading h2{font-family:'Courier New',monospace;color:#a9f0c0;text-shadow:0 0 9px #3ddc8455;}
+/* Who is asking: the face beside the message, big enough to know it. */
+#fixer-market .job-folders~[data-nexo-dossier] .hub-client-header:has(.client-portrait){position:relative;z-index:2;align-items:flex-end;gap:12px;}
+#fixer-market#fixer-market .job-folders~[data-nexo-dossier] .hub-client-header .client-portrait{box-sizing:border-box;width:72px;height:72px;min-width:72px;border:3px solid #f1ead6;border-radius:0;box-shadow:0 3px 9px #000b;}
+#fixer-market .job-folders~[data-nexo-dossier] .job-site~.hub-client-header .client-portrait{margin-top:-42px;}
+#fixer-market .job-folders~[data-nexo-dossier] .hub-client-header small{font:700 1.08rem/1.25 system-ui;color:#f0d9a2;}
+.job-city-face{display:none;}
+@media(min-width:1000px){
+ .job-folder[data-pinned] .job-city:has(.job-city-face){display:flex;align-items:center;gap:6px;margin-left:-6px;}
+ .job-city-face{display:block;flex:none;width:20px;height:20px;overflow:hidden;}
+ #fixer-market#fixer-market .job-city-face .client-portrait{display:block;width:20px;height:20px;min-width:20px;border:0;transform:none;box-shadow:none;}
+ /* The frame takes its share of the height from the map. */
+ #fixer-market[open][data-nexo-mode=contracts] .nexo-service-list:has(.job-folders){grid-template-columns:min(67%,(100dvh - 206px)*1.7972) minmax(0,1fr)!important;}
+ #fixer-market[open][data-nexo-mode=contracts] .nexo-service-list:has(.job-folders .job-pile>.job-folder:is([data-kind=main],[data-kind=intelligence])){grid-template-columns:min(67%,(100dvh - 258px)*1.7972) minmax(0,1fr)!important;}
+ #fixer-market[open][data-nexo-mode=contracts] .nexo-service-list:has(.job-folders .job-archive){grid-template-columns:min(67%,(100dvh - 278px)*1.7972) minmax(0,1fr)!important;}
+}
+@media(max-width:700px){#fixer-market[open][data-nexo-mode=contracts]{border-width:8px 6px 14px;}}

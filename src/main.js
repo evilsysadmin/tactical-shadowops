@@ -263,6 +263,7 @@ import {HEIST_LABELS,heistsAt,heistStatus,plantHeists} from './heist.js';
 import './heist.css';
 import './brokerMarket.css';
 import './jobDesk.css';
+import './jobLaptop.css';
 import './commsDesk.css';
 import {mountFieldGuide,mountQuietHelp} from './quietHelp.js';
 import './quietHelp.css';

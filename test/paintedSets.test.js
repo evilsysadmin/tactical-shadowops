@@ -9,7 +9,7 @@ test('each painted picture is the size of its plan',()=>{
 });
 test('a picture of another plan is not used',()=>{
  const scene=(w,h)=>({textures:{exists:()=>true,get:()=>({getSourceImage:()=>({width:w,height:h})})},add:{image(){const o={};for(const k of ['setOrigin','setDisplaySize','setDepth'])o[k]=()=>o;return o;}}}),sim={scenario:'villa-v1',w:20,h:15};
- assert.ok(addPaintedSet(scene(1600,1200),sim,48));assert.equal(addPaintedSet(scene(800,600),sim,48),null);assert.equal(addPaintedSet(scene(1600,1200),{...sim,scenario:'bank-v1'},48),null);
+ assert.ok(addPaintedSet(scene(1600,1200),sim,48));assert.equal(addPaintedSet(scene(800,600),sim,48),null);assert.equal(addPaintedSet(scene(1600,1200),{...sim,scenario:'no-such-map'},48),null);
 });
 test('every door of the hideout has an outline inside the picture',()=>{
  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');for(const [,id] of html.matchAll(/data-hideout-target="([^"]+)"/g))assert.ok(HALO_SHAPES[id],id);

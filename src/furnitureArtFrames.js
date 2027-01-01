@@ -1,0 +1,2 @@
+// Cropped frame rectangles in the furniture variants atlas.
+export const FURNITURE_ART_FRAMES=Object.freeze({"officeDesk":[6,31,244,193],"labBench":[262,30,244,195],"monitorDesk":[518,20,244,215],"workbench":[789,6,213,244],"recordsCabinet":[73,262,110,244],"labCabinet":[330,262,108,244],"locker":[518,301,244,165],"hotelCabinet":[774,302,244,163],"shippingCrate":[6,521,244,238],"fieldCrate":[262,524,244,231],"dataRack":[562,518,155,244],"radioRack":[814,518,164,244]});

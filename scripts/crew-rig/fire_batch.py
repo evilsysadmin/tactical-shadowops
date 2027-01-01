@@ -26,7 +26,7 @@ def compose(who,d,path):
     frames=[]
     current=Image.open(f'../../public/art/crew/{who}_stance_8x8.webp').convert('RGBA')
     for c in range(8):
-        if c in (3,7):
+        if who in ('vega','echo') and c in (3,7):
             source=5 if c==7 else 1
             frames.append(current.crop((source*256,d*256,(source+1)*256,(d+1)*256)))
             continue
@@ -45,7 +45,7 @@ def atlas(who):
 
 def write_hands():
     hands={}
-    for who in ('vega','echo'):
+    for who in sorted(CREW,key=list(WHO).index):
         rows=[]
         for d in range(8):
             row=[]
@@ -59,7 +59,7 @@ def write_hands():
 
 if __name__=='__main__':
     os.makedirs('out',exist_ok=True)
-    for who in sys.argv[1:] or ['vega','echo']:
+    for who in sys.argv[1:] or sorted(CREW,key=list(WHO).index):
         dirs=[int(os.environ['FIRE_DIRECTION'])] if 'FIRE_DIRECTION' in os.environ else list(range(8))
         for d in dirs:
             path=f'out/{who}_firecycle_{d}.png'

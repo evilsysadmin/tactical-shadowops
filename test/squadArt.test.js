@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
 import {SQUAD_ART,squadArtTargets,squadFrames,squadPose,squadWeapon,squadArtKey,squadKeys,portraitUrl} from '../src/squadArt.js';
 import {actorPose} from '../src/sprites.js';
+import {FIRE_CREW} from '../src/crewMotion.js';
 import {makeLoadout,configureWeapon} from '../src/loadout.js';
 
 const all=new Set(squadArtTargets('').map(t=>t.key));
 test('every crew sheet ships with the game',()=>{
- assert.equal(squadArtTargets('').length,SQUAD_ART.length*4+2);
+ assert.equal(squadArtTargets('').length,SQUAD_ART.length*4+FIRE_CREW.length);
  for(const {url} of squadArtTargets('public/art/crew'))assert.equal(existsSync(new URL('../'+url,import.meta.url)),true,url);
  assert.equal(squadFrames(2048,2048).length,64);assert.equal(squadFrames(2048,1024),null);
  assert.deepEqual(squadFrames(512,512),[{name:'down',x:0,y:0,w:512,h:512}]);
@@ -23,7 +24,7 @@ test('one person keeps the same art standing, walking, crouching, aiming and dow
  const a={name:'Vega',hp:100,stride:.375},art=(p,moving=false,shooting=false)=>squadPose('lince',actorPose(p,Math.PI,moving,shooting),Math.PI,p.stride,all,{down:p.hp===0});
  assert.deepEqual([art(a).texture,art(a).frame],['premium-crew-lince-stance','w-0']);
  assert.deepEqual([art(a,true).texture,art(a,true).frame],['premium-crew-lince-run','w-1']);
- assert.deepEqual([art(a,false,true).texture,art(a,false,true).frame],['premium-crew-lince-stance','w-1']);
+ assert.deepEqual([art(a,false,true).texture,art(a,false,true).frame],['premium-crew-lince-fire','w-3']);
  for(const [moving,sheet] of [[false,'stance'],[true,'sneak']])assert.deepEqual([art({...a,crouch:true},moving).texture,art({...a,crouch:true},moving).crouched],['premium-crew-lince-'+sheet,true]);
  assert.deepEqual(art({...a,hp:0}),{texture:'premium-crew-lince-down',frame:'down',rotation:0,flip:true});
 });

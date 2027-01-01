@@ -8,7 +8,7 @@ One articulated body draws every pose of the crew; ComfyUI adds cloth and faces 
 
 ## Firing cycle
 
-`COMFY_URL=http://host:8188 python3 fire_batch.py vega echo` paints recoil recovery from the current stance art. The final frame of each recovery reuses the original aim drawing. It writes the two optional eight-direction firing atlases and `src/fireHands.js`. Use `FIRE_DIRECTION=0` to preview just the right-facing row.
+`COMFY_URL=http://host:8188 python3 fire_batch.py` paints recoil recovery for all eight operatives from their current stance art. The founders reuse their existing aim drawing; the six mercenaries get a repainted aim drawing. It writes the optional eight-direction firing atlases and `src/fireHands.js`. Use `FIRE_DIRECTION=0` to preview just the right-facing row.
 
 ## Rivals
 

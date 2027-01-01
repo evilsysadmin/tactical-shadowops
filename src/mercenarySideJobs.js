@@ -318,15 +318,28 @@ function allOffers(record){
 // back always show; then work that opens further work. The last place rotates
 // after every operation, so standalone jobs are not buried by the catalogue.
 const opensMore=job=>SIDE_JOBS.some(j=>j.requiresCompletedJob===job.id);
+// What a night is about. Going in, taking a folder and leaving is the plainest.
+export function jobKind(job){
+ if(job.combat)return 'clean-up';if(job.siege)return 'hold';if(job.rescue)return 'rescue';if(job.plan)return job.plan.kind??'plan';
+ if(job.requiresNeutralized||job.requiresDead||job.brute)return 'rough';if(job.requiresBreaker)return 'dark';if(job.requiresComputer)return 'data';return 'plain';
+}
+// The last thing this crew did: nobody wants the same night twice running.
+export function lastKind(record){
+ const last=Object.values(record?.mercenary?.closed??{}).reduce((best,row)=>!best||row.run>best.run?row:best,null),job=last&&SIDE_JOBS.find(j=>j.id===last.id);return job?jobKind(job):null;
+}
+// The next in line that is unlike what is already on view; failing that, the next.
+const unlike=(list,kinds)=>list.find(j=>!kinds.has(jobKind(j)))??list[0];
 export function featuredSideJobs(record){
  const brute=isBrute(record?.mercenary?.conduct),rank=j=>j.branch||j.encore||j.storyCase?3:j.message?2:brute&&!j.brute&&!j.combat&&!j.plan?2:opensMore(j)?1:0;
  const sorted=sideJobOffers(record).filter(j=>!j.odd&&j.client!==FERRAN).sort((a,b)=>rank(b)-rank(a)||b.minReputation-a.minReputation);
- const pinned=sorted.slice(0,2),rest=sorted.slice(2);
- if(rest.length&&rank(rest[0])<2){
-  const others=rest.filter(j=>!rank(j)),settled=Number.isSafeInteger(record?.settled)&&record.settled>0?record.settled:0;
-  if(others.length)return [...pinned,others[settled%others.length]];
+ const must=sorted.filter(j=>rank(j)>1).slice(0,3),kinds=new Set([lastKind(record),...[recommendedSideJob(record),...must].filter(Boolean).map(jobKind)]),chosen=[...must];
+ const take=list=>{const job=unlike(list.filter(j=>!chosen.includes(j)),kinds);if(job){chosen.push(job);kinds.add(jobKind(job));}};
+ while(chosen.length<2&&chosen.length<sorted.length)take(sorted);
+ if(chosen.length<3){
+  const others=sorted.filter(j=>!rank(j)&&!chosen.includes(j)),settled=Number.isSafeInteger(record?.settled)&&record.settled>0?record.settled:0,at=others.length?settled%others.length:0;
+  take(others.length?[...others.slice(at),...others.slice(0,at)]:sorted);
  }
- return sorted.slice(0,3);
+ return chosen;
 }
 // Prefer the earliest available tier, leaving exclusive choices until needed.
 // A new crew that comes home hurt hears of something small first.
@@ -336,8 +349,11 @@ export function crewIsHurt(record){
  return (state?.reputation??0)<15&&!record?.mercenaryFinance?.advance&&!state?.active&&['Vega','Echo'].some(id=>wounds?.[id]>=HURT);
 }
 export function recommendedSideJob(record){
- const small=crewIsHurt(record)?-1:1;
- return [...sideJobOffers(record)].sort((a,b)=>small*(Number(!!a.odd)-Number(!!b.odd))||Number(!!a.conflictGroup)-Number(!!b.conflictGroup)||a.minReputation-b.minReputation)[0]??null;
+ const small=crewIsHurt(record)?-1:1,last=lastKind(record);
+ const line=[...sideJobOffers(record)].sort((a,b)=>small*(Number(!!a.odd)-Number(!!b.odd))||Number(!!a.conflictGroup)-Number(!!b.conflictGroup)||Number(jobKind(a)===last)-Number(jobKind(b)===last)||a.minReputation-b.minReputation);
+ // Only one plain errand is on view, so they take turns at being the one.
+ const top=line[0],plain=line.filter(j=>!j.odd&&!j.conflictGroup&&jobKind(j)==='plain'),turn=record?.settled>0?record.settled:0;
+ return top&&small>0&&turn&&jobKind(top)==='plain'&&!top.odd&&plain.length?plain[turn%plain.length]:top??null;
 }
 // An unknown crew hears of few jobs; a good name brings more at the same time.
 // Presentation only: sideJobOffers still decides what may be accepted. The rest
@@ -351,7 +367,11 @@ export function deskJobs(record){
  for(const group of new Set(rivals.map(j=>j.conflictGroup))){const pair=rivals.filter(j=>j.conflictGroup===group);if(pair.some(j=>chosen.has(j.id))||chosen.size+pair.length<=room)for(const j of pair)chosen.add(j.id);}
  const turn=Number.isSafeInteger(record?.settled)&&record.settled>0?record.settled:0;
  // The list that turns is the whole one, so nobody is skipped for ever.
- for(let i=0;i<pool.length&&chosen.size<room;i++)chosen.add(pool[(turn+i)%pool.length].id);
+ // One plain errand on view at most, and one of each kind before a second.
+ const line=pool.map((_,i)=>pool[(turn+i)%pool.length]),kinds=new Set(all.filter(j=>chosen.has(j.id)&&!j.odd).map(jobKind)),last=lastKind(record);
+ // The last seat is anybody's, so a whole kind never hides behind another.
+ for(const [seats,fits] of [[room-1,j=>!kinds.has(jobKind(j))&&jobKind(j)!==last],[room,j=>jobKind(j)!=='plain'||!kinds.has('plain')],[Math.min(3,room),()=>true]])
+  for(const j of line)if(chosen.size<seats&&!chosen.has(j.id)&&fits(j)){chosen.add(j.id);kinds.add(jobKind(j));}
  // He never waits his turn, nor takes anybody's.
  return all.filter(j=>chosen.has(j.id)||j.odd||j.client===FERRAN);
 }

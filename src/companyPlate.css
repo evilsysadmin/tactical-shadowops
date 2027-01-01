@@ -25,3 +25,5 @@
  .call-title{font-size:1.3rem}.call-brief{margin-top:3px;font-size:.88rem;line-height:1.35;font-style:italic}.call-pay{font-size:1.5rem}
  .hideout-recommendation button{min-height:40px;padding:0 14px;border:1px solid #d2a254;border-radius:2px;background:#d2a2541f;color:#f6dfae;font-size:.9rem}.hideout-recommendation button:hover{background:#d2a254;color:#17110a}
 }
+/* A long message stops before the marker underneath it. */
+@media(min-width:1101px){.hideout-recommendation .call-brief{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;}}

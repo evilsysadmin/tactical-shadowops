@@ -3,7 +3,7 @@ import {brokerRequestCatalog,matchBrokerRequest,sanitizeRequestText,requestMessa
 import './brokerBbs.css';
 const kinds=[['magazine','Cargadores'],['ammo','Munición'],['weapon','Armas'],['accessory','Accesorios']];
 const NEXO={id:'nexo',name:'Joaquim',markup:1.3,condition:[45,85]};
-export function createBrokerBbs({wallet,quote,order,dismiss,read,openBroker,host,story,doc=document}){
+export function createBrokerBbs({wallet,quote,order,dismiss,read,openBroker,openJobs=null,sender=()=>'',host,story,doc=document}){
  const make=(tag,text,cls)=>{const n=doc.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;};
  const shell=make('article',null,'bbs'),header=make('header',null,'bbs-bar'),body=make('div',null,'broker-bbs-body');shell.id='broker-bbs';shell.setAttribute('aria-label','Terminal BBS');header.append(make('strong','SHADOW BBS'),make('span','NODO PRIVADO · 2400 bps'));
  // The job thread is the page's own markup: it moves into the terminal and stays there.
@@ -14,7 +14,9 @@ export function createBrokerBbs({wallet,quote,order,dismiss,read,openBroker,host
  function render(){
   const w=wallet(),contacts=[NEXO,...BROKERS.filter(b=>!b.desk&&b.known(w))],messages=requestMessages(w),operations=selected==='operations',broker=contacts.find(b=>b.id===selected)??contacts[0];if(!operations)selected=broker.id;
   const keep=rooms.contains(doc.activeElement);rooms.replaceChildren();
-  {const b=button('Encargos',()=>{selected='operations';render();});b.setAttribute('aria-pressed',String(operations));rooms.append(b);}
+  // The jobs are on the table, not in here; whoever writes about one is a contact.
+  if(openJobs){const b=button('Encargos',()=>openJobs());b.dataset.room='jobs';rooms.append(b);}
+  {const b=button(sender()||'Mensajes',()=>{selected='operations';render();});b.dataset.room='story';b.setAttribute('aria-pressed',String(operations));rooms.append(b);}
   for(const contact of contacts){const unread=messages.filter(m=>m.broker===contact.id&&!m.read).length,b=button(contact.name+(unread?' · '+unread:''),()=>{selected=contact.id;requestText='';message='';render();if(unread)read();});b.toggleAttribute('data-unread',unread>0);b.setAttribute('aria-pressed',String(selected===contact.id));rooms.append(b);}
   if(brokerKnown(w,'quiroga'))rooms.append(button('betran · La Garita',()=>go('quiroga')));
   jobs.hidden=!operations;thread.hidden=operations;thread.replaceChildren();

@@ -1582,6 +1582,8 @@ try{
  await page.evaluate(()=>{const key='tactical-shadowops:economy:v1',wallet=JSON.parse(localStorage.getItem(key)||'null')??{version:1,starterWalletRepaired:true,balance:100,issued:0,settled:0};wallet.mercenary={...(wallet.mercenary??{}),reputation:Math.max(15,wallet.mercenary?.reputation??0)};localStorage.setItem(key,JSON.stringify(wallet));});
  await freshReload();await page.locator('#mission-selection').waitFor({state:'visible',timeout:30000});
  await page.locator('#hub-open-comms').click();
+ // The jobs themselves are on the table, and closing it comes back to the terminal.
+ await page.locator('.bbs-rooms [data-room=jobs]').click();await page.locator('#fixer-market[open]').waitFor({state:'visible'});await page.keyboard.press('Escape');await page.locator('#fixer-market').waitFor({state:'hidden'});
  // Now an anonymous contact offers a routine job, and a way in at every size.
  // Nothing names the plot until the first chapter is done.
  {const before=page.viewportSize();
@@ -2955,9 +2957,12 @@ try{
   const archiveDesk=await offer.evaluate(file=>{
    const desk=file.closest('.nexo-service-list'),style=getComputedStyle(desk);
    const bounds=desk.getBoundingClientRect(),folder=file.getBoundingClientRect();
-   return {background:style.backgroundImage,deskWidth:desk.clientWidth,scrollWidth:desk.scrollWidth,inside:folder.left>=bounds.left&&folder.right<=bounds.right+1};
+   const laptop=getComputedStyle(file.closest('dialog'));
+   return {background:style.backgroundImage,rim:['Top','Bottom','Left'].map(side=>parseFloat(laptop['border'+side+'Width'])),frame:laptop.backgroundImage,deskWidth:desk.clientWidth,scrollWidth:desk.scrollWidth,inside:folder.left>=bounds.left&&folder.right<=bounds.right+1};
   });
-  assert.match(archiveDesk.background,/repeating-linear-gradient/,'contract folder rests on the illustrated desk surface');
+  assert.match(archiveDesk.background,/linear-gradient/,'the jobs are read on a lit screen');
+  assert.ok(archiveDesk.rim[1]>archiveDesk.rim[0]&&archiveDesk.rim[0]>6&&archiveDesk.rim[2]>=6&&/radial-gradient/.test(archiveDesk.frame),'the screen sits in the laptop, hinge below '+JSON.stringify(archiveDesk.rim));
+  assert.ok(await offer.locator('.hub-client-header .client-portrait').evaluate(e=>e.getBoundingClientRect().width>=70),'the client is seen beside the message');
   assert.ok(archiveDesk.inside&&archiveDesk.scrollWidth<=archiveDesk.deskWidth+1,'archive desk retains horizontal containment');
   await patronPage.keyboard.press('Escape');await patronPage.locator('#open-fixer-selection').click();assert.equal(await patronPage.locator('#broker-market .job-folder').count(),0,'jobs have one door only');
   await patronPage.keyboard.press('Escape');await patronPage.locator('#hub-open-operations').click();

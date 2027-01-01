@@ -1791,7 +1791,7 @@ randomLab.onclick=()=>{let seed=Math.floor(Math.random()*0x100000000);if(seed===
 const randomDatacenter=document.createElement('button');randomDatacenter.type='button';randomDatacenter.id='select-new-datacenter';
 const dcTitle=document.createElement('strong'),dcSub=document.createElement('small');dcTitle.textContent='Nuevo centro de datos procedural';dcSub.textContent='Dos salas de servidores · Pasillos redundantes · Seguridad electrónica';randomDatacenter.append(dcTitle,dcSub);document.querySelector('.mission-options')?.append(randomDatacenter);
 mountSitePhotos(document.querySelector('.mission-options'));
-{const shot=sitePhoto(scenario.id),spot=el('briefing-site');if(shot){spot.replaceChildren(shot);spot.hidden=false;}}
+{const shot=sitePhoto(scenario.id),spot=el('briefing-site');if(shot){shot.addEventListener('error',()=>{spot.hidden=true;});spot.replaceChildren(shot);spot.hidden=false;}}
 // The desk's sheets lie over the room: a click on the room or Escape puts them away.
 const deskSheets=[el('campaign-squad-stats'),el('free-operations'),el('reset-local-progress').closest('details')],sheetFloats=sheet=>sheet.open&&getComputedStyle(sheet).position==='fixed';
 document.addEventListener('pointerdown',event=>{for(const sheet of deskSheets)if(sheetFloats(sheet)&&!sheet.contains(event.target)&&!event.target.closest?.('dialog'))sheet.open=false;});

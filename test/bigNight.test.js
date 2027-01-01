@@ -5,6 +5,7 @@ import {PREPARATIONS,applyErrands,errandsFor} from '../src/preparations.js';
 import {SPARED_REST,normalizeSpared,plantSpared,rememberSpared,sparedOutcome,sparedTonight} from '../src/spared.js';
 import {scenarioById} from '../src/scenarios.js';
 import {missionReport} from '../src/report.js';
+import {renderPreparations} from '../src/preparationsView.js';
 import {callPolice} from '../src/police.js';
 const big=SIDE_JOBS.find(j=>j.id==='rook-big-night'),errands=SIDE_JOBS.filter(j=>j.eases);
 const make=(id='bank-v1')=>scenarioById(id).make({mode:'turns',encounterTier:'private',encounterSeed:7});
@@ -30,4 +31,12 @@ test('whoever was let go comes back weeks later, once, and either way is a known
  const sour=make();plantSpared(sour.state,{grateful:false});assert.equal(sour.state.guards.find(g=>g.returned).rank,'elite');const t=make();assert.ok(t.restore(JSON.parse(JSON.stringify(sour.snapshot()))));assert.equal(sparedOutcome(t.state),'met');
  const s=make();Object.assign(s.state.guards[0],{hp:0,released:true,stashed:true});s.state.phase='won';assert.equal(missionReport(s.state).spared,'new');
  assert.deepEqual(rememberSpared(undefined,{spared:'new'},7),{run:7});assert.equal(rememberSpared({run:3},{spared:'met'},7),null);assert.deepEqual(rememberSpared({run:3},{},7),{run:3});
+});
+test('the briefing shows what was done beforehand and sells one more thing',()=>{
+ const node=tag=>({tag,children:[],dataset:{},append(...n){this.children.push(...n);},replaceChildren(...n){this.children=n;},setAttribute(){},after(n){this.next=n;},get ownerDocument(){return doc;}}),doc={createElement:node,getElementById:()=>null},anchor=node('p');
+ const words=n=>[n.textContent,...n.children.flatMap(words)].filter(Boolean),bought=[],show=(wallet,job=big,visible=true)=>{renderPreparations(anchor,{wallet,key:'k',sim:make(),job,visible,allowed:true,buy:(key,id)=>{bought.push(id);return {accepted:true};}});return anchor.next;};
+ const panel=show(record({'rook-big-card':true,'rook-big-light':false}));assert.equal(panel.hidden,false);const text=words(panel).join('|');assert.match(text,/✓ Copia de una tarjeta/);assert.match(text,/✗ La contrata · Están sobre aviso/);
+ panel.children[1].children.flatMap(r=>r.children).find(n=>n.dataset.prep==='roadworks').onclick();assert.deepEqual(bought,['roadworks']);
+ assert.match(words(show({...record(),prep:{key:'k',issued:20,id:'lamps'}})).join('|'),/Preparar el golpe · Un electricista torpe/);
+ assert.equal(show(record(),null,false).hidden,true);
 });

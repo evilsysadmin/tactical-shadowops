@@ -30,4 +30,4 @@ function artFromBucket(){
   closeBundle(){dropPublished(out);}};
 }
 const mongo=process.env.TACTICAL_LOCAL_MONGO;
-export default defineConfig(async()=>({plugins:[artFromBucket(),...(mongo?[(await import('./scripts/local-account.mjs')).localAccountPlugin(mongo)]:[])]}));
+export default defineConfig(async()=>({plugins:[artFromBucket(),...(mongo?[(await import(new URL('./scripts/local-account.mjs',import.meta.url).href)).localAccountPlugin(mongo)]:[])]}));

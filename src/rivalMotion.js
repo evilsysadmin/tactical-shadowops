@@ -1,6 +1,10 @@
 import {IDLE_DIRECTIONS,idleDirection} from './directionalIdle.js';
-import {STANCES,motionCell} from './crewMotion.js';
+import {STANCES,motionCell,fireColumn,motionFrames} from './crewMotion.js';
 import {RIVAL_HANDS} from './rivalHands.js';
+import {RIVAL_FIRE_HANDS} from './rivalFireHands.js';
+export const RIVAL_FIRE_SHEET='_fire';
+export const RIVAL_FIRE_KEYS=Object.freeze(Object.keys(RIVAL_FIRE_HANDS));
+export const rivalFireFrames=(w,h)=>w===1280&&h===1280?motionFrames(w,h):null;
 // Rivals in motion: they stroll on patrol, run once roused, and aim, fire,
 // stagger and get down like the squad does. One sheet per person: twelve rows
 // of sixteen cells, eight headings each of walk, run and stances.
@@ -14,8 +18,13 @@ export const rousedRival=g=>g?.alerted===true||g?.engaged===true||g?.haltWarning
 const phase=(kind,stride)=>Number.isFinite(stride)&&stride>0?Math.floor(stride%RIVAL_CYCLE[kind]/RIVAL_CYCLE[kind]*8)%8:0;
 // Standing and roused, the weapon is already up.
 // `low` is somebody behind cover: they rise only as far as the shot needs.
-export function rivalMotionPose(texture,angle,{moving=false,aiming=false,low=false,running=false,stride=0,fx={}}={}){
+export function rivalMotionPose(texture,angle,{moving=false,aiming=false,low=false,running=false,stride=0,armed=false,fireKey=null,fireTexture=null,fx={}}={}){
  const dir=idleDirection(angle);let kind='stance',col;
+ if(fireTexture&&RIVAL_FIRE_HANDS[fireKey]&&(fx.shooting||aiming&&armed&&!(fx.hit>.25))){
+  const col=fireColumn(fx.reduced?0:fx.shooting?fx.recoil:0,low);
+  const at=RIVAL_FIRE_HANDS[fireKey][IDLE_DIRECTIONS.indexOf(dir)][col];
+  return {raised:true,texture:fireTexture,frame:dir+'-'+col,rotation:0,hand:{x:at[0]/1000,y:at[1]/1000}};
+ }
  if(moving&&!aiming&&!(fx.hit>.25)){kind=running?'run':'walk';col=phase(kind,stride);}
  else col=motionCell({frame:low?(aiming?'crouchaim':'crouch'):aiming?'aim':'idle'},0,fx).col;
  const at=RIVAL_HANDS[kind][IDLE_DIRECTIONS.indexOf(dir)][col];

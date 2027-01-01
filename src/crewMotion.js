@@ -34,11 +34,12 @@ export function motionHand(key,cell,angle){
  const at=hands?.[IDLE_DIRECTIONS.indexOf(idleDirection(angle))]?.[cell.col];
  return at?{x:at[0]/1000,y:at[1]/1000}:null;
 }
+export const fireColumn=(recoil,low=false)=>(low?4:0)+Math.min(3,Math.max(0,Math.round((1-(recoil??0))*3)));
 export function motionPose(key,pose,angle,stride,loaded,fx){
  if(!CREW_HANDS[key]||!Object.keys(MOTION_SHEETS).every(name=>loaded.has(key+'-'+name)))return null;
  const low=/^(crouch|sneak)/.test(pose.frame);
  const cycle=fx?.shooting&&!fx.reduced&&loaded.has(key+'-fire')&&FIRE_HANDS[key];
- const cell=cycle?{sheet:'fire',col:(low?4:0)+Math.min(3,Math.max(0,Math.round((1-(fx.recoil??0))*3)))}:motionCell(pose,stride,fx);
+ const cell=cycle?{sheet:'fire',col:fireColumn(fx.recoil,low)}:motionCell(pose,stride,fx);
  return {texture:'premium-crew-'+key+'-'+cell.sheet,frame:idleDirection(angle)+'-'+cell.col,rotation:0,crouched:/^(crouch|sneak)/.test(pose.frame),hand:motionHand(key,cell,angle)};
 }
 // Remembers when each one last went down or got up, in drawing time.

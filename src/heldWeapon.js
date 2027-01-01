@@ -1,3 +1,4 @@
+import {HELD_MUZZLES} from './heldMuzzles.js';
 import {rousedRival} from './rivalMotion.js';
 import {steelOf} from './rivalSteel.js';
 import {enemyWeaponModel} from './enemyGameDamage.js';
@@ -45,15 +46,22 @@ export function heldPose(angle,size,raised,recoil=0){
   scaleX:scale*Math.max(.55,Math.min(1,Math.hypot(vx,vy))),scaleY:scale,behind:s<-.35,
   originX:HELD_CELL.gripX/HELD_CELL.w,originY:flip?1-HELD_CELL.gripY/HELD_CELL.h:HELD_CELL.gripY/HELD_CELL.h};
 }
+// Project the barrel tip through the same scale, flip and rotation as the weapon sprite.
+export function heldMuzzle(frame,pose,scale,x,y){
+ const tip=HELD_MUZZLES[frame];if(!tip)return null;
+ const dx=tip[0]*pose.scaleX*scale,dy=tip[1]*pose.scaleY*scale*(pose.flip?-1:1),c=Math.cos(pose.rotation),s=Math.sin(pose.rotation);
+ return {x:x+dx*c-dy*s,y:y+dx*s+dy*c};
+}
 export function createHeldWeapons(){
- const sprites=new Map(),loaded=new Set();let scene=null;
+ const sprites=new Map(),loaded=new Set(),muzzles=new Map();let scene=null;
  return {
   load(target,root=(import.meta.env?.BASE_URL||'/')+'art/enemies'){
    scene=target;createDirectionalArtLoader(scene,{targets:[{key:'weapons',url:root+'/held-weapons.webp'}],loaded,prefix:'premium-held-',framesFor:heldFrames,keysForSquad:()=>['weapons']});
    createDirectionalArtLoader(scene,{targets:[{key:'steel',url:root+'/held-steel.webp'}],loaded,prefix:'premium-held-',framesFor:steelFrames,keysForSquad:()=>['steel']});
   },
   // Called once per frame before the figures: whoever is not drawn stays hidden.
-  begin(){for(const sprite of sprites.values())sprite.setVisible(false);},
+  begin(){muzzles.clear();for(const sprite of sprites.values())sprite.setVisible(false);},
+  muzzle(actor){return muzzles.get(actor)??null;},
   draw(guard,{x,y,angle,size,tint=null,held=heldWeapon(guard),alpha=1,scale=1,hand=null,recoil=0,bodyRotation=0}){
    const sheet=held?.steel?'steel':'weapons';if(!held||!scene||!loaded.has(sheet))return;
    let sprite=sprites.get(guard);
@@ -61,9 +69,10 @@ export function createHeldWeapons(){
    const p=heldPose(angle,size,held.raised,held.steel?0:recoil*(scale<.9?.20:.10));
    const cos=Math.cos(bodyRotation),sin=Math.sin(bodyRotation);
    const grip=hand?{x:(hand.x*cos-hand.y*sin)*size,y:(hand.x*sin+hand.y*cos)*size}:p;
+   if(held.raised&&!held.steel){const tip=heldMuzzle(held.frame,p,scale,x+grip.x,y+grip.y);if(tip)muzzles.set(guard,tip);}
    sprite.setTexture('premium-held-'+sheet,held.frame).setOrigin(p.originX,p.originY).setFlipY(p.flip).setPosition(x+grip.x,y+grip.y).setRotation(p.rotation).setScale(p.scaleX*scale,p.scaleY*scale).setDepth(p.behind?1.99:2.01).setAlpha(alpha).setVisible(true);
    if(tint!==null)sprite.setTint(tint);else sprite.clearTint();
   },
-  clear(){for(const sprite of sprites.values())sprite.destroy();sprites.clear();}
+  clear(){for(const sprite of sprites.values())sprite.destroy();sprites.clear();muzzles.clear();}
  };
 }

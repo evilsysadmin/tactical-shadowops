@@ -212,7 +212,7 @@ import {drawDoor,refreshBeacon,ambientPulse,drawBodySearchMarker,knownObjectiveL
 import {drawSecurityHardware} from './securityArt.js';
 import {drawVentHatch,ventEndpointRole} from './ventArt.js';
 import {DEFAULT_SPRITE_BASE,loadPremium,loadObstacles,OBSTACLE_FRAMES,actorPose,actorKey,fitFrame,atlasFrame,applyActorFrame} from './sprites.js';
-import {createHeldWeapons,heldInMotion} from './heldWeapon.js';
+import {createHeldWeapons,heldInMotion,heldWeapon} from './heldWeapon.js';
 import {loadDirectionalIdle,directionalIdlePose,crewGuardPose,crewFigure,crewLook} from './directionalIdle.js';
 import {createGaits} from './gaitSheet.js';
 import {makePostures} from './crewMotion.js';
@@ -2286,8 +2286,8 @@ function prepareGaits(){
 // With their own motion sheet a rival fires from behind cover; the single
 // crouching drawing has to stand up for it.
 function rivalPosture(p,motion,fx,round){
- const low=!motion.moving&&rivalLow(p,sim.geometry,round);
- return {low:low&&!motion.aiming&&!fx.shooting,motion:p.hp>0&&p.mode!=='subdued'?{moving:motion.moving,aiming:motion.aiming||fx.shooting||!low&&rousedRival(p),braced:low,running:rousedRival(p),stride:p.stride,fx:{...fx,dropping:postures(p,low,visualTime,reducedMotion.matches)}}:null};
+ const low=!motion.moving&&rivalLow(p,sim.geometry,round),held=heldWeapon(p);
+ return {low:low&&!motion.aiming&&!fx.shooting,motion:p.hp>0&&p.mode!=='subdued'?{moving:motion.moving,aiming:motion.aiming||fx.shooting||!low&&rousedRival(p),braced:low,running:rousedRival(p),stride:p.stride,armed:!!held&&!held.steel,fx:{...fx,reduced:reducedMotion.matches,dropping:postures(p,low,visualTime,reducedMotion.matches)}}:null};
 }
 function premiumActor(p,hostile,fx){
  const key=actorKey(p,hostile);if(!loadedSheets.has(key))return false;
@@ -2465,7 +2465,7 @@ function render(){fieldArt();ensureWalkArt(sim.state.agents);ensureIdleArt([...s
  const plates=[];s.agents.forEach((a,i)=>{const x=a.x*S,y=a.y*S;actor(a,i===0?0x68c7bb:0x6498c7);gfx=overlay;const isSelected=s.selected===-1||i===s.selected,style=operativeVisual(i,isSelected,a);const nameplate=fieldOperativeLabel(style,a,{immersive:!briefing&&s.phase==='active'&&desktopHudMedia.matches&&document.body.dataset.desktopHud==='hidden',selected:s.selected===i,zoom:view.zoom,turns:s.mode==='turns'});labels[i]?.setText(nameplate).setColor(style.textColor).setAlpha(style.alpha).setScale(nameplateScale(view.zoom));const plate=nameplatePlacement(x,y,[...s.agents.filter(o=>o!==a&&o.hp>0),...s.guards.filter(g=>g.hp>0&&observed.has(g))].map(o=>({x:o.x*S,y:o.y*S})),{width:labels[i]?.displayWidth||60,height:labels[i]?.displayHeight||14,cell:S,solid:(cx,cy)=>sim.cell(cx,cy)==='#',plates});labels[i]?.setOrigin(.5,plate.originY).setPosition(x,plate.y);if(labels[i])plates.push({x,top:plate.y-plate.originY*labels[i].displayHeight,width:labels[i].displayWidth,height:labels[i].displayHeight});if(s.selected===i&&el('game').dataset.selectedNameplate!==nameplate)el('game').dataset.selectedNameplate=nameplate;if(a.overwatch){base.lineStyle(2,0xe6c578,.9);base.strokeEllipse(x,y+FEET,50,25);gfx.lineStyle(2,0xe6c578,.9);gfx.lineBetween(x-5,y-29,x+5,y-29);}if(a.waiting){base.lineStyle(2,0xf2cb76);base.strokeEllipse(x,y+FEET,50,25);gfx.lineStyle(2,0xf2cb76);gfx.lineBetween(x-4,y-28,x-4,y-21);gfx.lineBetween(x+4,y-28,x+4,y-21);}if(a.hp>0&&!a.downed)drawOperativeSelection(base,x,y,style,isSelected,ambientPulse(visualTime,reducedMotion.matches));if(s.carrier===i){gfx.fillStyle(0xf2cc70);gfx.fillRect(x+8,y-13,9,8);}if(a.hp<a.maxHp){gfx.fillStyle(0x10191f);gfx.fillRect(x-15,y+17,30,4);gfx.fillStyle(0x6bc6a4);gfx.fillRect(x-15,y+17,30*a.hp/a.maxHp,4);}if(a.exposure>0){gfx.fillStyle(0x171b20);gfx.fillRect(x-17,y-24,34,5);gfx.fillStyle(0xf3ab52);gfx.fillRect(x-17,y-24,34*a.exposure,5);}gfx=base;});
  gfx=overlay;
  renderRescueFigure(visibleRescue(sim),base,gfx);
- drawCombatFx(gfx,frameShots,S,visualTime,reducedMotion.matches);
+ drawCombatFx(gfx,frameShots,S,visualTime,reducedMotion.matches,shot=>heldWeapons.muzzle((shot.hostile?s.guards:s.agents)[shot.sourceIndex]));
  for(const p of pulses){const f=Math.min(1,(visualTime-p.at)/.45);gfx.lineStyle(2,p.ok?0x8ee8cb:0xff806e,1-f);gfx.strokeCircle(p.x*S,p.y*S,7+f*23);}
  if(s.paused&&s.phase==='active'){gfx.lineStyle(3,0x6ebeb1,.5);gfx.strokeRect(2,2,W-4,H-4);}if(s.phase!=='active'){gfx.lineStyle(5,s.phase==='won'?0x70e0aa:0xdf7466);gfx.strokeRect(3,3,W-6,H-6);}
  gfx=base;

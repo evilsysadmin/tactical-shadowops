@@ -1,5 +1,5 @@
 import {POLICE_LOOKS,policeForce} from './policeForce.js';
-import {RIVAL_SHEET,rivalMotionFrames,rivalMotionPose} from './rivalMotion.js';
+import {RIVAL_SHEET,RIVAL_FIRE_SHEET,RIVAL_FIRE_KEYS,rivalFireFrames,rivalMotionFrames,rivalMotionPose} from './rivalMotion.js';
 import {createDirectionalArtLoader,equippedWeaponArtKeys} from './directionalArtLoading.js';
 // Directional idle art has a fixed screen-up body axis. No world rotation of
 // the bitmap: heading is baked into each authored pose. The legacy atlas
@@ -71,12 +71,13 @@ export function crewLook(guards,guard){
 }
 // Every look also has one 256 x 256 drawing of the same person lying down.
 const FALLEN='_down',LOW='_crouch';
-export const crewFrames=(width,height)=>width===256&&height===256?[{name:'down',x:0,y:0,w:256,h:256}]:rivalMotionFrames(width,height)??idleAtlasFrames(width,height);
+export const crewFrames=(width,height)=>width===256&&height===256?[{name:'down',x:0,y:0,w:256,h:256}]:rivalMotionFrames(width,height)??rivalFireFrames(width,height)??idleAtlasFrames(width,height);
 // Bystanders have a crouching drawing; whoever fights has a whole motion sheet.
 const UNARMED=new Set(['hotel_staff','office_worker','dock_worker','housekeeper','secretary']);
 const extra=key=>UNARMED.has(key)?key+LOW:key+RIVAL_SHEET;
+const fireKey=key=>key+RIVAL_FIRE_SHEET;
 export function crewIdleTargets(root=(import.meta.env?.BASE_URL||'/')+'art/enemies'){
- return [...new Set([...Object.keys(CREW_ART).flatMap(crewArtKeys),...POLICE_LOOKS])].flatMap(key=>[{key,url:root+'/'+key+'_idle_8.webp'},{key:key+FALLEN,url:root+'/'+key+FALLEN+'.webp'},{key:extra(key),url:root+'/'+extra(key)+(UNARMED.has(key)?'_8':'')+'.webp'}]);
+ return [...new Set([...Object.keys(CREW_ART).flatMap(crewArtKeys),...POLICE_LOOKS])].flatMap(key=>[{key,url:root+'/'+key+'_idle_8.webp'},{key:key+FALLEN,url:root+'/'+key+FALLEN+'.webp'},{key:extra(key),url:root+'/'+extra(key)+(UNARMED.has(key)?'_8':'')+'.webp'},...(RIVAL_FIRE_KEYS.includes(key)?[{key:fireKey(key),url:root+'/'+fireKey(key)+'.webp'}]:[])]);
 }
 // One authored stance covers walking and the start of a fall; `fall` runs from
 // 0 to 1. On the floor the lying drawing takes over, mirrored to match the side
@@ -86,12 +87,12 @@ export function crewGuardPose(profileId,angle,loaded,{down=false,fall=null,look=
  if(!key)return null;
  const lying=fall!==null&&fall<1?Math.max(0,fall):down?1:0;
  if(lying>=.55&&loaded.has(key+FALLEN))return {texture:'premium-idle-'+key+FALLEN,frame:'down',rotation:(1-lying)*.5,flip:Math.cos(angle)<0};
- if(motion&&!lying&&loaded.has(key+RIVAL_SHEET))return rivalMotionPose('premium-idle-'+key+RIVAL_SHEET,angle,{...motion,low:motion.braced??low});
+ if(motion&&!lying&&loaded.has(key+RIVAL_SHEET))return rivalMotionPose('premium-idle-'+key+RIVAL_SHEET,angle,{...motion,low:motion.braced??low,fireKey:key,fireTexture:loaded.has(fireKey(key))?'premium-idle-'+fireKey(key):null});
  if(low&&!lying&&loaded.has(key+LOW))return {texture:'premium-idle-'+key+LOW,frame:idleDirection(angle),rotation:0,low:true};
  return {texture:'premium-idle-'+key,frame:idleDirection(angle),rotation:lying*Math.PI/2};
 }
 export function idleKeysForSquad(actors){
- return new Set([...KEYS,...equippedWeaponArtKeys(actors),...(actors??[]).flatMap(a=>crewArtKeys(a?.profile?.id)).flatMap(key=>[key,key+FALLEN,extra(key)])]);
+ return new Set([...KEYS,...equippedWeaponArtKeys(actors),...(actors??[]).flatMap(a=>crewArtKeys(a?.profile?.id)).flatMap(key=>[key,key+FALLEN,extra(key),...(RIVAL_FIRE_KEYS.includes(key)?[fireKey(key)]:[])])]);
 }
 export function loadDirectionalIdle(scene,base,loaded,agents=[],ImageClass=globalThis.Image){
  const targets=directionalIdleTargets(base);

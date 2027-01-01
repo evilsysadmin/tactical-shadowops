@@ -4,6 +4,8 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'street-rival-firing',kind:'improvement',text:'Los seis aspectos de las bandas callejeras ganan animaciones de disparo de pie y desde cobertura. Los fogonazos salen de la boca del arma.'},
  {id:'communications-desk',kind:'improvement',text:'Comunicaciones estrena una mesa de radio, un portátil BBS y una carpeta de expedientes con ilustraciones propias y avisos de mensajes nuevos.'},
  {id:'firing-animation',kind:'improvement',text:'Vega y Echo disparan con una secuencia de retroceso y recuperación en ocho direcciones; las armas de todos los combatientes acompañan el movimiento.'},
+ {id:'deployment-variants',kind:'improvement',text:'Cada despliegue varía ligeramente: dirección de patrullas, luz y detalles de cada sala cambian con la semilla de la run, sin tocar el plano ni el objetivo.'},
+ {id:'sheet-portrait-fallback',kind:'improvement',text:'Si el arte no carga, la ficha de escuadra muestra la inicial del operativo en vez de una caja vacía: siempre hay alguien al otro lado.'},
  {id:'vega-motion-refresh',kind:'improvement',text:'Vega estrena ajustes visuales en sus animaciones de carrera y movimiento en sigilo en ocho direcciones.'},
  {id:'hub-desk-objects',kind:'improvement',text:'La carpeta de expedientes y el portátil BBS son ahora objetos sobre la mesa de la radio: papel manila y pantalla encendida, no botones de dashboard.'},
  {id:'campaign-five-chapters',kind:'improvement',text:'Black Ledger crece a cinco capítulos: tras el banco, el Consulado y la ruta de carga del ferrocarril alargan la investigación antes de Muelle 9.'},
@@ -11,6 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'handoff-patron-trust',kind:'new',text:'A quién entregas las pruebas de Black Ledger importa: el destinatario gana confianza (anticipos y tarifas) y el rival se entera tarde y corta concesiones.'},
  {id:'black-ledger-desenlace',kind:'improvement',text:'Black Ledger estrena desenlace: qué logró la investigación, a qué precio y qué contacto se gana tu confianza. Los expedientes guardan el cierre.'},
  {id:'campaign-world-heat',kind:'improvement',text:'La campaña y las operaciones libres calientan la ciudad donde ocurren y complican la vuelta a casa, como los encargos. Una noche limpia enfría.'},
- {id:'ballistic-investigation',kind:'new',text:'Cada arma deja sus propios casquillos. Retirar parte retrasa el cotejo policial; limpiarlos todos evita una nueva huella de esa pieza.'},
- {id:'local-comms-cleanup',kind:'improvement',text:'Comunicaciones reúne portátil y expedientes. Pedid material por su nombre, consultad el calor por ciudad y recoged casquillos al turno siguiente.'},
 ]);

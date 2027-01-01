@@ -31,6 +31,9 @@
 #sheet-crew .sheet-operative:first-child{transform:rotate(-.6deg);}#sheet-crew .sheet-operative:last-child{transform:rotate(.7deg);}
 #predeployment-screen #sheet-crew .sheet-operative:is(:hover,:focus-visible){outline:2px solid #f0cf8d;outline-offset:1px;}
 #sheet-crew .sheet-photo{width:78px;height:78px;background:#1a1712;}#sheet-crew .sheet-photo canvas{display:block;width:100%;height:100%;}
+/* Outage: no portrait art still leaves a person, not an empty box. */
+#sheet-crew .sheet-photo:has(.sheet-initial){display:grid;place-items:center;}
+#sheet-crew .sheet-initial{font:700 2.2rem Georgia,serif;color:#d9bd81;}
 #sheet-crew .sheet-words{display:grid;gap:1px;min-width:0;}#sheet-crew strong{font:400 1.2rem/1.1 'Depot Marker','Comic Sans MS',cursive;}
 #sheet-crew .sheet-gun{font:700 .86rem/1.2 Georgia,serif;}#sheet-crew .sheet-rounds{font:italic .86rem/1.2 Georgia,serif;}#sheet-crew :is(.dry,.sheet-hurt){color:#8c2a16;font-weight:700;font-size:.82rem;}
 #sheet-crew .depot-rack-sprite{position:absolute;inset:6px 8px auto auto;width:84px;height:38px;transform:none;pointer-events:none;overflow:hidden;filter:drop-shadow(0 2px 2px #0008);}#sheet-crew .depot-rack-sprite img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:right top;}

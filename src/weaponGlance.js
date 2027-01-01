@@ -3,6 +3,7 @@ import {damageFigure,wornDamage} from './weaponConditionEffects.js';
 import {conditionWords} from './weaponSketch.js';
 import {concealmentOf} from './concealment.js';
 import {weaponSchool} from './weaponSchool.js';
+import {characterOf} from './pistolCharacter.js';
 import {takesMagazines} from './magazines.js';
 // A look at a gun without leaving the table: its figures, and how each one
 // compares with the gun this person has in hand.
@@ -18,7 +19,7 @@ export function glanceRows(unit,held=null,wallet=null){
  if(own)add('handling','Manejo',String(own.handling),own.handling,other?.handling);
  if(own)add('recoil','Retroceso',String(own.recoil),-own.recoil,other&&-other.recoil);
  add('conceal','Ocultabilidad',String(concealmentOf(unit.model)),concealmentOf(unit.model),other?concealmentOf(held.model):undefined);
- return {rows,school:weaponSchool(unit.model).label,caliber:seen.caliber,modes:seen.modes,state:own?conditionWords(own.condition)+' · '+own.condition+' %':'Sin analizar',parts:own?own.traits.map(t=>({name:t.name??t.label,good:t.good})):[],damage:own?{base:own.damage,condition:own.condition,model:unit.model}:null};
+ return {rows,character:characterOf(unit.model).label,school:weaponSchool(unit.model).label,caliber:seen.caliber,modes:seen.modes,state:own?conditionWords(own.condition)+' · '+own.condition+' %':'Sin analizar',parts:own?own.traits.map(t=>({name:t.name??t.label,good:t.good})):[],damage:own?{base:own.damage,condition:own.condition,model:unit.model}:null};
 }
 export function createWeaponGlance(host,doc=host.ownerDocument){
  const card=doc.createElement('div');card.className='weapon-glance';card.setAttribute('role','tooltip');card.hidden=true;host.append(card);
@@ -27,7 +28,7 @@ export function createWeaponGlance(host,doc=host.ownerDocument){
  function hide(){card.hidden=true;shown=null;}
  function show(anchor,name,unit,held,wallet){
   const facts=glanceRows(unit,held,wallet);if(!facts)return hide();shown=anchor;
-  const head=make('header'),list=make('dl');head.append(make('strong','',name),make('small','',facts.caliber+' · '+facts.school));
+  const head=make('header'),list=make('dl');head.append(make('strong','',name),make('small','',[facts.caliber,facts.school,facts.character].filter(Boolean).join(' · ')));
   for(const r of facts.rows){
    const row=make('div'),dd=make('dd','',r.text);row.dataset.fact=r.id;if(r.id==='damage'&&facts.damage)dd.replaceChildren(damageFigure(facts.damage.base,facts.damage.condition,doc,facts.damage.model));
    if(r.by){const mark=make('i','',(r.better?'▲ ':'▼ ')+r.by);mark.dataset.better=String(r.better);mark.setAttribute('aria-label',(r.better?'mejor por ':'peor por ')+r.by);dd.append(mark);}

@@ -22,6 +22,7 @@ export function unmetContractRequirements(job,report){
  const missing=[];
  if(job?.rescue&&(report?.rescued?.id!==job.rescue.id||!Number.isFinite(report?.rescued?.hp)||report.rescued.hp<=0||report.rescued.hp>100))missing.push('el '+who(job)+' no fue extraído con vida');
  if(job?.plan&&report?.plan!==job.plan.kind)missing.push('no se hizo lo que pedía el encargo');
+ if(job?.plan?.bring&&!['alive','dead'].includes(report?.capture))missing.push('no trajisteis a '+job.plan.name);
  if(job?.siege&&report?.siege!==true)missing.push('la transmisión no se completó');
  if(job?.requiresComputer&&(!Array.isArray(report?.downloadedComputers)||!report.downloadedComputers.includes(job.requiresComputer.id)))missing.push('faltan los datos de '+job.requiresComputer.label);
  if(job?.requiresBreaker&&(!Array.isArray(report?.disabledBreakers)||!report.disabledBreakers.includes(job.requiresBreaker.id)))missing.push('el apagón de '+job.requiresBreaker.label+' no seguía activo al extraer');

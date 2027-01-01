@@ -1,4 +1,4 @@
-import {planDone,planPlaces} from './missionPlan.js';
+import {planReady,planPlaces} from './missionPlan.js';
 // Visual state derives from the simulation; no collision or timing changes.
 export function doorVisual(door,doorTime){
  const fraction=door.open?1:Math.max(0,Math.min(.88,(Number.isFinite(door.progress)?door.progress:0)/Math.max(.001,doorTime)*.88));
@@ -42,7 +42,7 @@ export function drawDoor(g,door,vertical,S,doorTime){
 export function ambientPulse(time,reduced=false){return reduced?.5:.5+.5*Math.sin(time*2.1);}
 // Objective readiness, not a promise that both operatives are already in range.
 export function extractionVisual(sim){
- const ready=sim.state.plan?planDone(sim.state):sim.state.eliminateAll?sim.state.guards.every(g=>g.hp<=0):sim.state.rescueOnly?sim.state.rescue?.released===true&&sim.state.rescue.hp>0&&sim.state.rescue.leader!==null:sim.state.carrier!==null&&(!sim.level?.requiresIntel||sim.state.intel?.collected===true);
+ const ready=sim.state.plan?planReady(sim.state,sim.exit):sim.state.eliminateAll?sim.state.guards.every(g=>g.hp<=0):sim.state.rescueOnly?sim.state.rescue?.released===true&&sim.state.rescue.hp>0&&sim.state.rescue.leader!==null:sim.state.carrier!==null&&(!sim.level?.requiresIntel||sim.state.intel?.collected===true);
  return ready?{ready,color:0x70dcb0,edge:0xa7f1cf}:{ready,color:0xb39c68,edge:0xf0cd88};
 }
 export function drawBeacon(g,sim,S,time,reduced=false){

@@ -50,7 +50,13 @@ export function settleAdvance(record,run,patronPayment,success){
   return {ok:true,finance:{debt:debt+(advance?.amount??0)},payment:patronPayment};
  }
  const prepaid=advance?.amount??0;
- if(prepaid>patronPayment.total)return {ok:false};
+ if(!Number.isSafeInteger(patronPayment.total)||patronPayment.total<0)return {ok:false};
+ // A man delivered dead may be worth less than what was already handed over:
+ // the night is settled all the same, and the difference is owed.
+ if(prepaid>patronPayment.total){
+  const short=prepaid-patronPayment.total;if(debt>Number.MAX_SAFE_INTEGER-short)return {ok:false};
+  return {ok:true,finance:{debt:debt+short},payment:{items:[...patronPayment.items,{label:'Anticipo ya abonado',credits:-patronPayment.total}],total:0}};
+ }
  const withheld=Math.min(debt,patronPayment.total-prepaid);
  const items=[...patronPayment.items];
  if(prepaid)items.push({label:'Anticipo ya abonado',credits:-prepaid});

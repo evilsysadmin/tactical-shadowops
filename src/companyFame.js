@@ -76,7 +76,7 @@ const LINES=Object.freeze({
 // Two offers from one client side by side should not say the same thing.
 const siblings=job=>job.line??0;
 export function fameNote(record,job){
- if(!job||!job.message&&!job.encore&&!isBrute(record?.mercenary?.conduct)||job.branch||job.combat||job.odd)return null;
+ if(!job||!job.message&&!job.encore&&!isBrute(record?.mercenary?.conduct)||job.branch||job.combat||job.plan||job.odd)return null;
  const kind=job.encore?'again-'+job.encore:job.message?'message':job.gentle?'gentle':job.brute?'loud':'redemption',lines=LINES[kind][job.client];
  return lines?{kind,text:lines[((Number.isSafeInteger(record.settled)?record.settled:0)+siblings(job))%lines.length]}:null;
 }

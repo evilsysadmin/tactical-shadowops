@@ -23,12 +23,14 @@ const place=id=>PLACE[id]??'un edificio de las afueras';
 function casualties({neutralized,dead,takedowns}){
  const all=whole(neutralized),killed=Math.min(all,whole(dead)),shot=Math.max(0,all-killed-whole(takedowns));return {down:killed+shot,out:all-killed-shot};
 }
+// Whoever was carried off is not among those left on the floor.
+const withoutHim=(n,capture)=>capture!=='alive'?n:n.out>0?{...n,out:n.out-1}:{...n,down:Math.max(0,n.down-1)};
 const sorted=n=>n.out===undefined&&!whole(n.shots)&&!n.police?{...n,...casualties({neutralized:n.down,dead:n.dead,takedowns:n.down})}:n;
 export function lastNight(report,{scenario,job=null,run,police=false,witnesses=0,at=null,trail=[]}){
  if(!report||!Number.isSafeInteger(run)||run<1)return null;
  const failed=!report.success&&report.aborted&&!report.playerShots&&!report.shots&&!report.neutralized;if(failed)return null;
  const town=trail.some(c=>c.run===run&&c.loud)?linkedTowns(trail,jobSite(job)?.city??'Barcelona')[0]:null;
- return {version:1,run,scenario:String(scenario??''),job:job?.id??null,success:report.success===true,ghost:report.ghost===true,alarm:report.alarm===true,shots:whole(report.shots),...casualties(report),...(whole(report.dead)?{dead:Math.min(whole(report.dead),whole(report.neutralized))}:{}),police:police===true,odd:!!job?.odd,...(town?{linked:town}:{}),...(whole(witnesses)?{witnesses:whole(witnesses)}:{}),...(PLANS.includes(report.plan)?{plan:report.plan}:{}),...(whole(report.headshots)?{headshots:whole(report.headshots)}:{}),...(whole(report.bodiesFound)?{bodies:whole(report.bodiesFound)}:{}),...(report.disabledBreakers?.length?{dark:true}:{}),...(report.rescued?{rescued:true}:{}),...(report.compromised===true?{seen:true}:{}),...(Number.isFinite(report.seconds)&&report.seconds>0?{minutes:Math.max(1,Math.min(99,Math.ceil(report.seconds/60)))}:{}),...(DAY.test(at??'')?{at}:{})};
+ return {version:1,run,scenario:String(scenario??''),job:job?.id??null,success:report.success===true,ghost:report.ghost===true,alarm:report.alarm===true,shots:whole(report.shots),...withoutHim(casualties(report),report.capture),...(report.capture==='alive'?{taken:true}:{}),...(whole(report.dead)?{dead:Math.min(whole(report.dead),whole(report.neutralized))}:{}),police:police===true,odd:!!job?.odd,...(town?{linked:town}:{}),...(whole(witnesses)?{witnesses:whole(witnesses)}:{}),...(PLANS.includes(report.plan)?{plan:report.plan}:{}),...(whole(report.headshots)?{headshots:whole(report.headshots)}:{}),...(whole(report.bodiesFound)?{bodies:whole(report.bodiesFound)}:{}),...(report.disabledBreakers?.length?{dark:true}:{}),...(report.rescued?{rescued:true}:{}),...(report.compromised===true?{seen:true}:{}),...(Number.isFinite(report.seconds)&&report.seconds>0?{minutes:Math.max(1,Math.min(99,Math.ceil(report.seconds/60)))}:{}),...(DAY.test(at??'')?{at}:{})};
 }
 // The arrest makes the same edition.
 export function blame(store,settled,name){const night=readLastNight(store,settled);return night&&typeof name==='string'?keepLastNight(store,{...night,blamed:name.slice(0,40)}):false;}
@@ -103,7 +105,7 @@ export function pressStory(raw,job=null){
 const PLAN_NEWS=Object.freeze({
  sabotage:(where)=>({headlines:['Explosiones en '+where,'Tres estallidos y una nube de polvo'],lead:'Varias explosiones casi simultáneas destrozaron anoche '+where+'.',quotes:['«Se me cayeron los platos. Los buenos.» Una vecina.','«Alguien sabía muy bien dónde ponerlas.» Un bombero.']}),
  breakout:(where)=>({headlines:['Salieron por la puerta','Mucho ruido por dos que se fueron'],lead:'Dos personas abandonaron anoche '+where+' contra la voluntad de quienes las retenían.',quotes:['«Entrar, entraron invitados.» Un cliente.','«Cuando abrimos ya no había nadie.» Uno que no quiso dar su nombre.']}),
- hunt:(where,night)=>({headlines:['Iban a por uno','Ajuste de cuentas en '+where],lead:'Alguien entró anoche en '+where+' buscando a un hombre concreto, y lo encontró'+(whole(night.dead)?'.':' con vida.'),quotes:['«No miraron ni la caja.» El encargado.','«Tenía la maleta hecha.» Un compañero.']})
+ hunt:(where,night)=>night.taken?{headlines:['Se lo llevaron a él','Falta un hombre en '+where],lead:'Entraron anoche en '+where+', no tocaron la caja y se llevaron a un hombre a rastras. Nadie ha denunciado su desaparición, y eso ya dice algo.',quotes:['«Iba refunfuñando, así que vivo iba.» Una vecina.','«Aquí no falta nadie.» El encargado, sin que le preguntaran.']}:({headlines:['Iban a por uno','Ajuste de cuentas en '+where],lead:'Alguien entró anoche en '+where+' buscando a un hombre concreto, y lo encontró'+(whole(night.dead)?'.':' con vida.'),quotes:['«No miraron ni la caja.» El encargado.','«Tenía la maleta hecha.» Un compañero.']})
 });
 // The rest of the column: what anybody could have seen, heard or counted.
 // Nothing here that only the police know; that stays in their report.

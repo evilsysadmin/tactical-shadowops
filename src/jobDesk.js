@@ -1,4 +1,4 @@
-import {PLAN_LABELS} from './missionPlan.js';
+import {planLabel} from './missionPlan.js';
 import {assetUrl} from './assetUrl.js';
 import {scenarioById} from './scenarios.js';
 import {sitePhoto} from './siteArt.js';
@@ -7,7 +7,7 @@ import {BOARD,HOME,SHEETS,jobSite,pinBoard,sheetOrigin} from './worldMap.js';
 // The contracts desk: every folder lies in sight, one of them is open.
 // Presentation only; each dossier keeps its own launch and payment controls.
 export function jobKind(job){
- if(job?.plan)return PLAN_LABELS[job.plan.kind];
+ if(job?.plan)return planLabel(job.plan);
  if(job?.odd)return 'Cuatro perras';
  if(job?.combat)return 'Zona de combate';
  if(job?.siege)return 'Aguantar una sala';

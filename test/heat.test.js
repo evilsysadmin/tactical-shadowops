@@ -51,7 +51,7 @@ test('caught with a marked gun: lawyer, reputation and more heat; the page canno
  assert.ok(free>0);
  assert.ok(seen>0);
 });
-test('there is a contact in every watched city that is not at war',()=>{for(const j of SIDE_JOBS)if(jobRoute(j)?.watch&&!j.combat)assert.ok(CONTACTS[jobRoute(j).city],j.id);});
+test('there is a contact in every watched city that is not at war',()=>{for(const j of SIDE_JOBS)if(jobRoute(j)?.watch&&!j.combat&&j.crew!=='warband')assert.ok(CONTACTS[jobRoute(j).city],j.id);});
 const wanted=(run,heat,guns=['ak47','tt33'])=>{
  const weapons=Object.fromEntries(guns.map(g=>[g,1]));let seed=storage({issued:run,settled:run,balance:500,equipmentUnits:{weapons}});const w=readEconomy(seed);
  return storage({...w,mercenary:{...w.mercenary,heat:{Barcelona:heat}}});

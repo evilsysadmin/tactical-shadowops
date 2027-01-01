@@ -7,6 +7,7 @@ export const DEEDS=Object.freeze({
  photo:Object.freeze({label:'Solo una foto',mark:'FOTO',act:'Hacer la foto',spot:'Lo que hay que fotografiar',done:'Foto hecha',hands:'foto hecha en',ask:'Fotografiad lo que hay en ',result:'Fotos'}),
  giveback:Object.freeze({label:'Devolverlo',mark:'SU SITIO',act:'Dejarlo en su sitio',spot:'De donde salió',done:'Devuelto',hands:'devuelto a su sitio en',ask:'Devolvedlo a su sitio en ',result:'Devolución'}),
  swap:Object.freeze({label:'Dar el cambiazo',mark:'ORIGINAL',act:'Dar el cambiazo',spot:'El original',done:'Copia en su sitio',hands:'cambiazo hecho en',ask:'Llevaos el original y dejad la copia en ',result:'Cambiazo'}),
+ plant:Object.freeze({label:'El regalo',mark:'CAJÓN',act:'Dejar el arma',spot:'Su cajón',done:'Regalo entregado',hands:'arma guardada en',ask:'Dejad el arma de anoche en ',result:'Regalo'}),
  clean:Object.freeze({label:'Borrar la noche de otros',mark:'RASTRO',act:'Limpiar el rastro',spot:'Rastro de otros',done:'Limpio',hands:'limpio en',ask:'Borrad lo que otros dejaron en ',result:'Limpieza'})
 });
 export const deedOf=plan=>typeof plan?.deed==='string'&&Object.hasOwn(DEEDS,plan.deed)?DEEDS[plan.deed]:null;

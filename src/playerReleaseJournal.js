@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'the-gift',kind:'new',text:'El regalo: una noche ruidosa con armas ajenas y otra de puntillas para dejarlas en su cajón. Si sale bien, el bruto es otro.'},
  {id:'quiet-errands',kind:'new',text:'Encargos de pura finura: un café con sorpresa, micrófonos, una foto, un cambiazo… Nadie debe saber que habéis estado.'},
  {id:'mixed-desk',kind:'improvement',text:'La mesa de encargos llega más variada: rescates, asedios, sabotajes y cacerías, sin dos noches iguales seguidas.'},
  {id:'one-bbs',kind:'improvement',text:'Todo lo que llega de lejos llega por la BBS: encargos, contactos y respuestas en un solo terminal, sin radio aparte.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'advice-and-noise',kind:'new',text:'Con el dossier pagado, tu equipo dice qué arma del almacén llevaría. Y el calibre se oye: un .22 no suena como un .44.'},
  {id:'pistol-character',kind:'new',text:'Cada pistola tiene carácter propio: certera, tumba, dócil o de bolsillo. Dos del mismo calibre ya no se comportan igual.'},
  {id:'cheap-balaclavas',kind:'improvement',text:'Los pasamontañas cuestan 4 € y no se agotan: se venden casi a peso.'},
- {id:'rook-own-face',kind:'improvement',text:'Rook estrena cara para no confundirlo con Joaquim, y la ficha de cada mercenario tiene una sola pestaña de equipamiento.'},
 ]);

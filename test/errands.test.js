@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {SIDE_JOBS,jobKind} from '../src/mercenarySideJobs.js';
+import {SIDE_JOBS,GIFT_WAITS,bindSideJob,jobKind,normalizeMercenary,settleSideJob} from '../src/mercenarySideJobs.js';
 import {scenarioById} from '../src/scenarios.js';
 import {missionReport} from '../src/report.js';
 import {DEEDS,deedOf} from '../src/errands.js';
@@ -43,4 +43,21 @@ test('a deed nobody noticed is not news, and the heart attack comes in the small
  const first=lastNight(quiet,{scenario:'villa-v1',job:j,run:3}),told=pressStory(first,j);assert.equal(told.kind,'nothing');assert.doesNotMatch(JSON.stringify(told),/expediente|chalé|infarto/);keepLastNight(s,first);
  keepLastNight(s,lastNight({success:true,ghost:true,clean:true},{scenario:'lab-v1',run:4}));assert.match(pressStory(readEditions(s,4)[0]).briefs[0],/infarto/);
  assert.notEqual(pressStory(lastNight({...quiet,ghost:false,alarm:true},{scenario:'villa-v1',job:j,run:3}),j).kind,'nothing');
+});
+// Both nights through the real books: what is said about the crew afterwards.
+const nights=(...list)=>{
+ let record={issued:0,settled:0,mercenary:{reputation:20,conduct:['loud','loud'],heat:{}}};
+ for(const [id,report] of list){const run=record.issued+1,j=SIDE_JOBS.find(x=>x.id===id),bound=bindSideJob(record,{id,scenario:j.scenario},run);assert.ok(bound.ok,id);
+  const r=settleSideJob({...record,issued:run,mercenary:bound.state},run,{funding:'salvage',success:true,shots:0,neutralized:0,dead:0,...report},{id,scenario:j.scenario});assert.ok(r.ok,id);record={issued:run,settled:run,mercenary:r.state};}
+ return record;
+};
+const NOISE=['rook-gift-noise',{shots:30,neutralized:6,alarm:true,compromised:true}],drawer=extra=>['rook-gift-drawer',{clean:true,ghost:true,plan:'errand',deed:'plant',...extra}];
+test('the loud half of the gift waits, and a clean second night wipes it',()=>{
+ const one=nights(NOISE);assert.deepEqual(one.mercenary.conduct,['loud','loud'],'not counted yet');assert.equal(one.mercenary.gift.run,1);assert.deepEqual(normalizeMercenary(one.mercenary,1,1).gift,one.mercenary.gift);
+ const two=nights(NOISE,drawer());assert.equal(two.mercenary.gift,undefined);assert.deepEqual(two.mercenary.conduct,['quiet','loud','loud']);assert.ok(!Object.keys(two.mercenary.heat??{}).includes(one.mercenary.gift.city),'the police have their man');
+});
+test('a botched second night, or never going, puts the noise on the crew',()=>{
+ const bad=nights(NOISE,drawer({clean:false,neutralized:1}));assert.equal(bad.mercenary.conduct.filter(c=>c==='loud').length,3);assert.equal(bad.mercenary.gift,undefined);
+ const others=SIDE_JOBS.filter(j=>j.minReputation<=20&&!j.plan&&!j.odd&&!j.brute&&!j.gentle&&!j.message&&!j.encore&&!j.combat&&!j.rescue&&!j.requiresCompletedJob&&!j.conflictGroup&&j.tier==='street'&&j.chain===undefined).slice(0,GIFT_WAITS);
+ const late=nights(NOISE,...others.map(j=>[j.id,{clean:true,ghost:true}]));assert.equal(late.mercenary.gift,undefined);assert.ok(late.mercenary.conduct.length);
 });

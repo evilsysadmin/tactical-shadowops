@@ -1593,6 +1593,17 @@ svg[hidden]{display:none}
 #body-picker button:disabled .body-card-art{filter:grayscale(1) brightness(.5)}
 #story-dossier[data-unheard] :is(#story-kind,#hub-chapter,#hub-chapter-progress,#hub-story-transmission,#campaign-status,#campaign-handoff,#campaign-start){display:none!important;}
 #story-dossier[data-cover] #hub-chapter-progress{display:none!important;}
+/* The company folder and the BBS laptop are objects resting on the radio desk,
+   not dashboard tiles: paper and a powered screen, in the hideout's own light. */
+#story-dossier #hideout-casebook,#story-dossier #hideout-bbs{display:inline-flex;align-items:center;gap:10px;width:auto;min-height:44px;margin:12px 12px 0 0;padding:10px 16px;border:0;border-radius:2px;font-size:12px;letter-spacing:.06em;text-align:left;position:relative;transition:transform .16s ease,box-shadow .16s ease;}
+#story-dossier #hideout-casebook{background:linear-gradient(160deg,#d9c18d,#b9a06d);color:#2b2317;font-weight:600;box-shadow:0 3px 0 #8a744c,0 8px 16px #0007;transform:rotate(-.6deg);}
+#story-dossier #hideout-casebook::before{content:"";width:24px;height:20px;flex:none;background:#2b2317;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20d='M2%205h8l2%202h10v12H2Z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20d='M2%205h8l2%202h10v12H2Z'/%3E%3C/svg%3E") center/contain no-repeat;}
+#story-dossier #hideout-casebook::after{content:"";position:absolute;top:-5px;left:14px;width:36px;height:5px;background:#c9ae79;border-radius:2px 2px 0 0;}
+#story-dossier #hideout-casebook:hover{transform:rotate(-.6deg) translateY(-2px);box-shadow:0 5px 0 #8a744c,0 12px 20px #0008;}
+#story-dossier #hideout-bbs{background:linear-gradient(160deg,#242b31,#151b20);color:#9fd8c4;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;box-shadow:0 3px 0 #0a0e11,0 8px 16px #0007;transform:rotate(.5deg);}
+#story-dossier #hideout-bbs::before{content:"";width:24px;height:18px;flex:none;background:#7fd9b6;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20d='M4%205h16v10H4Z'/%3E%3Cpath%20d='M2%2017h20v2H2Z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20d='M4%205h16v10H4Z'/%3E%3Cpath%20d='M2%2017h20v2H2Z'/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 0 6px #7fd9b699);}
+#story-dossier #hideout-bbs:hover{transform:rotate(.5deg) translateY(-2px);box-shadow:0 5px 0 #0a0e11,0 12px 20px #0008;}
+#story-dossier #hideout-casebook:focus-visible,#story-dossier #hideout-bbs:focus-visible{outline:2px solid #e1c17b;outline-offset:2px;}
 button[data-scenario-option][hidden],.mission-options>button[hidden]{display:none!important;}
 
 #mission-deadline[data-police-coming]{color:#ffcb83;font-weight:700;border-left:3px solid #e6a14e;padding-left:.4rem;}

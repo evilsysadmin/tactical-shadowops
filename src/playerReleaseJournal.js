@@ -1,7 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
- {id:'weather-counts',kind:'new',text:'El tiempo ya cuenta: con niebla se ve menos al raso, vosotros y ellos, y en la nieve los guardias pueden seguir vuestras huellas.'},
+ {id:'weather-counts',kind:'new',text:'El tiempo ya cuenta: con niebla se ve menos al raso, vosotros y ellos, y en la nieve cruje cada paso y las huellas se siguen.'},
  {id:'rival-crew',kind:'new',text:'Los encargos que dejáis pasar los hace otra cuadrilla, y ahora tiene nombre: Los Puntuales. Escriben por el BBS, y alguno aparecerá.'},
  {id:'wide-map-view',kind:'fix',text:'En los mapas anchos la cámara abre más cerca y os sigue: las fichas ya no tapan a la escuadra al empezar.'},
  {id:'crew-talk',kind:'new',text:'Vega y Echo se hablan en voz baja durante la misión: del frío, del perro, del susto. Cada cual a su manera.'},

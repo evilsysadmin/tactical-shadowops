@@ -1719,7 +1719,7 @@ el('hideout-loose').onclick=()=>openLooseEnd(looseEnd(readEconomy(deploymentStor
 el('hideout-letter').onclick=()=>openRentLetter({read:()=>readEconomy(deploymentStorage()),pay:(months,cost)=>{const r=settleRent(deploymentStorage(),months,cost);tone(r.accepted?300:125);renderEconomyBalance();sync();},done:()=>{lastStatus='';sync();}});
 function policeAtTheDoor(record,then){
  const facts=raidFacts(record);if(!facts.due)return false;
- openRaid({facts,balance:record.balance,settle:choice=>{const r=settleRaid(deploymentStorage(),record.settled,choice);tone(r.accepted?300:125);return r;},done:()=>{restoreFiniteDeployment(sim,readDeployment(deploymentStorage()),readEconomy(deploymentStorage()));writeDeployment(deploymentStorage(),sim);renderEconomyBalance();lastStatus='';sync();showBase();then();}});return true;
+ openRaid({facts,balance:record.balance,settle:(choice,saved)=>{const r=settleRaid(deploymentStorage(),record.settled,choice,saved);tone(r.accepted?300:125);return r;},done:()=>{restoreFiniteDeployment(sim,readDeployment(deploymentStorage()),readEconomy(deploymentStorage()));writeDeployment(deploymentStorage(),sim);renderEconomyBalance();lastStatus='';sync();showBase();then();}});return true;
 }
 function openAwayDisposal(){
  const w=readEconomy(deploymentStorage());if(!w.away||w.issued!==w.settled||document.getElementById('away-disposal'))return;

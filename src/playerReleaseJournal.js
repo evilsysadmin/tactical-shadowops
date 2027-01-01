@@ -4,6 +4,7 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'cheap-balaclavas',kind:'improvement',text:'Los pasamontañas cuestan 4 € y no se agotan: se venden casi a peso.'},
  {id:'rook-own-face',kind:'improvement',text:'Rook estrena cara para no confundirlo con Joaquim, y la ficha de cada mercenario tiene una sola pestaña de equipamiento.'},
  {id:'walk-or-run',kind:'new',text:'Andar o correr con la tecla Z: corriendo llegáis más lejos, andando se os oye la mitad. La cuadrilla estrena animación de andar.'},
+ {id:'raid-signs',kind:'improvement',text:'La redada se ve venir: coches en la calle, el riesgo en la guarida y las armas que os quitarían. Si salís por detrás, podéis salvar una.'},
  {id:'balaclavas',kind:'new',text:'Pasamontañas en los mostradores: las cámaras que os graban la cara calientan la ciudad; con él, no. Si os para la policía con uno encima, mal asunto.'},
  {id:'gear-from-file',kind:'improvement',text:'En la ficha de cada mercenario equipáis o soltáis todo sin elegir misión: armas, chaleco, cargadores, cuchillo, botiquines y material.'},
  {id:'paper-real-hour',kind:'fix',text:'Cada encargo consume unas horas, también en casa, y el periódico cuenta el golpe a la hora local a la que entrasteis.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'travel-hours',kind:'new',text:'Viajar lleva horas según la distancia, y en los viajes largos eliges transporte: cada uno con su precio, su duración y su riesgo.'},
  {id:'old-faces',kind:'new',text:'En algunos encargos hay gente con nombre que nadie os anunció. Quien salga vivo se acordará. Si os buscan mucho, cuidado con quién cobra por ello.'},
  {id:'dead-or-alive',kind:'new',text:'Encargos de captura: vivo, hay que arrastrarlo hasta la salida; muerto, basta una foto. En Europa un muerto vale mucho menos.'},
- {id:'mission-plans',kind:'new',text:'Diez encargos distintos: volar un sitio y salir a tiempo, escapar de una encerrona y dar con un hombre antes de que se marche.'},
 ]);

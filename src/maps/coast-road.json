@@ -114,7 +114,9 @@
   }
  ],
  "interior": {},
- "vents": [],
+ "vents": [
+  {"id": "coast-road-culvert", "a": [10, 3], "b": [10, 10], "rooms": ["Sendero", "Acantilado"]}
+ ],
  "grid":[
   "##############################",
   "#.....F....F....F.....F....D.#",

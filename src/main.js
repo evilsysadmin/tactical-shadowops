@@ -210,6 +210,8 @@ import {combatShadeBands,stepShadeOpacity} from './combatShade.js';
 import {offscreenAlly} from './offscreenAlly.js';
 import {bakeEnvironment,floorKind} from './environment.js';
 import {mountHideoutHalo} from './hideoutHalo.js';
+import {mountHideoutLife} from './hideoutLife.js';
+import './hideoutLife.css';
 import './hideoutHalo.css';
 import {addPaintedSet,preloadPaintedSet} from './paintedSets.js';
 import {FACE,raiseScene} from './raisedView.js';
@@ -1948,7 +1950,7 @@ el('hub-lay-low').onclick=()=>{const night=layLowNight(deploymentStorage());el('
   if(!briefing||!selectingMission||document.querySelector('dialog[open]'))return;
   clinic.open();
  };
- mountHideoutDock(document.querySelector('.hideout-dock'),el('hideout-scene'));mountHideoutHalo(el('hideout-scene'));
+ mountHideoutDock(document.querySelector('.hideout-dock'),el('hideout-scene'));mountHideoutHalo(el('hideout-scene'));mountHideoutLife(el('hideout-scene'));
  for(const [index,name] of ['vega','echo'].entries())el('hub-'+name).onclick=()=>{
   if(!briefing||!selectingMission||el('operative-dossier').open||el('fixer-market').open||el('squad-stock').open||!sim.state.agents[index])return;
   openDossier(index,'stats','hideout');

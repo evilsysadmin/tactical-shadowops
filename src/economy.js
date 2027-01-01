@@ -54,6 +54,7 @@ import {recordWeaponService} from './weaponServiceRecord.js';
 import {planWeaponInstanceAssignments,normalizeWeaponDeployment,deploymentSerials,pruneWeaponDeployment} from './weaponInstanceAssignment.js';
 import {normalizeMagazines,planMagazineChange} from './magazines.js';
 import {ageStarterWeapons,initializeWeaponInstances,reconcileWeaponInstances,applySalvageConditions} from './weaponInstances.js';
+import {restQuote,rested} from './restDays.js';
 import {normalizePrep,prepQuote} from './preparations.js';
 import {normalizeRecon,reconQuote} from './reconnaissance.js';
 import {addExtractedSalvage} from './missionSalvage.js';
@@ -811,6 +812,13 @@ export function treatMercenary(storage,id,expected){
  return writeEconomy(storage,next)?{accepted:true,record:next,healed:quote.missing,cost:quote.cost}:reject('storage');
 }
 
+// Two days indoors: paid once, and whoever was in a hurry did not wait.
+export function restCrew(storage,clock){
+ const record=readEconomy(storage),quote=restQuote(record),reject=reason=>({accepted:false,reason,record});
+ if(!quote.ok)return reject(quote.reason);if(quote.clock!==clock)return reject('stale');
+ const next=passTime(sanitizeEconomy(rested(record)));
+ return writeEconomy(storage,next)?{accepted:true,record:next}:reject('storage');
+}
 export function identifyEquipmentUnit(storage,serial,expectedCost){
  const record=readEconomy(storage),plan=planIdentification(record,serial,expectedCost);
  if(!plan.accepted)return plan;

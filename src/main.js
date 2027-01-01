@@ -83,7 +83,7 @@ import {renderSquadStock} from './squadStockView.js';
 import {createNexoServices} from './nexoServices.js';
 import {jammerDeploymentPlan,jammerRecoveryEvidence,lootedJammerRecovery} from './gadgetStock.js';
 import {loadMarketBackdrop} from './art.js';
-import {buyPreparation,discardAwayWeapons,homewardGuns,sceneGuns,leaveAtScene,blameGang,choosePapers,tradeWithNexo,decideLooseEnd,settleRent,travelTo,travelHome,changeBlade,changeMask,changeSupply,crewCraft,crewGunsmith,repairShopKnown,changeArmor,commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,lostContractRecoveryStatus,recoverLostContract,corruptContractRecoveryStatus,recoverCorruptContract,identifyEquipmentUnit,maintainEquipmentUnit,renameEquipmentUnit,changeMagazines,tagEquipmentUnit,upgradeEquipmentUnit,convertEquipmentCaliber,quoteMercenaryTreatment,treatMercenary,readMercenaryClinicPatients,quoteStoredCompanyHire,signStoredCompanyHire,readCompanyBriefing,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,tradeWithBroker,sellWeaponUnit,crossHome,raidFacts,settleRaid,recordCampaignTrust,layLowNight} from './economy.js';
+import {buyPreparation,restCrew,discardAwayWeapons,homewardGuns,sceneGuns,leaveAtScene,blameGang,choosePapers,tradeWithNexo,decideLooseEnd,settleRent,travelTo,travelHome,changeBlade,changeMask,changeSupply,crewCraft,crewGunsmith,repairShopKnown,changeArmor,commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,lostContractRecoveryStatus,recoverLostContract,corruptContractRecoveryStatus,recoverCorruptContract,identifyEquipmentUnit,maintainEquipmentUnit,renameEquipmentUnit,changeMagazines,tagEquipmentUnit,upgradeEquipmentUnit,convertEquipmentCaliber,quoteMercenaryTreatment,treatMercenary,readMercenaryClinicPatients,quoteStoredCompanyHire,signStoredCompanyHire,readCompanyBriefing,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,tradeWithBroker,sellWeaponUnit,crossHome,raidFacts,settleRaid,recordCampaignTrust,layLowNight} from './economy.js';
 import {readAudioPreferences,writeAudioPreferences,audioChannelEnabled} from './audioPreferences.js';
 import {planMagazines,changeSpares} from './magazines.js';
 import {deploymentRoundNeeds,applyDeploymentRounds,deploymentRoundSummary,unarmedOperatives,carriedRoundsEvidence} from './deploymentRounds.js';
@@ -1934,6 +1934,7 @@ el('hub-lay-low').onclick=()=>{const night=layLowNight(deploymentStorage());el('
   quote:id=>quoteMercenaryTreatment(deploymentStorage(),id),
   photo:id=>{const url=portraitUrl(String(id).replace(/^merc-/,''));if(!url)return ['Vega','Echo'].includes(id)?portraitCopy({name:id},224):null;const img=document.createElement('img');img.alt='';img.src=url;img.onerror=()=>img.remove();return img;},
   treat:(id,expected)=>briefing&&selectingMission&&el('mercenary-clinic').open?treatMercenary(deploymentStorage(),id,expected):{accepted:false,reason:'active-run'},
+  rest:clock=>briefing&&selectingMission&&el('mercenary-clinic').open?restCrew(deploymentStorage(),clock):{accepted:false,reason:'active-run'},
   onChange:()=>{renderEconomyBalance();sync();}
  });
  el('open-clinic-selection').onclick=()=>{

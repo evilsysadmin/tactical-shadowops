@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {createHash} from 'node:crypto';
-import {MATERIALS,atlasRect,floorMaterial,wallMaterial,canvasMaterialGraphics,bakeMaterialEnvironment,ENVIRONMENT_ATLAS_KEY,ENVIRONMENT_ATLAS_PATH} from '../src/environmentAtlas.js';
+import {MATERIALS,SITE_MATERIALS,siteFloorMaterial,atlasRect,floorMaterial,wallMaterial,canvasMaterialGraphics,bakeMaterialEnvironment,ENVIRONMENT_ATLAS_KEY,ENVIRONMENT_ATLAS_PATH} from '../src/environmentAtlas.js';
 test('approved 12-cell atlas has the exact reviewed asset bytes and bounded source rectangles',()=>{
  const bytes=readFileSync(new URL('../public/'+ENVIRONMENT_ATLAS_PATH,import.meta.url));
  assert.equal(bytes.length,5530);assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),'a8e057532754c58b4ceb3072ea288c827d1d6989');
@@ -27,4 +27,19 @@ test('missing or malformed atlas falls back without creating a partial texture',
  let removed=false;
  const scene={textures:{exists:key=>key===ENVIRONMENT_ATLAS_KEY,get:()=>({getSourceImage:()=>({width:320,height:240})}),createCanvas:()=>({getContext:()=>({})}),remove:()=>{removed=true;}}};
  assert.equal(bakeMaterialEnvironment(scene,{w:2,h:2},48,()=>{throw Error('draw failed');}),null);assert.equal(removed,true);
+});
+
+test('site-specific textures distinguish the physical location while preserving the original material fallback',()=>{
+ assert.equal(siteFloorMaterial('garage-v1','concrete'),SITE_MATERIALS.garageConcrete);
+ assert.equal(siteFloorMaterial('warehouse-v1','service'),SITE_MATERIALS.warehouseConcrete);
+ assert.equal(siteFloorMaterial('hotel-v1','office'),SITE_MATERIALS.hotelCarpet);
+ assert.equal(siteFloorMaterial('consulate-v1','office'),SITE_MATERIALS.consulateMarble);
+ assert.equal(siteFloorMaterial('lab-proc-v1-123','service'),SITE_MATERIALS.labVinyl);
+ assert.equal(siteFloorMaterial('radio-station-v1','service'),SITE_MATERIALS.radioSteel);
+ assert.equal(siteFloorMaterial('sahel-mine-v1','sand'),SITE_MATERIALS.desertEarth);
+ assert.equal(siteFloorMaterial('warehouse-v1','datacenter'),null);
+ const calls=[],ctx={drawImage(...a){calls.push(a);}},base={width:320,height:240},additional={width:640,height:320};
+ const g=canvasMaterialGraphics(ctx,base,additional);assert.equal(g.siteMaterial('radio-station-v1','service',0,0,48,48,.72),true);
+ assert.deepEqual(calls[0],[additional,320,160,160,160,0,0,48,48]);
+ assert.equal(canvasMaterialGraphics(ctx,base).siteMaterial('garage-v1','concrete',0,0,48,48),false);
 });

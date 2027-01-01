@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {MOTION_CYCLE,MOTION_SHEETS,STANCES,makePostures,motionCell,motionFrames,motionHand,motionPhase,motionPose} from '../src/crewMotion.js';
+import {MOTION_CYCLE,MOTION_SHEETS,STANCES,FIRE_CREW,makePostures,motionCell,motionFrames,motionHand,motionPhase,motionPose} from '../src/crewMotion.js';
 import {SQUAD_ART} from '../src/squadArt.js';
 import {MOVE_SPEED} from '../src/noise.js';
 const loaded=new Set(SQUAD_ART.flatMap(k=>Object.keys(MOTION_SHEETS).map(s=>k+'-'+s)));
@@ -36,12 +36,13 @@ test('getting down and up passes through halfway once',()=>{
  assert.equal(at(a,false,1),false);assert.equal(at(a,true,1.1),true);assert.equal(at(a,true,1.2),true);assert.equal(at(a,true,1.4),false);
  assert.equal(at(a,false,2),true);assert.equal(at(a,true,3,true),false,'nothing extra with reduced motion');
 });
-test('founders recover through four directional firing cells, with an optional art fallback',()=>{
- const ready=new Set([...loaded,'vega-fire','echo-fire']);
- for(const key of ['vega','echo'])for(const [pose,offset] of [['aim',0],['crouchAim',4]]){
+test('operatives recover through four directional firing cells, with an optional art fallback',()=>{
+ const ready=new Set([...loaded,...FIRE_CREW.map(key=>key+'-fire')]);
+ for(const key of FIRE_CREW)for(const [pose,offset] of [['aim',0],['crouchAim',4]]){
   const frames=[1,.65,.3,0].map(recoil=>motionPose(key,{frame:pose},Math.PI,0,ready,{shooting:true,recoil}));
   assert.deepEqual(frames.map(f=>f.frame),[0,1,2,3].map(c=>'w-'+(c+offset)));
   assert.ok(frames.every(f=>f.texture==='premium-crew-'+key+'-fire'&&f.hand));
+  assert.equal(motionPose(key,{frame:pose},Math.PI,0,ready,{}).frame,'w-'+(offset+3));
   assert.equal(motionPose(key,{frame:pose},0,0,loaded,{shooting:true,recoil:1}).texture,'premium-crew-'+key+'-stance');
   assert.equal(motionPose(key,{frame:pose},0,0,ready,{shooting:true,recoil:1,reduced:true}).texture,'premium-crew-'+key+'-stance');
  }

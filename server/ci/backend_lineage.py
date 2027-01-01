@@ -5,6 +5,9 @@ immutable source evidence only, never runtime admission. The entire server
 tree includes this helper and its tests; Infra independently checks it.
 """
 import re
+from datetime import datetime
+from urllib.request import Request, urlopen
+from urllib.error import URLError
 
 SHA=re.compile(r'[a-f0-9]{40}\Z')
 TACTICAL='tactical-shadowops'
@@ -24,6 +27,12 @@ INPUTS={
     'server/Dockerfile.dockerignore':'optional-blob',
 }
 MAX_TREE=4096
+# The installed A1 admission allows at most 100 descendant commits. Renew
+# while there is margin for concurrent frontend pushes and the release train.
+REFRESH_COMMITS=60
+PUBLISH_COMMITS=100
+RECENT_RUNS=50
+MAX_JOB_READS=5
 
 class Blocked(ValueError):pass
 
@@ -67,7 +76,7 @@ def input_tree(call,repo,source):
             if leaf:result[path]=(row['mode'],sha)
     return result
 
-def classify(project,source,current,call):
+def classify(project,source,current,call, *, max_commits=None):
     require(project in (TACTICAL,'tactics-of-matthias') and valid_sha(source) and valid_sha(current))
     if source==current:return 'exact-main'
     # Do not silently expand the former Tactics main-only contract.
@@ -78,6 +87,9 @@ def classify(project,source,current,call):
             and proof['ahead_by']>0 and type(proof.get('behind_by')) is int and proof['behind_by']==0
             and isinstance(proof.get('base_commit'),dict) and proof['base_commit'].get('sha')==source
             and isinstance(proof.get('merge_base_commit'),dict) and proof['merge_base_commit'].get('sha')==source)
+    if max_commits is not None:
+        require(type(proof.get('total_commits')) is int and proof['total_commits']==proof['ahead_by'])
+        if proof['ahead_by']>max_commits:return 'source-superseded'
     return 'backend-compatible-ancestor' if input_tree(call,repo,source)==input_tree(call,repo,current) else 'backend-inputs-changed'
 
 
@@ -101,7 +113,7 @@ def github_get(path):
     args = ["gh", "api", "--hostname", "github.com", "--method", "GET", path]
     if "/compare/" in path:
         # Keep only lineage metadata; the API may also return huge art patches.
-        args += ["--jq", "{status,ahead_by,behind_by,base_commit:{sha:.base_commit.sha},merge_base_commit:{sha:.merge_base_commit.sha}}"]
+        args += ["--jq", "{status,ahead_by,behind_by,base_commit:{sha:.base_commit.sha},merge_base_commit:{sha:.merge_base_commit.sha},total_commits}"]
     result = subprocess.run(args, capture_output=True, check=True, timeout=30)
     require(0 < len(result.stdout) <= 2_000_000)
     row = json.loads(result.stdout)
@@ -136,11 +148,78 @@ def build_decision(event, source, payload, call):
         return True
 
 
+# Read only public Actions metadata. No extra token or permission is needed.
+PUBLIC_RUNS = f"repos/{REPO}/actions/workflows/api.yml/runs?branch=main&status=success&per_page={RECENT_RUNS}"
+PUBLIC_JOBS = re.compile(r"repos/evilsysadmin/tactical-shadowops/actions/runs/[1-9][0-9]{0,18}/jobs\?per_page=20\Z")
+PUBLISH_JOB = "Publish signed save image for admitted main lineage"
+
+
+def public_get(path):
+    require(path == PUBLIC_RUNS or PUBLIC_JOBS.fullmatch(path) is not None)
+    request=Request("https://api.github.com/"+path,headers={"Accept":"application/vnd.github+json","User-Agent":"tactical-candidate-freshness"})
+    with urlopen(request,timeout=10) as response:
+        require(response.url == request.full_url and response.status == 200)
+        content=response.read(2_000_001)
+    require(0<len(content)<=2_000_000)
+    row=json.loads(content)
+    require(isinstance(row,dict))
+    return row
+
+
+def signed_candidate_freshness(source, read, public_read):
+    """Advisory: renew before the operator's 100-commit bound.
+
+    Fast completed jobs are skipped as a cost optimization only: a signed
+    candidate omitted by this heuristic can cause an extra build, never an
+    unsafe skip. Only positive success of the specific signing and receipt
+    steps, plus exact compatible ancestry, counts as fresh. Runtime admission
+    still verifies actual signature/digest independently.
+    """
+    try:
+        runs=public_read(PUBLIC_RUNS).get("workflow_runs")
+        require(isinstance(runs,list) and len(runs)<=RECENT_RUNS)
+        reads=0
+        for run in runs:
+            require(isinstance(run,dict))
+            if (run.get("status")!="completed" or run.get("conclusion")!="success"
+                    or run.get("head_branch")!="main" or run.get("event") not in ("push","workflow_dispatch")
+                    or (run.get("repository") or {}).get("full_name")!=REPO
+                    or (run.get("head_repository") or {}).get("full_name")!=REPO
+                    or not valid_sha(run.get("head_sha")) or type(run.get("id")) is not int or run["id"]<=0):
+                continue
+            # Real multiarch build/sign runs take longer than the small plan-only
+            # job. Ignoring short runs bounds API calls on busy frontend days.
+            started=datetime.fromisoformat(run["run_started_at"].replace("Z","+00:00"))
+            finished=datetime.fromisoformat(run["updated_at"].replace("Z","+00:00"))
+            if (finished-started).total_seconds()<30:continue
+            if reads>=MAX_JOB_READS:break
+            reads+=1
+            jobs=public_read(f"repos/{REPO}/actions/runs/{run['id']}/jobs?per_page=20")
+            rows=jobs.get("jobs")
+            require(isinstance(rows,list) and len(rows)<=20 and jobs.get("total_count")==len(rows))
+            for job in rows:
+                if (job.get("name")!=PUBLISH_JOB or job.get("head_sha")!=run["head_sha"]
+                        or job.get("run_attempt")!=run.get("run_attempt") or job.get("conclusion")!="success"):
+                    continue
+                steps={step.get("name"):step.get("conclusion") for step in job.get("steps",[])}
+                if (steps.get("Run actions/attest-build-provenance@v2")=="success"
+                        and steps.get("Record the candidate")=="success"):
+                    relation=classify(TACTICAL,run["head_sha"],source,read,max_commits=REFRESH_COMMITS)
+                    if relation in ("exact-main","backend-compatible-ancestor"):return "fresh"
+                    if relation=="source-superseded":return "renew"
+        return "renew"
+    except (ValueError, KeyError, TypeError, AttributeError, OSError, URLError, subprocess.SubprocessError):
+        # Ancestor classification already protected actual input changes. Do
+        # not rebuild every frontend push during an optional metadata outage.
+        # A1 still fails closed if the existing signature ages out.
+        return "unverified"
+
+
 def publication_decision(source, call):
     require(valid_sha(source))
     for _ in range(3):
         current = main_head(call)
-        relation = classify(TACTICAL, source, current, call)
+        relation = classify(TACTICAL, source, current, call, max_commits=PUBLISH_COMMITS)
         if main_head(call) == current:
             return relation in ("exact-main", "backend-compatible-ancestor")
     raise Blocked("source-advanced-during-publication-check")
@@ -154,6 +233,10 @@ def main():
         if command == "plan":
             payload = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
             value = build_decision(os.environ["GITHUB_EVENT_NAME"], source, payload, github_get)
+            if not value:
+                freshness=signed_candidate_freshness(source,github_get,public_get)
+                print("TACTICAL_API_CANDIDATE_FRESHNESS_"+freshness.upper())
+                value=freshness=="renew"
             key = "build"
             print("TACTICAL_API_BUILD_" + ("REQUIRED" if value else "SKIPPED_UNCHANGED_INPUTS"))
         elif command == "publish":

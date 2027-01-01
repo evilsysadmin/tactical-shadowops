@@ -16,7 +16,7 @@ test('every profile outside the elite detail has its own bundled 4x2 sheet; prof
   const file=readFileSync(new URL('../public/'+url,import.meta.url));
   assert.equal(file.toString('latin1',8,16),'WEBPVP8X',key);assert.deepEqual([file.readUIntLE(24,3)+1,file.readUIntLE(27,3)+1],[256,256],key);
  }
- assert.equal([...urls.keys()].filter(k=>k.endsWith('_down')).length*3,[...urls.keys()].filter(k=>!k.endsWith('_fire')).length,'every look can lie down and take cover');
+ assert.equal([...urls.keys()].filter(k=>k.endsWith('_down')).length*3,[...urls.keys()].filter(k=>!k.endsWith('_fire')&&!k.endsWith('_gait')).length,'every look can lie down and take cover');
  for(const {id} of ENEMY_PROFILES)assert.equal(crewArtKey(id),null);
  for(const id of [undefined,null,'unknown','__proto__'])assert.equal(crewArtKey(id),null);
 });

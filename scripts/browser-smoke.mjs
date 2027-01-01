@@ -1798,7 +1798,9 @@ try{
   for(const width of [360,390,430]){
    await stockPage.setViewportSize({width,height:844});
    assert.ok(await counter.evaluate(d=>d.scrollWidth<=d.clientWidth+1),'the counter fits a phone '+width);
-   assert.ok(await counter.locator('.broker-door,.broker-tab').evaluateAll(nodes=>nodes.every(n=>n.getBoundingClientRect().height>=44)));
+   // The counter is drawn again on resize: find and measure in one step, or
+   // the buttons measured may already have been replaced.
+   assert.ok(await counter.evaluate(d=>{const nodes=[...d.querySelectorAll('.broker-door,.broker-tab')];return nodes.length>0&&nodes.every(n=>n.getBoundingClientRect().height>=44);}));
   }
   await captureNexo(stockPage,'counter-390');
   // Picking a piece up tells what it does, never an exact figure for its state.

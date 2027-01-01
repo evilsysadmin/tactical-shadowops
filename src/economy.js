@@ -54,6 +54,7 @@ import {recordWeaponService} from './weaponServiceRecord.js';
 import {planWeaponInstanceAssignments,normalizeWeaponDeployment,deploymentSerials,pruneWeaponDeployment} from './weaponInstanceAssignment.js';
 import {normalizeMagazines,planMagazineChange} from './magazines.js';
 import {ageStarterWeapons,initializeWeaponInstances,reconcileWeaponInstances,applySalvageConditions} from './weaponInstances.js';
+import {normalizePrep,prepQuote} from './preparations.js';
 import {normalizeRecon,reconQuote} from './reconnaissance.js';
 import {addExtractedSalvage} from './missionSalvage.js';
 import {repairLegacyStarterWallet} from './legacyStarterWallet.js';
@@ -90,7 +91,7 @@ export function sanitizeEconomy(value,legacyChoices={}){
  const personnelDeployment=issued>count(value?.settled)&&value&&Object.hasOwn(value,'personnelDeployment')?
   {personnelDeployment:binding?.run===issued?binding:null}:{};
  const fresh=value==null,nexoReputation=normalizeNexoReputation(value?.nexoReputation,!fresh);
- const recon=normalizeRecon(value?.recon,issued),betranRecon=normalizeBetranRecon(value?.betranRecon,issued);
+ const recon=normalizeRecon(value?.recon,issued),prep=normalizePrep(value?.prep,issued),betranRecon=normalizeBetranRecon(value?.betranRecon,issued);
  const mercenaryWounds=sanitizeCampaignWounds(value?.mercenaryWounds),mercenaryInjuries=normalizeMercenaryInjuries(value?.mercenaryInjuries);
  const jammerDeployment=normalizeJammerDeployment(value?.jammerDeployment,issued,count(value?.settled));
  const drawn=value?.roundDeployment?.run===issued&&issued>count(value?.settled)?normalizeAmmoStock(value.roundDeployment.drawn):{};
@@ -113,7 +114,7 @@ export function sanitizeEconomy(value,legacyChoices={}){
  const trips=count(value?.trips),done=Math.min(issued,count(value?.settled));
  const looseEnds=normalizeLooseEnds(value?.looseEnds),ballisticEvidence=normalizeBallisticEvidence(value?.ballisticEvidence,done);
  const rush=normalizeRush(value?.rush,done);
- return {magazines,...(rush?{rush}:{}),...(ballisticEvidence.length?{ballisticEvidence}:{}),...(Object.keys(looseEnds).length?{looseEnds}:{}),...(done>=MONTH?{rentPaid:normalizeRentPaid(value?.rentPaid,done)}:{}),...(value?.supplies&&!evenSupplies(value.supplies)?{supplies:normalizeSupplies(value.supplies)}:{}),...(normalizeMasks(value?.masks).owned?{masks:normalizeMasks(value.masks)}:{}),...(normalizeMasks(value?.gloves).owned?{gloves:normalizeMasks(value.gloves)}:{}),...(trips?{trips}:{}),...(normalizeClock(value?.clock)?{clock:normalizeClock(value.clock)}:{}),...(away?{away}:{}),...(resale?{resale}:{}),...(armor.items.length?{armor}:{}),...(blades.items.length?{blades}:{}),...(papers.items.length?{papers}:{}),...(valuables.length?{valuables}:{}),...(brokerVisits?{brokerVisits}:{}),...(Object.keys(supplyRequests.active).length||supplyRequests.messages.length?{supplyRequests}:{}),...(Object.keys(brokerTies).length?{brokerTies}:{}),...recruitment,...temporaryHire,...personnelDeployment,...companyCheckpoint,...(Object.keys(mercenaryWounds).length?{mercenaryWounds}:{}),...(Object.keys(mercenaryInjuries).length?{mercenaryInjuries}:{}),...(value?.mercenaryFinance?{mercenaryFinance:normalizeAdvanceFinance(value.mercenaryFinance,issued,count(value?.settled))}:{}),...(value?.mercenary?{mercenary:normalizeMercenary(value.mercenary,issued,count(value?.settled))}:{}),...(jammerDeployment?{jammerDeployment}:{}),...roundDeployment,...(deployment?{weaponDeployment:deployment}:{}),weaponInstances:instances.ok?instances.ledger:null,...(recon?{recon}:{}),...(betranRecon?{betranRecon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)).filter(id=>Object.hasOwn(equipmentUnits.weapons,id)),...(starterUnitsSold(value?.starterUnitsSold)?{starterUnitsSold:starterUnitsSold(value.starterUnitsSold)}:{}),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),gadgetStock:normalizeGadgetStock(fresh?{jammers:0,vendorJammers:1}:value?.gadgetStock),ammoWarehouse:1,ammoStock,vendorStock:fresh?initialNexoStock():normalizeVendorStock(value?.vendorStock),nexoReputation,nexoSpecialOffer:normalizeSpecialOffer(value?.nexoSpecialOffer),equipmentUnits};
+ return {magazines,...(rush?{rush}:{}),...(ballisticEvidence.length?{ballisticEvidence}:{}),...(Object.keys(looseEnds).length?{looseEnds}:{}),...(done>=MONTH?{rentPaid:normalizeRentPaid(value?.rentPaid,done)}:{}),...(value?.supplies&&!evenSupplies(value.supplies)?{supplies:normalizeSupplies(value.supplies)}:{}),...(normalizeMasks(value?.masks).owned?{masks:normalizeMasks(value.masks)}:{}),...(normalizeMasks(value?.gloves).owned?{gloves:normalizeMasks(value.gloves)}:{}),...(trips?{trips}:{}),...(normalizeClock(value?.clock)?{clock:normalizeClock(value.clock)}:{}),...(away?{away}:{}),...(resale?{resale}:{}),...(armor.items.length?{armor}:{}),...(blades.items.length?{blades}:{}),...(papers.items.length?{papers}:{}),...(valuables.length?{valuables}:{}),...(brokerVisits?{brokerVisits}:{}),...(Object.keys(supplyRequests.active).length||supplyRequests.messages.length?{supplyRequests}:{}),...(Object.keys(brokerTies).length?{brokerTies}:{}),...recruitment,...temporaryHire,...personnelDeployment,...companyCheckpoint,...(Object.keys(mercenaryWounds).length?{mercenaryWounds}:{}),...(Object.keys(mercenaryInjuries).length?{mercenaryInjuries}:{}),...(value?.mercenaryFinance?{mercenaryFinance:normalizeAdvanceFinance(value.mercenaryFinance,issued,count(value?.settled))}:{}),...(value?.mercenary?{mercenary:normalizeMercenary(value.mercenary,issued,count(value?.settled))}:{}),...(jammerDeployment?{jammerDeployment}:{}),...roundDeployment,...(deployment?{weaponDeployment:deployment}:{}),weaponInstances:instances.ok?instances.ledger:null,...(recon?{recon}:{}),...(prep?{prep}:{}),...(betranRecon?{betranRecon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)).filter(id=>Object.hasOwn(equipmentUnits.weapons,id)),...(starterUnitsSold(value?.starterUnitsSold)?{starterUnitsSold:starterUnitsSold(value.starterUnitsSold)}:{}),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),gadgetStock:normalizeGadgetStock(fresh?{jammers:0,vendorJammers:1}:value?.gadgetStock),ammoWarehouse:1,ammoStock,vendorStock:fresh?initialNexoStock():normalizeVendorStock(value?.vendorStock),nexoReputation,nexoSpecialOffer:normalizeSpecialOffer(value?.nexoSpecialOffer),equipmentUnits};
 }
 export function readEconomy(storage){
  const choices=readDeployment(storage);let data=null;
@@ -679,6 +680,14 @@ export function buyReconnaissance(storage,key,expectedTier){
  if(quote.tier!==expectedTier)return reject('stale');
  const next={...record,balance:record.balance-quote.cost,recon:{key,issued:record.issued,tier:quote.tier+1}};
  return writeEconomy(storage,next)?{accepted:true,record:next}:reject('storage');
+}
+
+// Something arranged for tonight: paid now, and only good for this job.
+export function buyPreparation(storage,key,id){
+ const record=readEconomy(storage),quote=prepQuote(record,key,id);
+ if(!quote.ok)return {accepted:false,reason:quote.reason,record};
+ const next={...record,balance:record.balance-quote.cost,prep:{key,issued:record.issued,id}};
+ return writeEconomy(storage,next)?{accepted:true,record:next}:{accepted:false,reason:'storage',record};
 }
 
 export function changeMagazines(storage,action,target,expected){

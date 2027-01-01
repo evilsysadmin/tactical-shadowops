@@ -1,10 +1,25 @@
-#campaign-casebook{width:min(920px,94vw);max-height:88vh;overflow:auto;background:#18231f;color:#e3ddc9;border:1px solid #6f7a60;padding:0;box-shadow:0 12px 45px #000b}
-#campaign-casebook::backdrop{background:#080e10ba}
-#campaign-casebook>header{display:flex;justify-content:space-between;align-items:center;padding:16px 22px;background:#232f26;border-bottom:1px solid #6f7a60;position:sticky;top:0;z-index:1}
-#campaign-casebook h2{margin:0;font:600 19px/1.2 inherit}
-.casebook-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:18px}
-.casebook-file{background:#222e26;border:1px solid #465447;padding:14px;min-width:0}
-.casebook-file:first-child{grid-column:1/-1}.casebook-file h3{margin:0 0 8px;color:#e4c990;font-size:16px}.casebook-file p{margin:6px 0 12px;color:#bac2b0;line-height:1.4;font-size:14px}
-.casebook-file ol{padding:0;list-style:none;margin:0;display:grid;gap:6px}.casebook-file li{display:flex;align-items:center;gap:10px;border-top:1px solid #435145;padding:8px 0;min-width:0}.casebook-file li>div{flex:1;min-width:0}.casebook-file li small{display:block;color:#aab6ab;overflow-wrap:anywhere}.casebook-status{font-size:11px;color:#a6b0a9;min-width:68px}.casebook-file li[data-state=complete] .casebook-status{color:#a1d6b1}.casebook-file li[data-state=available] .casebook-status{color:#ecd49b}.casebook-file li[data-state=failed] .casebook-status{color:#ebae90}
-#campaign-casebook button{padding:7px 10px;background:#364336;color:#eadfba;border:1px solid #77816b;cursor:pointer;white-space:nowrap}#campaign-casebook button:hover{border-color:#e4c990}
-.casebook-recovery{border-color:#8f7951}@media(max-width:650px){.casebook-body{grid-template-columns:1fr;padding:10px}.casebook-file li{gap:6px}.casebook-status{min-width:60px}}
+/* A cork board with photos and slips of paper, not a table of states. */
+#campaign-casebook{width:min(1120px,95vw);max-width:none;max-height:92vh;overflow:auto;padding:16px 22px 22px;border:12px solid #4a3019;border-radius:3px;color:#23170c;
+ background:radial-gradient(circle at 20% 30%,#0000 0 2px,#5b3b1c3d 2px 3px,#0000 3px) 0 0/13px 11px,radial-gradient(circle at 70% 60%,#0000 0 1px,#3d26104d 1px 2px,#0000 2px) 0 0/9px 15px,radial-gradient(ellipse at 50% 20%,#c1935a,#8d6335 75%);box-shadow:inset 0 0 50px #2a180999,0 14px 50px #000c}
+#campaign-casebook::backdrop{background:#050302c9}
+#campaign-casebook h2{display:inline-block;margin:0 0 14px;padding:5px 16px 6px;background:#f2e6c6;color:#23170c;font:400 1.5rem/1.2 'Depot Marker','Comic Sans MS',cursive;transform:rotate(-1.2deg);box-shadow:0 2px 5px #0006}
+#campaign-casebook button{min-height:34px;padding:5px 12px;border:1px solid #4a2d14;border-radius:2px;background:#3a2412;color:#f6e8c8;font:600 .86rem/1.2 system-ui,sans-serif;cursor:pointer}
+#campaign-casebook button:hover:not(:disabled){background:#5a381c}#campaign-casebook button:disabled{opacity:.5;cursor:default}
+#campaign-casebook .casebook-close{position:absolute;right:20px;top:18px}
+.casebook-body{display:flex;flex-wrap:wrap;gap:20px 22px;align-items:flex-start}
+.casebook-file{position:relative;box-sizing:border-box;flex:1 1 290px;max-width:350px;min-width:0;padding:14px 15px 10px;background:linear-gradient(170deg,#f6ecd2,#e6d5ac);box-shadow:0 4px 9px #0007}
+.casebook-file::before{content:'';position:absolute;z-index:1;left:50%;top:-6px;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff9c86,#b32313 55%,#6c1108);box-shadow:1px 4px 3px #0007}
+.casebook-file[data-tilt='0']{transform:rotate(-.7deg)}.casebook-file[data-tilt='1']{transform:rotate(.6deg)}.casebook-file[data-tilt='2']{transform:rotate(-.3deg)}
+.casebook-photo{margin:0 0 10px;padding:6px 6px 14px;background:#fdfaf2;box-shadow:0 2px 5px #0005;transform:rotate(1deg)}
+.casebook-photo img{display:block;width:100%;height:88px;object-fit:cover;filter:sepia(.25) contrast(1.05)}
+.casebook-file h3{margin:0 0 4px;color:#7c1f10;font:400 1.3rem/1.15 'Depot Marker','Comic Sans MS',cursive}
+.casebook-file p{margin:0 0 8px;color:#3a2a18;font:italic 1rem/1.35 Georgia,serif}
+.casebook-file ol{margin:0;padding:0;list-style:none}
+.casebook-file li{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:4px 0;color:#3a2a18}
+.casebook-file li strong{color:#23170c;font:400 1.08rem/1.25 'Depot Marker','Comic Sans MS',cursive}
+.casebook-file li small{display:block;color:#5b452b;font:italic .93rem/1.3 Georgia,serif}
+.casebook-file li[data-state=complete] strong{text-decoration:line-through;text-decoration-color:#7c1f10;text-decoration-thickness:2px}
+#campaign-casebook .casebook-file li button{flex:none;min-height:30px;padding:4px 9px;font-size:.8rem}
+.casebook-said{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.casebook-note{flex:0 1 250px;background:linear-gradient(170deg,#f3dc83,#e2c35b)}.casebook-note>strong{color:#23170c;font:400 1.15rem/1.2 'Depot Marker','Comic Sans MS',cursive}
+@media(max-width:650px){#campaign-casebook{padding:12px;border-width:7px}.casebook-file{max-width:none}}

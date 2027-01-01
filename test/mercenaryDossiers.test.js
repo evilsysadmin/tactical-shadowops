@@ -58,7 +58,7 @@ test('contract transmission announces only durable settlement and actual new off
  const message=contractOutcomeTransmission(before,result,id,1);
  assert.equal(message.success,true);
  assert.equal(message.title,'CONTRATO CUMPLIDO');
- assert.deepEqual(message.newJobs,['rook-docks']);
+ assert.deepEqual(message.newJobs,['rook-docks','rook-warehouse-mark','rook-club-locked']);
  assert.match(message.message,/Manifiesto de carga/);
  assert.equal(contractOutcomeTransmission(before,{accepted:false,record},id,1),null);
  assert.equal(contractOutcomeTransmission(before,result,id,2),null);
@@ -68,7 +68,7 @@ test('contract transmission announces only durable settlement and actual new off
  const failure=contractOutcomeTransmission(before,{accepted:true,record:failed},id,1);
  assert.equal(failure.success,false);
  assert.equal(failure.title,'CONTRATO FALLIDO');
- assert.deepEqual(failure.newJobs,['rook-docks']);
+ assert.deepEqual(failure.newJobs,['rook-docks','rook-warehouse-mark','rook-club-locked']);
 });
 test('contract transmission never announces an already available offer as new',()=>{
  const id='rook-warehouse',before={issued:5,settled:4,mercenary:{reputation:100,active:{id,run:5}}};

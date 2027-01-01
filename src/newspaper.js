@@ -19,6 +19,9 @@ export function openNewspaper(story,{done=()=>{},leave='Dejarlo en la mesa'}={},
   if(story.note.call)note.append(make('p','newspaper-call',story.note.call));
   small.setAttribute('aria-label','Breves');small.append(...story.briefs.map(t=>make('li','',t)));
   body.append(photo,copy,note);
+  // The rest of the column runs under the photograph; a crowded day gets less.
+  const more=(story.story??[]).slice(0,story.inside?.length?3:99);
+  if(more.length){const column=make('div','newspaper-story');column.append(...more.map(t=>make('p','',t)));body.append(column);}
   // The day's other jobs take the room of the small ads.
   if(story.inside?.length){small.className='newspaper-inside';small.setAttribute('aria-label','También en portada');small.replaceChildren(...story.inside.map(s=>{const li=make('li');li.append(make('h3','',s.headline),make('p','',s.lead));return li;}));if(story.more)small.lastChild.append(make('p','newspaper-more','Y '+(story.more===1?'otro suceso':story.more+' sucesos más')+' en páginas interiores.'));}
   sheet.replaceChildren(mast,headline,body,small,close);

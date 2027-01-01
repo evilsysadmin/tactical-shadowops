@@ -19,7 +19,7 @@ test('the desk always holds what the hideout pins up, the advised job and both r
  }
 });
 test('jobs left out take their turn after other operations',()=>{
- const seen=new Set();for(let settled=0;settled<30;settled++)for(const j of deskJobs(company(34,settled)))seen.add(j.id);
+ const seen=new Set();for(let settled=0;settled<sideJobOffers(company(34)).length;settled++)for(const j of deskJobs(company(34,settled)))seen.add(j.id);
  for(const j of sideJobOffers(company(34)))if(!j.conflictGroup)assert.ok(seen.has(j.id),j.id);
 });
 test('a call from the phone box is one more job, never instead of another',()=>{

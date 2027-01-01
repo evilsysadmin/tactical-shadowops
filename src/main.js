@@ -97,6 +97,7 @@ import {CAMPAIGN_ID,CAMPAIGN_STAGES,nextCampaignStage,resolveCampaignStage,recor
 import {DIFFICULTY_MODIFIERS,hasDifficultyModifier,toggleDifficultyModifier} from './difficultyModifiers.js';
 import {raidCountdown} from './raid.js';
 import {policeCountdown,policeOutcome} from './police.js';
+import {planCountdown,planObjective,planMark,planResult} from './missionPlan.js';
 import {siegeDone,siegeHolder,siegeLabel} from './siege.js';
 import {intimidateLabel} from './intimidate.js';
 import {isHeld} from './heldRival.js';
@@ -142,7 +143,7 @@ import {mountSitePhotos,sitePhoto} from './siteArt.js';
 import {renderNewFaces} from './newFaces.js';
 import {arrivalScene,getawayScene} from './vanScenes.js';
 import {playVanScene} from './vanSceneView.js';
-import {blame,readEditions,today,foldPaper,keepLastNight,lastNight,readLastNight,streetWitnesses,witnessBark,dailyEditions,pressEdition} from './lastNight.js';
+import {blame,readEditions,today,pressDay,foldPaper,keepLastNight,lastNight,readLastNight,streetWitnesses,witnessBark,dailyEditions,pressEdition} from './lastNight.js';
 import {openNewspaper,openPressDrawer} from './newspaper.js';
 import './debriefSheet.css';
 import {renderServiceFile} from './serviceFile.js';
@@ -331,7 +332,7 @@ setPoliceForce(jobSite(sideJob??{scenario:scenario.id})?.city);
 // Contacts' tips count on any job at that place, never inside the campaign.
 const missionHeists=wallet=>campaignStage===null&&!followupId?heistsAt(wallet,scenario.id):[];
 const heistMark=g=>{const st=heistStatus(g,squadObservesGuard(sim,g));return st&&brokerById(g.heist.broker).name+' · '+weaponDefinition(g.heist.model).name+' · '+HEIST_LABELS[st];};
-const createMission=(legacyGang=false)=>{const m=scenario.make({mode:'turns',extraMelee:!legacyGang,code:opCode,extraction,security,rescue:sideJob?.rescue,patrolsLate:patrolsLate(sideJob),contractRequiresIntel:sideJob?.requiresIntel===true,...missionEncounter()});prepareStarterDeployment(m);if(betranReconMatches(readEconomy(deploymentStorage()),sideJob))m.state.betranRecon=true;if(bindRosterToMission(m,loadedRoster)){refreshPreparationCareer(m);}m.state.difficulty=difficulty;return m;};
+const createMission=(legacyGang=false)=>{const m=scenario.make({mode:'turns',extraMelee:!legacyGang,code:opCode,extraction,security,rescue:sideJob?.rescue,plan:sideJob?.plan,patrolsLate:patrolsLate(sideJob),contractRequiresIntel:sideJob?.requiresIntel===true,...missionEncounter()});prepareStarterDeployment(m);if(betranReconMatches(readEconomy(deploymentStorage()),sideJob))m.state.betranRecon=true;if(bindRosterToMission(m,loadedRoster)){refreshPreparationCareer(m);}m.state.difficulty=difficulty;return m;};
 let briefing=true,selectingMission=!sideSelection.requested&&campaignStage===null&&!followupId,economyRun=null;
 let fieldWeaponIdentities=null;
 let smokeGfx,sim=createMission(),gfx,overlay,beacon,interior,lastEvent=0,audio,appendMode=false,lastStatus="",lastDoorEvent=0,lastWarningEvent=0,visualTime=0,pulses=[],labels=[],lastShot=0,reported=false,angles=new WeakMap();
@@ -582,6 +583,11 @@ function drawHeistMark(gfx,g){
  const status=heistStatus(g,true);if(status!=='seen'&&status!=='down')return;
  const x=g.x*S,y=g.y*S+27;gfx.lineStyle(2,0xf0b64a,.9);gfx.strokeCircle(g.x*S,g.y*S,25);
  gfx.fillStyle(0xe6dab3,1);gfx.fillRect(x-11,y,22,12);gfx.fillStyle(0x8c2a16,1);gfx.fillRect(x-7,y+3,12,3);gfx.fillRect(x-7,y+5,4,5);
+}
+// The man in the photograph: four corners around him, once seen.
+function drawPlanMark(gfx,g){
+ const x=g.x*S,y=g.y*S,r=27,c=10;gfx.lineStyle(3,g.hp>0?0xff8f6b:0x9aa39a,.95);
+ for(const u of [-1,1])for(const v of [-1,1]){gfx.lineBetween(x+u*r,y+v*r,x+u*(r-c),y+v*r);gfx.lineBetween(x+u*r,y+v*r,x+u*r,y+v*(r-c));}
 }
 function drawGuardThreat(gfx,g){
  const threat=guardThreatState(g),x=g.x*S,y=g.y*S;if(!threat)return;
@@ -1477,7 +1483,7 @@ function renderFieldOverview(report){
   copy.append(name,status,bar);li.append(portrait,copy,hp);return li;
  }));
  const rows=[
-  state.eliminateAll?['Zona',report.success?'Despejada':'Quedan '+state.guards.filter(g=>g.hp>0).length+' rivales',report.success]:[state.rescueOnly?state.rescue?.name??'Informante':'Expediente',state.rescueOnly?reportRescueStatus(state.rescue,report.success):report.success?'Asegurado':state.carrier!==null?'Se quedó por el camino':'Se quedó allí',report.success],
+  state.plan?planResult(state,report.success):state.eliminateAll?['Zona',report.success?'Despejada':'Quedan '+state.guards.filter(g=>g.hp>0).length+' rivales',report.success]:[state.rescueOnly?state.rescue?.name??'Informante':'Expediente',state.rescueOnly?reportRescueStatus(state.rescue,report.success):report.success?'Asegurado':state.carrier!==null?'Se quedó por el camino':'Se quedó allí',report.success],
   ...(state.intel&&!intelHidden(state)?[['Intel · '+state.intel.room,report.intelSecured?'Obtenida':state.intel.collected?'Recuperada en campo':intelExpired(state)?'Caducada':'Se quedó allí',report.intelSecured]]:[]),
   ['Extracción',report.success?'Confirmada':'No completada',report.success],
   ...(state.surrenders?[['Se rindieron',state.surrenders+(state.surrenders===1?' rival':' rivales'),true]]:[]),
@@ -1588,7 +1594,7 @@ function showReport(){
  renderFieldOverview(report);
  debrief.hidden=false;
  vanScene(getawayScene(report,scenario.id,economyRun),true);
- if(committed.result.accepted)keepLastNight(deploymentStorage(),lastNight(report,{scenario:scenario.id,job:sideJob,run:committed.result.record.settled,police:!!sim.state.police?.arrived,witnesses:streetWitnesses(sim.state.guards),at:today(),trail:committed.result.record.mercenary?.trail}));
+ if(committed.result.accepted)keepLastNight(deploymentStorage(),lastNight(report,{scenario:scenario.id,job:sideJob,run:committed.result.record.settled,police:!!sim.state.police?.arrived,witnesses:streetWitnesses(sim.state.guards),at:pressDay(),trail:committed.result.record.mercenary?.trail}));
  setReportBackground(debrief,true);
  debrief.querySelector('.report-body').scrollTop=0;
  // Announce the result before the next action. A repeated Enter after
@@ -2052,7 +2058,7 @@ function sync(){
  const turns=s.mode==='turns',turnReady=!turns||s.turn.stage==='player';
  announceField();
  const phase=briefing?(selectingMission?'SELECCIÓN':'BRIEFING'):s.phase==='won'?'ÉXITO':s.phase==='failed'?'FALLIDA':turns?'TURNO '+s.turn.round+' · '+(s.turn.stage==='enemy'?'ENEMIGO':turnReady?'ESCUADRA'+(s.turn.order&&s.turn.order[s.turn.slot].members.length<s.agents.length?' · '+turnOwners(s).toUpperCase():''):'ACCIÓN'):s.paused?'PAUSA TÁCTICA':'EN CURSO';
- const status=statusSegments({message:s.message,phase:[phase,...(!briefing&&s.phase==='active'?[raidCountdown(s),policeCountdown(s),siegeLabel(s,s.turn?.round),alarmCountdown()]:[])].filter(Boolean).join(' · '),seconds:Math.floor(s.time),state:s});
+ const status=statusSegments({message:s.message,phase:[phase,...(!briefing&&s.phase==='active'?[raidCountdown(s),policeCountdown(s),siegeLabel(s,s.turn?.round),planCountdown(s),alarmCountdown()]:[])].filter(Boolean).join(' · '),seconds:Math.floor(s.time),state:s});
  const marked=s.agents.filter(a=>a.waiting||a.holdAt),ready=marked.filter(a=>a.waiting).length,holds=agents.filter(a=>a.waiting||a.holdAt).length;
  const nearby=[...sim.doors.values()].filter(d=>sim.canReachDoor(d.x,d.y)),label=doorLabel(nearby),units=s.agents.map(a=>[a.hp,operativeState(a,s.mode),a.exposure>.05,a.ap,!!a.overwatch,a.loadout.magazine,a.loadout.reserve,a.loadout.weapon,a.loadout.slots[a.loadout.activeSlot].accessory??null,nextRound(a.loadout.slots[a.loadout.activeSlot])?.quality??null,a.loadout.slots[a.loadout.activeSlot].magazineRounds?.length??null]);
  const currentSight=active&&turns?sim.currentWatch():[],visibleNames=currentSight.flatMap((source,i)=>source.guards+source.cameras?[s.agents[i].name]:[]);
@@ -2067,10 +2073,10 @@ function sync(){
  const lootTip=s.selected===-1?'Selecciona un operativo':lootReady?[lootPlan.canSelect?'Elegir material':'Saquear cuerpo',turns&&lootPlan.ap?lootPlan.ap+' AP':'',lootPlan.rounds?lootPlan.rounds+' unidades':'',lootPlan.keycard?'Tarjeta':'',lootPlan.medkit?'Botiquín':'',lootPlan.choices.map(o=>o.name).join(' · ')].filter(Boolean).join(' · '):active&&lootPlan?.reason==='capacity'?'Carga insuficiente: '+(lootPlan.load.current+lootPlan.load.added)+'/'+lootPlan.load.capacity+' u':active&&lootPlan?.reason==='budget'?'AP insuficientes para saquear':active&&lootPlan?.reason==='phase'?'Espera tu turno':'Acércate a un cuerpo sin registrar';
  if(lootButton.title!==lootTip)lootButton.title=lootButton.dataset.tip=lootTip;
  refreshTouchOrders();followMobileRoom();refreshMobileMapZoom();refreshAllyLocator();
- const snapshot=JSON.stringify([s.guards.filter(g=>g.heist).map(heistMark),raidCountdown(s),policeCountdown(s),siegeLabel(s,s.turn?.round),alarmCountdown(),touchPhone.matches,touchOrders.armed,s.keycards,radioDue,closeQuarters,status,s.selected,quiet,mixed,appendMode,s.carrier,s.eliminateAll?s.guards.filter(g=>g.hp>0).length:'',marked.length,ready,holds,label,nearby.length,units,currentSight,s.compromised,s.lockdown,s.mode,s.turn?.stage,s.agents.map(operativeCallsign),s.intel?.collected,s.intel?.room,intelHidden(s),intelRoundsRemaining(s),activePowerEvent(s)?.label,initialStandby,queued,panMode,s.paused]);if(snapshot===lastStatus)return;lastStatus=snapshot;
+ const snapshot=JSON.stringify([s.guards.filter(g=>g.heist).map(heistMark),raidCountdown(s),policeCountdown(s),siegeLabel(s,s.turn?.round),s.plan?planCountdown(s)+planObjective(s):'',alarmCountdown(),touchPhone.matches,touchOrders.armed,s.keycards,radioDue,closeQuarters,status,s.selected,quiet,mixed,appendMode,s.carrier,s.eliminateAll?s.guards.filter(g=>g.hp>0).length:'',marked.length,ready,holds,label,nearby.length,units,currentSight,s.compromised,s.lockdown,s.mode,s.turn?.stage,s.agents.map(operativeCallsign),s.intel?.collected,s.intel?.room,intelHidden(s),intelRoundsRemaining(s),activePowerEvent(s)?.label,initialStandby,queued,panMode,s.paused]);if(snapshot===lastStatus)return;lastStatus=snapshot;
  syncFieldPortraits();
- el('mission-phase').textContent=phase;el('mission-phase').parentElement.dataset.alert=String(s.compromised||s.phase==='failed');el('mission-objective').textContent=(s.eliminateAll?(s.guards.every(g=>g.hp<=0)?'ZONA DESPEJADA · VOLVED':'ZONA DE COMBATE · QUEDAN '+s.guards.filter(g=>g.hp>0).length):s.rescueOnly?(s.rescue.hp<=0?'INFORMANTE PERDIDO':s.rescue.extracted?'INFORMANTE EXTRAÍDO':!s.rescue.released?'LOCALIZA AL INFORMANTE · ARCHIVO':s.rescue.leader===null?'INFORMANTE SIN ESCOLTA · '+s.rescue.hp+' HP':'ESCOLTA · '+s.agents[s.rescue.leader].name+' · '+s.rescue.hp+' HP'):(s.siege&&!siegeDone(s)?'AGUANTAD EN '+s.siege.room.toUpperCase():s.carrier===null?'EXPEDIENTE PENDIENTE':'EXPEDIENTE RECUPERADO'))+(sideJob?.requiresBreaker?' · '+(s.security?.breakers?.some(b=>b.id===sideJob.requiresBreaker.id&&b.hacked===true)?'APAGÓN ACTIVO':'APAGÓN PENDIENTE'):'')+(sideJob?.requiresComputer?' · '+(s.security?.computers?.some(c=>c.id===sideJob.requiresComputer.id&&c.hacked===true)?'DATOS DESCARGADOS':'DATOS PENDIENTES'):'')+(activePowerEvent(s)?' · AVERÍA ELÉCTRICA':'');missionIntel.dataset.carrier=String(s.rescueOnly?!!s.rescue?.released&&s.rescue.hp>0&&s.rescue.leader!==null:s.carrier!==null);el('mission-lockdown').hidden=!s.lockdown;el('mission-radio').hidden=!radioDue;el('mission-radio').textContent=radioDue;el('mission-keycard').hidden=!s.keycards;
- const deadline=el('mission-deadline'),countdown=[extractionCountdown(s),raidCountdown(s),policeCountdown(s),siegeLabel(s,s.turn?.round)].filter(Boolean).join(' · ');deadline.hidden=!countdown;deadline.textContent=countdown;deadline.toggleAttribute('data-police-coming',!!s.police&&s.police.left!==null&&!s.police.arrived);
+ el('mission-phase').textContent=phase;el('mission-phase').parentElement.dataset.alert=String(s.compromised||s.phase==='failed');el('mission-objective').textContent=(s.plan?planObjective(s):s.eliminateAll?(s.guards.every(g=>g.hp<=0)?'ZONA DESPEJADA · VOLVED':'ZONA DE COMBATE · QUEDAN '+s.guards.filter(g=>g.hp>0).length):s.rescueOnly?(s.rescue.hp<=0?'INFORMANTE PERDIDO':s.rescue.extracted?'INFORMANTE EXTRAÍDO':!s.rescue.released?'LOCALIZA AL INFORMANTE · ARCHIVO':s.rescue.leader===null?'INFORMANTE SIN ESCOLTA · '+s.rescue.hp+' HP':'ESCOLTA · '+s.agents[s.rescue.leader].name+' · '+s.rescue.hp+' HP'):(s.siege&&!siegeDone(s)?'AGUANTAD EN '+s.siege.room.toUpperCase():s.carrier===null?'EXPEDIENTE PENDIENTE':'EXPEDIENTE RECUPERADO'))+(sideJob?.requiresBreaker?' · '+(s.security?.breakers?.some(b=>b.id===sideJob.requiresBreaker.id&&b.hacked===true)?'APAGÓN ACTIVO':'APAGÓN PENDIENTE'):'')+(sideJob?.requiresComputer?' · '+(s.security?.computers?.some(c=>c.id===sideJob.requiresComputer.id&&c.hacked===true)?'DATOS DESCARGADOS':'DATOS PENDIENTES'):'')+(activePowerEvent(s)?' · AVERÍA ELÉCTRICA':'');missionIntel.dataset.carrier=String(s.rescueOnly?!!s.rescue?.released&&s.rescue.hp>0&&s.rescue.leader!==null:s.carrier!==null);el('mission-lockdown').hidden=!s.lockdown;el('mission-radio').hidden=!radioDue;el('mission-radio').textContent=radioDue;el('mission-keycard').hidden=!s.keycards;
+ const deadline=el('mission-deadline'),countdown=[extractionCountdown(s),raidCountdown(s),policeCountdown(s),siegeLabel(s,s.turn?.round),planCountdown(s)].filter(Boolean).join(' · ');deadline.hidden=!countdown;deadline.textContent=countdown;deadline.toggleAttribute('data-police-coming',!!s.police&&s.police.left!==null&&!s.police.arrived);
  const intel=el('mission-secondary');intel.dataset.required=String(!!sim.level?.requiresIntel);intel.dataset.collected=String(!!s.intel?.collected);intel.hidden=!s.intel||intelHidden(s);intel.textContent=s.intel?(s.intel.collected?'INTEL RECUPERADA'+(sim.level?.requiresIntel&&s.carrier===null?' · EXPEDIENTE PENDIENTE':' · EXTRAE'):intelExpired(s)?'INTEL OPCIONAL · CADUCADA':(sim.level?.requiresIntel?'INTEL OBLIGATORIA · ':'INTEL OPCIONAL · ')+(s.intel.carried?'LA LLEVA UN CIVIL':s.intel.room.toUpperCase())+(intelRoundsRemaining(s)!=null?' · '+intelRoundsRemaining(s)+' RONDAS':'')):'';
  const heistLine=el('mission-heist'),wantedPieces=briefing?[]:s.guards.filter(g=>g.heist);heistLine.hidden=!wantedPieces.length;heistLine.textContent=wantedPieces.map(heistMark).join(' / ').toUpperCase();el('field-heist').hidden=heistLine.hidden;el('field-heist').textContent=heistLine.textContent;
  document.body.dataset.mode=s.mode;document.body.dataset.lockdown=String(!!s.lockdown);el('turn-help').hidden=!turns;
@@ -2270,6 +2276,7 @@ function drawSecurity(s,geometry){
  if(event){const zones=event.zones.filter(z=>!tripped.some(b=>b.zones.includes(z)));if(zones.length)tripped.push({id:'ambient-power:'+zones.join(','),zones});}
  for(const b of tripped){gfx.fillStyle(0x03070a,.38);for(const [x,y] of breakerTiles(b))gfx.fillRect(x*S,y*S,S,S);}
  for(const b of s.security.breakers||[])drawSecurityHardware(gfx,'breaker',b,S);
+ for(const c of s.security.charges||[])drawSecurityHardware(gfx,'charge',c,S,ambientPulse(visualTime,reducedMotion.matches));
  {const key=tripped.map(b=>b.id).join();if(lampScene&&key!==lampKey){lampKey=key;lampEdges?.destroy();lampEdges=drawLampEdges(lampScene);}}
  // Hiding spots: a small badge on each tall cabinet. Hollow teal = free,
  // filled teal = an operative inside, amber = a body stowed inside.
@@ -2452,11 +2459,11 @@ function render(){fieldArt();ensureWalkArt(sim.state.agents);ensureIdleArt([...s
  for(const d of sim.doors.values())drawDoor(gfx,d,sim.cell(d.x,d.y-1)==='#'&&sim.cell(d.x,d.y+1)==='#',S,sim.doorTime);
  refreshBeacon(beacon,sim,S);
  beacon.setAlpha(.85+.15*ambientPulse(visualTime,reducedMotion.matches));
- if(!s.rescueOnly&&s.carrier===null){gfx.fillStyle(0xe5bd60,.12+ambientPulse(visualTime,reducedMotion.matches)*.08);gfx.fillCircle(sim.objective.x*S,sim.objective.y*S,19);gfx.lineStyle(1,0xeacb82,.7);gfx.strokeCircle(sim.objective.x*S,sim.objective.y*S,18);}
+ if(!s.rescueOnly&&!s.plan&&s.carrier===null){gfx.fillStyle(0xe5bd60,.12+ambientPulse(visualTime,reducedMotion.matches)*.08);gfx.fillCircle(sim.objective.x*S,sim.objective.y*S,19);gfx.lineStyle(1,0xeacb82,.7);gfx.strokeCircle(sim.objective.x*S,sim.objective.y*S,18);}
  if(intelAvailable(s)){const x=s.intel.x*S,y=s.intel.y*S;gfx.fillStyle(0x79c8d1,.22);gfx.fillCircle(x,y,17);gfx.lineStyle(2,0x91e4ed,.95);gfx.strokeCircle(x,y,12);gfx.lineBetween(x-6,y,x+6,y);gfx.lineBetween(x,y-6,x,y+6);}
  if(s.siege&&!siegeDone(s))drawSiegeRoom(gfx,s.siege);
- const dossierRendered=premiumProp('dossier',s.siege?'server':'dossier',sim.objective.x*S,sim.objective.y*S,s.siege?34:28,!s.rescueOnly&&s.carrier===null);
- if(!s.rescueOnly&&s.carrier===null&&!dossierRendered){gfx.fillStyle(0xecc36b);gfx.fillRect(sim.objective.x*S-11,sim.objective.y*S-8,22,16);gfx.lineStyle(1,0x785a26);gfx.lineBetween(sim.objective.x*S-11,sim.objective.y*S-8,sim.objective.x*S,sim.objective.y*S);}
+ const dossierRendered=premiumProp('dossier',s.siege?'server':'dossier',sim.objective.x*S,sim.objective.y*S,s.siege?34:28,!s.rescueOnly&&!s.plan&&s.carrier===null);
+ if(!s.rescueOnly&&!s.plan&&s.carrier===null&&!dossierRendered){gfx.fillStyle(0xecc36b);gfx.fillRect(sim.objective.x*S-11,sim.objective.y*S-8,22,16);gfx.lineStyle(1,0x785a26);gfx.lineBetween(sim.objective.x*S-11,sim.objective.y*S-8,sim.objective.x*S,sim.objective.y*S);}
  for(const g of observed)cone(g,sightGeometry);
  drawAlarmRun(new Set(observed));
  drawSecurity(s,sightGeometry);
@@ -2472,7 +2479,7 @@ function render(){fieldArt();ensureWalkArt(sim.state.agents);ensureIdleArt([...s
  for(const a of selected)drawAgentRoute(gfx,a,true,S);
  heldWeapons.begin();
  for(const c of s.casings??[]){if(c.collected)continue;const x=c.x*S,y=c.y*S;overlay.fillStyle(0xd7b86d,.95);overlay.fillRect(x-3,y+10,3,7);overlay.lineStyle(1,0x151913,.9);overlay.strokeRect(x-3,y+10,3,7);}
- for(const g of s.guards){if(!observed.has(g)){actorSprites.get(g)?.setVisible(false);continue;}actor(g,g.mode==="suspect"||g.mode==="combat"?0xce7659:0x925a50,true);gfx=overlay;drawBodySearchMarker(gfx,g,S);if(bodyPicker.hover===g){gfx.lineStyle(3,0xffc766,.95);gfx.strokeCircle(g.x*S,g.y*S,24);}drawGuardThreat(gfx,g);drawHeistMark(gfx,g);if(g.hp>0&&g.tacticalStep){gfx.lineStyle(2,0x9ab9df,.85);gfx.strokeCircle(g.x*S,g.y*S,20);}if(s.mode==='turns'&&patrolHesitating(g,s.turn.round)){gfx.lineStyle(2,0xe5c47d,.95);gfx.strokeCircle(g.x*S,g.y*S,23);gfx.lineBetween(g.x*S,g.y*S-29,g.x*S,g.y*S-24);}if(s.mode==='turns'&&guardDisrupted(g,s.turn.round)){gfx.lineStyle(2,0xe5c47d,.95);gfx.lineBetween(g.x*S-8,g.y*S+23,g.x*S+8,g.y*S+23);}if(g.hp>0&&g.hp<100){gfx.fillStyle(0x131b20);gfx.fillRect(g.x*S-12,g.y*S+18,24,3);gfx.fillStyle(0xdb8b6b);gfx.fillRect(g.x*S-12,g.y*S+18,24*g.hp/100,3);}gfx=base;}
+ for(const g of s.guards){if(!observed.has(g)){actorSprites.get(g)?.setVisible(false);continue;}actor(g,g.mode==="suspect"||g.mode==="combat"?0xce7659:0x925a50,true);gfx=overlay;drawBodySearchMarker(gfx,g,S);if(bodyPicker.hover===g){gfx.lineStyle(3,0xffc766,.95);gfx.strokeCircle(g.x*S,g.y*S,24);}drawGuardThreat(gfx,g);drawHeistMark(gfx,g);if(g===planMark(s))drawPlanMark(gfx,g);if(g.hp>0&&g.tacticalStep){gfx.lineStyle(2,0x9ab9df,.85);gfx.strokeCircle(g.x*S,g.y*S,20);}if(s.mode==='turns'&&patrolHesitating(g,s.turn.round)){gfx.lineStyle(2,0xe5c47d,.95);gfx.strokeCircle(g.x*S,g.y*S,23);gfx.lineBetween(g.x*S,g.y*S-29,g.x*S,g.y*S-24);}if(s.mode==='turns'&&guardDisrupted(g,s.turn.round)){gfx.lineStyle(2,0xe5c47d,.95);gfx.lineBetween(g.x*S-8,g.y*S+23,g.x*S+8,g.y*S+23);}if(g.hp>0&&g.hp<100){gfx.fillStyle(0x131b20);gfx.fillRect(g.x*S-12,g.y*S+18,24,3);gfx.fillStyle(0xdb8b6b);gfx.fillRect(g.x*S-12,g.y*S+18,24*g.hp/100,3);}gfx=base;}
  for(const c of s.civilians??[]){
   const seen=squadObservesGuard(sim,c);civilianTag(c,seen);
   if(!seen){actorSprites.get(c)?.setVisible(false);continue;}

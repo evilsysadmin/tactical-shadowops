@@ -6,9 +6,13 @@ import {forceOf} from './policeForce.js';
 // What the town reads the next morning. Papers, people and events are made up.
 export const LAST_NIGHT_KEY='tactical-shadowops.last-night.v1';
 const PAPERS=Object.freeze({'Barcelona':'El Correo del Besòs','Valencia':'Diario de la Albufera','Marbella':'La Voz del Estrecho','Perpiñán':'Le Petit Catalan du Matin','Marsella':'La Gazette du Vieux-Port','Basilea':'Rheinblatt am Morgen','Luxemburgo':'Le Quotidien des Remparts','Nápoles':'Il Mattino del Porto Vecchio','Belgrado':'Savski Glasnik','Estambul':'Haliç Postası','Londres':'The Thames Evening Mail','Bangkok':'Chao Phraya Herald','Dubái':'Creek Morning News','Buenos Aires':'El Matutino del Riachuelo','Asunción':'La Tarde Guaraní'});
-const PLACE=Object.freeze({'black-envelope':'unas oficinas','warehouse-v1':'un almacén','warehouse-expanded-v1':'un almacén','lab-v1':'un laboratorio','consulate-v1':'un consulado','hotel-v1':'un hotel','bank-v1':'un banco','docks-v1':'los muelles','biker-club-v1':'un club de moteros','biker-den-v1':'un local de moteros','mall-v1':'un centro comercial','barracks-v1':'un cuartel','villa-v1':'una villa','radio-station-v1':'una emisora','desert-town-v1':'un pueblo del desierto','mountain-fort-v1':'un fortín','sahel-mine-v1':'una mina'});
+const PLACE=Object.freeze({'black-envelope':'unas oficinas','warehouse-v1':'un almacén','warehouse-expanded-v1':'un almacén','lab-v1':'un laboratorio','consulate-v1':'un consulado','hotel-v1':'un hotel','bank-v1':'un banco','docks-v1':'los muelles','biker-club-v1':'un club de moteros','biker-den-v1':'un local de moteros','mall-v1':'un centro comercial','barracks-v1':'un cuartel','villa-v1':'una villa','radio-station-v1':'una emisora','desert-town-v1':'un pueblo del desierto','mountain-fort-v1':'un fortín','sahel-mine-v1':'una mina','garage-v1':'un aparcamiento','rail-yard-v1':'un patio de trenes'});
+const PLANS=Object.freeze(['sabotage','breakout','hunt']);
 const DAY=/^\d{4}-\d\d-\d\d$/;
 export const today=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+// The presses stop at six. Whatever happens after that is tomorrow's news.
+export const PRESS_CLOSES=6;
+export const pressDay=(d=new Date())=>{const n=new Date(d);if(n.getHours()>=PRESS_CLOSES)n.setDate(n.getDate()+1);return today(n);};
 const pick=(list,n)=>list[Math.abs(n)%list.length];
 const count=(n,one,many)=>n===1?'un '+one:(n<10?['cero','un','dos','tres','cuatro','cinco','seis','siete','ocho','nueve'][n]:String(n))+' '+many;
 const start=text=>text.charAt(0).toUpperCase()+text.slice(1);
@@ -24,7 +28,7 @@ export function lastNight(report,{scenario,job=null,run,police=false,witnesses=0
  if(!report||!Number.isSafeInteger(run)||run<1)return null;
  const failed=!report.success&&report.aborted&&!report.playerShots&&!report.shots&&!report.neutralized;if(failed)return null;
  const town=trail.some(c=>c.run===run&&c.loud)?linkedTowns(trail,jobSite(job)?.city??'Barcelona')[0]:null;
- return {version:1,run,scenario:String(scenario??''),job:job?.id??null,success:report.success===true,ghost:report.ghost===true,alarm:report.alarm===true,shots:whole(report.shots),...casualties(report),...(whole(report.dead)?{dead:Math.min(whole(report.dead),whole(report.neutralized))}:{}),police:police===true,odd:!!job?.odd,...(town?{linked:town}:{}),...(whole(witnesses)?{witnesses:whole(witnesses)}:{}),...(DAY.test(at??'')?{at}:{})};
+ return {version:1,run,scenario:String(scenario??''),job:job?.id??null,success:report.success===true,ghost:report.ghost===true,alarm:report.alarm===true,shots:whole(report.shots),...casualties(report),...(whole(report.dead)?{dead:Math.min(whole(report.dead),whole(report.neutralized))}:{}),police:police===true,odd:!!job?.odd,...(town?{linked:town}:{}),...(whole(witnesses)?{witnesses:whole(witnesses)}:{}),...(PLANS.includes(report.plan)?{plan:report.plan}:{}),...(whole(report.headshots)?{headshots:whole(report.headshots)}:{}),...(whole(report.bodiesFound)?{bodies:whole(report.bodiesFound)}:{}),...(report.disabledBreakers?.length?{dark:true}:{}),...(report.rescued?{rescued:true}:{}),...(report.compromised===true?{seen:true}:{}),...(Number.isFinite(report.seconds)&&report.seconds>0?{minutes:Math.max(1,Math.min(99,Math.ceil(report.seconds/60)))}:{}),...(DAY.test(at??'')?{at}:{})};
 }
 // The arrest makes the same edition.
 export function blame(store,settled,name){const night=readLastNight(store,settled);return night&&typeof name==='string'?keepLastNight(store,{...night,blamed:name.slice(0,40)}):false;}
@@ -47,7 +51,8 @@ export function readEditions(store,settled){
  const list=filed(store).filter(v=>v.run<=settled);
  return last&&!list.some(v=>v.run===last.run)?[last,...list].map(dated):list.map(dated);
 }
-// One paper a day in each town: several jobs before the presses roll share it.
+// One paper a day, wherever the jobs were: all of them before the presses
+// close share it, under the masthead of the town with the front page.
 // A loud one takes the front page, because it sells; otherwise they go in the
 // order they happened. `cityOf` says where each one was. Newest day first.
 export const MOST_INSIDE=3;
@@ -56,12 +61,12 @@ const LOUD=12;
 export function dailyEditions(nights,cityOf=()=>''){
  const days=[];
  for(const night of nights){
-  const city=cityOf(night),same=DAY.test(night?.at??'')?days.find(d=>d.city===city&&d.at===night.at):null;
-  if(same)same.nights.push(night);else days.push({city,at:night.at,nights:[night]});
+  const same=DAY.test(night?.at??'')?days.find(d=>d.at===night.at):null;
+  if(same)same.nights.push(night);else days.push({at:night.at,nights:[night]});
  }
- return days.map(({city,nights})=>{
+ return days.map(({nights})=>{
   const order=[...nights].sort((a,b)=>a.run-b.run),top=order.reduce((a,b)=>loudness(b)>=loudness(a)?b:a),front=loudness(top)>=LOUD?top:order[0];
-  return {city,front,inside:order.filter(n=>n!==front)};
+  return {city:cityOf(front),front,inside:order.filter(n=>n!==front)};
  });
 }
 export function pressEdition({front,inside=[]},jobOf=()=>null){
@@ -70,7 +75,7 @@ export function pressEdition({front,inside=[]},jobOf=()=>null){
  const special=n=>n.blamed||ferranPrint(jobOf(n),n),told=special(front)?null:inside.find(special);
  // The number is the first one's, so it does not change during the day.
  return {...story,...(told?{note:pressStory(told,jobOf(told)).note}:{}),number:8120+Math.min(front.run,...inside.map(n=>n.run)),
-  inside:inside.slice(0,MOST_INSIDE).map(n=>{const s=pressStory(n,jobOf(n));return {headline:s.headline===story.headline?start(place(n.scenario))+', también anoche':s.headline,lead:s.lead.replace(/\banoche\b/,'esa misma noche')};}),
+  inside:inside.slice(0,MOST_INSIDE).map(n=>{const s=pressStory(n,jobOf(n));return {headline:s.headline===story.headline?start(place(n.scenario))+', también anoche':s.headline,lead:(s.city===story.city?'':s.city+'. ')+s.lead.replace(/\banoche\b/,'esa misma noche')};}),
   more:Math.max(0,inside.length-MOST_INSIDE)};
 }
 // The paper is thrown away once read; what the street saw is not.
@@ -81,6 +86,7 @@ export function pressStory(raw,job=null){
  const dead=Math.min(down,whole(night.dead)),alive=down-dead;
  const hurt=dead?start(count(dead,'hombre','hombres'))+(dead===1?' murió':' murieron')+(alive?' y '+(alive===1?'otro acabó':count(alive,'','').trim()+' más acabaron')+' en el hospital':''):down?start(count(down,'hombre','hombres'))+(down===1?' acabó en el hospital':' acabaron en el hospital'):out?start(count(out,'hombre despertó en el suelo','hombres despertaron en el suelo'))+', sin un rasguño':'No hubo heridos';
  let kind,headline,lead,quote;
+ const plan=night.success?night.plan:null;
  if(night.ghost&&dead){kind='murder';headline=pick(['Nadie oyó nada','Muerte sin testigos en '+where],n);lead='El turno de la mañana encontró la escena en '+where+'. '+hurt+'. No hay puertas forzadas ni una sola llamada de los vecinos.';quote=pick(['«Había café recién hecho.» El encargado.','«Da más miedo cuando no hay ruido.» Una vecina.'],n);}
  else if(night.success&&night.ghost){kind='ghost';headline=pick(['Nadie vio nada','Se lo llevaron y dejaron la luz apagada','La policía no se explica qué ha pasado'],n);lead='Alguien entró anoche en '+where+' y salió sin forzar una puerta ni despertar a nadie. Falta un expediente. O eso creen.';quote=pick(['«Yo estaba allí toda la noche.» El vigilante, dos veces.','«Si me dicen que ha sido un fantasma, lo firmo.» Un agente.'],n);}
  else if(night.police){kind='police';headline=pick(['Tiros con la policía en plena calle','Una noche de sirenas'],n);lead='Un asalto a '+where+' terminó a balazos con las patrullas que acudieron al aviso. '+hurt+'. '+(night.success?'Los autores escaparon en una furgoneta vieja.':'Los autores se marcharon con las manos vacías.');quote='«Conducían fatal, pero conducían.» Un vecino.';}
@@ -88,9 +94,32 @@ export function pressStory(raw,job=null){
  else if(night.alarm&&!shots&&!dead){kind='alarm';headline=pick(['Salta la alarma en '+where,'Una alarma, muchas carreras y ningún tiro'],n);lead='La alarma de '+where+' despertó anoche a medio barrio. '+hurt+'. Cuando llegó la primera patrulla ya no quedaba nadie.';quote=pick(['«Pensé que era otra vez el coche del cuarto.» Una vecina.','«Corrían mucho y callaban más.» Un taxista.'],n);}
  else if(night.alarm||shots>=8||down>=4||dead>=2){kind='loud';headline=pick(['Batalla campal en '+where,'«Parecía Año Nuevo»','Tiroteo de madrugada'],n);lead='Los vecinos llamaron por decenas. '+hurt+(shots?' y se recogieron casquillos por todas partes':'')+'. El dueño asegura que allí no guardaba nada de valor.';quote=pick(['«Primero uno, luego muchos.» Una vecina.','«Mi perro no ha salido de debajo de la cama.» Un vecino.'],n);}
  else{kind='quiet';headline=pick(['Extraño robo en '+where,'Un golpe rápido y pocas ganas de hablar'],n);lead='Alguien se llevó anoche unos papeles de '+where+'. '+hurt+', pero nadie recuerda ninguna cara.';quote='«Iban con prisa. Educados, eso sí.» Un testigo.';}
+ if(plan&&PLAN_NEWS[plan]&&!(night.ghost&&dead)){const told=PLAN_NEWS[plan](where,night);headline=pick(told.headlines,n);lead=told.lead+' '+(plan==='sabotage'&&!down&&!out?'No hubo heridos':hurt)+'.'+(night.police?' Las patrullas llegaron a tiempo de intercambiar disparos.':'');quote=pick(told.quotes,n);}
  const seen=whole(night.witnesses)>0||night.police===true;
- return {kind,city,paper:PAPERS[city]??'El Matinal',headline,lead,quote,scenario:night.scenario,run:n,...editionDate(night.at),number:8120+n,weather:pick(HOT.includes(city)?['Sol, 33°','Bochorno, 31°','Calima, 35°','Tormenta, 28°']:['Lluvia, 11°','Nubes, 13°','Viento, 9°','Sol, 17°','Niebla, 8°'],n),
+ return {kind,city,paper:PAPERS[city]??'El Matinal',headline,lead,quote,story:chronicle(night,{where,city,dead,down,out,shots,n}),scenario:night.scenario,run:n,...editionDate(night.at),number:8120+n,weather:pick(HOT.includes(city)?['Sol, 33°','Bochorno, 31°','Calima, 35°','Tormenta, 28°']:['Lluvia, 11°','Nubes, 13°','Viento, 9°','Sol, 17°','Niebla, 8°'],n),
   note:ferranPrint(job,night)??(night.blamed?arrestNote(forceOf(city).name,where,String(night.blamed).slice(0,40)):pressNote(kind,forceOf(city).name,where,down,n,seen,dead,out,typeof night.linked==='string'?night.linked.slice(0,24):'')),faces:seen&&!night.blamed?[pick(FACES,n),pick(FACES,n+1)]:[],briefs:[CAT[(n-1)%CAT.length],pick(BRIEFS,n),pick(BRIEFS,n+5)]};
+}
+// Jobs that were not about a folder are not told as if one were missing.
+const PLAN_NEWS=Object.freeze({
+ sabotage:(where)=>({headlines:['Explosiones en '+where,'Tres estallidos y una nube de polvo'],lead:'Varias explosiones casi simultáneas destrozaron anoche '+where+'.',quotes:['«Se me cayeron los platos. Los buenos.» Una vecina.','«Alguien sabía muy bien dónde ponerlas.» Un bombero.']}),
+ breakout:(where)=>({headlines:['Salieron por la puerta','Mucho ruido por dos que se fueron'],lead:'Dos personas abandonaron anoche '+where+' contra la voluntad de quienes las retenían.',quotes:['«Entrar, entraron invitados.» Un cliente.','«Cuando abrimos ya no había nadie.» Uno que no quiso dar su nombre.']}),
+ hunt:(where,night)=>({headlines:['Iban a por uno','Ajuste de cuentas en '+where],lead:'Alguien entró anoche en '+where+' buscando a un hombre concreto, y lo encontró'+(whole(night.dead)?'.':' con vida.'),quotes:['«No miraron ni la caja.» El encargado.','«Tenía la maleta hecha.» Un compañero.']})
+});
+// The rest of the column: what anybody could have seen, heard or counted.
+// Nothing here that only the police know; that stays in their report.
+function chronicle(night,{where,city,dead,down,out,shots,n}){
+ const lines=[],people=down+out,hour=pick(['Pasaba la una','Eran cerca de las dos','Faltaba poco para las tres','Acababan de dar las cuatro'],n);
+ lines.push(hour+' cuando '+(night.alarm?'la alarma de '+where+' sacó a los vecinos a los balcones':shots?'en '+where+' se oyó '+(shots===1?'un disparo suelto':shots<5?'un puñado de disparos':'un tiroteo que nadie confundió con petardos'):night.plan==='sabotage'&&night.success?'temblaron los cristales de media calle':'todo seguía en calma en '+where)+'. '+(night.minutes?night.minutes<=3?'En tres minutos se había acabado.':'Según los relojes del barrio, el asunto duró unos '+night.minutes+' minutos.':''));
+ if(night.dark)lines.push('Parte del edificio se quedó sin luz poco antes. La compañía eléctrica asegura que la avería no fue suya.');
+ if(people)lines.push((dead?'Las ambulancias hicieron '+(people===1?'un solo viaje, sin prisa':'varios viajes, alguno sin sirena'):down?'Una ambulancia atendió a los heridos en la misma acera':'Los sanitarios repartieron hielo y poco más')+'. '+(people===1?'La única víctima trabajaba':'Las víctimas trabajaban')+' allí, aunque nadie sabe explicar en qué.');
+ if(night.rescued)lines.push('Varios testigos vieron salir a una persona más de las que entraron. Iba por su propio pie.');
+ if(whole(night.bodies))lines.push(whole(night.bodies)===1?'Fue un compañero quien encontró al primer caído, detrás de una puerta.':'Sus propios compañeros los fueron encontrando, uno detrás de otro.');
+ if(night.police)lines.push('La calle siguió cortada hasta el amanecer y dos coches patrulla acabaron en el taller.');
+ else if(night.ghost)lines.push('No hay cristales rotos, ni cerraduras dañadas, ni una sola descripción. El seguro ha pedido que se lo cuenten otra vez.');
+ else if(night.seen&&!whole(night.witnesses))lines.push('Hay quien dice haber visto a dos personas. Las descripciones coinciden en que eran dos.');
+ if(whole(night.witnesses))lines.push('En el barrio hablan de caras conocidas, pero solo en voz baja y nunca delante de un uniforme.');
+ lines.push(pick(['El dueño no ha querido hacer declaraciones y ha cambiado la cerradura.','A mediodía ya habían barrido la entrada. En '+city+' estas cosas se barren pronto.','Este periódico llamó tres veces al responsable. A la tercera contestó un fax.','El bar de enfrente abrió una hora antes y se quedó sin cruasanes.'],n));
+ return lines;
 }
 // What a press office lets out: that it happened, how many were hurt and that
 // they are working on it. Whatever else they know, they keep.

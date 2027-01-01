@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {SIDE_JOBS} from '../src/mercenarySideJobs.js';
-import {readEditions,MOST_EDITIONS,foldPaper,keepLastNight,lastNight,pressStory,readLastNight,streetWitnesses,witnessBark,dailyEditions,pressEdition} from '../src/lastNight.js';
+import {readEditions,MOST_EDITIONS,foldPaper,keepLastNight,lastNight,pressStory,readLastNight,streetWitnesses,witnessBark,dailyEditions,pressDay,pressEdition} from '../src/lastNight.js';
 const store=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)};};
 const night=(facts,more={})=>lastNight({success:true,shots:0,neutralized:0,...facts},{scenario:'warehouse-v1',run:3,...more});
 test('the front page matches what happened',()=>{
@@ -45,12 +45,27 @@ test('a paper from before the day was printed gets one, and keeps it',()=>{
  const m=new Map(),store={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)},old={version:1,run:3,scenario:'docks-v1',job:null,success:true};m.set('tactical-shadowops.last-night.v1',JSON.stringify(old));m.set('tactical-shadowops.press.v1',JSON.stringify([old]));
  const [paper]=readEditions(store,3);assert.match(paper.at,/^\d{4}-\d\d-\d\d$/);assert.equal(JSON.parse(m.get('tactical-shadowops.press.v1'))[0].at,paper.at);
 });
-test('several jobs on one day share the paper of that town, and none is lost',()=>{
+test('there is one paper a day, wherever the jobs were, and none is lost',()=>{
  const n=(run,at,scenario='warehouse-v1',o={})=>({version:1,run,scenario,job:null,success:true,ghost:false,alarm:false,shots:1,down:1,police:false,odd:false,at,...o}),city=x=>x.scenario==='docks-v1'?'Valencia':'Barcelona';
  const days=dailyEditions([n(6,'2026-12-30','hotel-v1'),n(5,'2026-12-30'),n(4,'2026-12-30','docks-v1'),n(3,'2026-12-30'),n(2,'2026-12-29'),n(1)],city);
- assert.deepEqual(days.map(d=>[d.front.run,...d.inside.map(i=>i.run)]),[[3,5,6],[4],[2],[1]]);
- const paper=pressEdition(days[0]);assert.equal(paper.scenario,'warehouse-v1');assert.equal(paper.inside.length,2);assert.equal(paper.number,8123);assert.ok(paper.inside.every(s=>s.headline&&s.headline!==paper.headline&&!/\banoche\b.*\banoche\b/.test(s.lead)));
+ assert.deepEqual(days.map(d=>[d.front.run,...d.inside.map(i=>i.run)]),[[3,4,5,6],[2],[1]]);assert.equal(days[0].city,'Barcelona');
+ const paper=pressEdition(days[0]);assert.equal(paper.scenario,'warehouse-v1');assert.equal(paper.inside.length,3);assert.equal(paper.number,8123);assert.ok(paper.inside.every(s=>s.headline&&s.headline!==paper.headline&&!/\banoche\b.*\banoche\b/.test(s.lead)));
  assert.equal(pressEdition(days[1]).inside,undefined);const busy=pressEdition({front:n(9,'2026-12-30'),inside:[8,7,6,5,4].map(r=>n(r,'2026-12-30'))});assert.equal(busy.inside.length,3);assert.equal(busy.more,2);
+ const docks=SIDE_JOBS.find(j=>j.scenario==='docks-v1'&&!j.odd),away=pressEdition(days[0],x=>x.run===4?docks:null);assert.match(away.inside[0].lead,/^Valencia\. /,'news from elsewhere says where');
+});
+test('the presses close at six: later than that is the next day\'s paper',()=>{
+ const day=(...t)=>pressDay(new Date(...t));
+ assert.equal(day(2026,11,30,5,59),'2026-12-30');assert.equal(day(2026,11,30,6,0),'2026-12-31');assert.equal(day(2026,11,30,23,30),'2026-12-31');
+ assert.equal(day(2026,11,31,3,0),'2026-12-31','the same night, the same paper');assert.equal(day(2026,11,31,12,0),'2027-01-01','across the year');
+});
+test('the story has detail, all of it from what happened, and planned jobs are not told as thefts',()=>{
+ for(const plan of ['sabotage','breakout','hunt'])for(let run=1;run<6;run++)for(const o of [{},{ghost:true},{shots:9,alarm:true,neutralized:3,dead:1}]){
+  const s=pressStory(night({plan,seconds:400,...o},{run}));assert.doesNotMatch(s.headline+s.lead+s.story.join(' '),/expediente|papeles|undefined|NaN/);assert.ok(s.story.length>=2);
+ }
+ const loud=pressStory(night({shots:9,neutralized:3,dead:1,compromised:true,seconds:400,disabledBreakers:['x'],bodiesFound:2})).story.join(' ');
+ assert.match(loud,/7 minutos/);assert.match(loud,/sin luz/);assert.match(loud,/ambulancias/);assert.match(loud,/encontrando/);
+ const calm=pressStory(night({ghost:true,seconds:90})).story.join(' ');assert.doesNotMatch(calm,/disparo|tiroteo|ambulancia|sin luz/i);
+ for(const text of [loud,calm])assert.doesNotMatch(text,/calibre|casquillo|huella|ADN/i,'the police keep that to themselves');
 });
 test('the loudest job of the day takes the front page',()=>{
  const n=(run,o={})=>({version:1,run,scenario:'warehouse-v1',job:null,success:true,ghost:false,alarm:false,shots:0,down:0,police:false,odd:false,at:'2026-12-30',...o});

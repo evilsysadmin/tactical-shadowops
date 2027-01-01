@@ -1,6 +1,8 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'mission-plans',kind:'new',text:'Diez encargos distintos: volar un sitio y salir a tiempo, escapar de una encerrona y dar con un hombre antes de que se marche.'},
+ {id:'one-paper-a-day',kind:'improvement',text:'Un solo periódico al día, con crónicas más largas. Lo que pase después de las seis de la mañana sale en el del día siguiente.'},
  {id:'furniture-variants',kind:'improvement',text:'Los escenarios ganan doce muebles propios: bancos de laboratorio, mesas de vigilancia, armarios, cajas de carga y equipos de radio y servidores.'},
  {id:'away-nightstand',kind:'improvement',text:'Fuera de casa el almacén es la mesita del motel: lámpara, un trapo y solo lo que llevas. Sin panorama ni taller de la guarida; reparas con tu stock.'},
  {id:'briefing-dossier-fill',kind:'improvement',text:'En el briefing, la tarjeta de objetivo se estira como una página de dossier y llena la columna: se acabó el hueco oscuro entre el objetivo y la escuadra.'},
@@ -11,6 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'firing-animation',kind:'improvement',text:'Vega y Echo disparan con una secuencia de retroceso y recuperación en ocho direcciones; las armas de todos los combatientes acompañan el movimiento.'},
  {id:'deployment-variants',kind:'improvement',text:'Cada despliegue varía ligeramente: dirección de patrullas, luz y detalles de cada sala cambian con la semilla de la run, sin tocar el plano ni el objetivo.'},
  {id:'sheet-portrait-fallback',kind:'improvement',text:'Si el arte no carga, la ficha de escuadra muestra la inicial del operativo en vez de una caja vacía: siempre hay alguien al otro lado.'},
- {id:'vega-motion-refresh',kind:'improvement',text:'Vega estrena ajustes visuales en sus animaciones de carrera y movimiento en sigilo en ocho direcciones.'},
- {id:'hub-desk-objects',kind:'improvement',text:'La carpeta de expedientes y el portátil BBS son ahora objetos sobre la mesa de la radio: papel manila y pantalla encendida, no botones de dashboard.'},
 ]);

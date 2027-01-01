@@ -30,6 +30,10 @@ export function drawSecurityHardware(g,kind,device,S,pulse=.5){
   for(const v of [4,7])rect(-5,v,10,1,0x89979b,.8);
  }else if(kind==='breaker'){
   casing(18,20);rect(-5,-6,10,12,0x47535a);rect(-3,state==='disabled'?1:-5,6,4,color,.9);rect(-5,7,10,1,0x8c9797,.8);
+ }else if(kind==='charge'){
+  // Empty spot: a chalk square. Set: two sticks, a wire and a lamp.
+  if(state!=='disabled'){g.lineStyle(2*k,amber,.55+p*.4);g.strokeRect(x-11*k,y-9*k,22*k,18*k);g.lineBetween(x-5*k,y,x+5*k,y);g.lineBetween(x,y-5*k,x,y+5*k);}
+  else{rect(-10,-6,20,5,0xa8452f);rect(-10,1,20,5,0xa8452f);rect(-3,-8,6,16,0x22282b);dot(0,0,2.4,red,.5+p*.5);}
  }else if(kind==='lock'){
   casing(14,14);rect(-4,-4,8,3,0x687a80);rect(-4,-1,8,5,color,.8);dot(0,1.5,1.4,0x182127);
  }

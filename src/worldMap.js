@@ -14,6 +14,8 @@ const near=(label,lon,lat)=>Object.freeze({...HOME,label,lon,lat});
 const JOBS=Object.freeze({'odd-papers':near('Badalona',2.25,41.45),'odd-docks':near('Zona Franca',2.13,41.34),'odd-locker':near('L’Hospitalet',2.1,41.36),'odd-stall':near('El Prat',2.09,41.32),'odd-bar':near('Sabadell',2.11,41.55),'odd-van':near('Cornellà',2.07,41.35),'odd-lockin':near('Mollet',2.21,41.54),'odd-loudmouth':near('Terrassa',2.01,41.56),'iris-warehouse-rescue':at('Nápoles',14.25,40.85),'cipher-lab-audit':at('Nápoles',14.25,40.85),
  'cipher-bank-intel':at('Londres',-.12,51.5),'cipher-hotel-recon':at('Bangkok',100.5,13.75),
  'mantis-brute-mall':HOME,'rook-again-gentle':HOME,'ferran-box':HOME,'ferran-folder':HOME,'ferran-package':HOME,'ferran-report':HOME,'ferran-last':HOME,'mantis-again-gentle':at('Nápoles',14.25,40.85),'iris-hotel-guest':at('Londres',-.12,51.5),'mantis-brute-villa':at('Nápoles',14.25,40.85),'mantis-bank-ledger':HOME,'iris-consulate-archive':at('Marsella',5.37,43.3)});
+const TOWNS=Object.freeze(Object.fromEntries([...Object.values(PLACES),...Object.values(JOBS),at('Madrid',-3.7,40.42)].map(s=>[s.city,s])));
+export const citySite=city=>Object.hasOwn(TOWNS,city??'')?TOWNS[city]:null;
 export const jobSite=job=>(job&&(JOBS[job.id]??PLACES[job.scenario]))??null;
 // While all the work is within a night's drive the table shows Europe alone.
 // With something further away it takes two sheets: the world, and home drawn

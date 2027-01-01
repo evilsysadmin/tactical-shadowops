@@ -24,6 +24,14 @@ const POSTS=Object.freeze({
  'Norte de Irak':post('Puesto de control','Carretera de Erbil','desert','«Bajen. Las manos donde yo las vea.»'),
  'Afganistán':post('Retén de carretera','Paso de montaña','desert','«¿Quién os ha dicho que podéis pasar?»')
 });
+// Whoever goes another way meets other uniforms.
+const ELSEWHERE=Object.freeze({
+ 'Vuelo':city=>post('Control de equipajes','Aeropuerto · '+city,'hall','«Esta maleta tiene que pasar otra vez por la máquina.»'),
+ 'Ferry':city=>post('Policía del puerto','Terminal de ferris · '+city,'hall','«Los del coche, apártense a la derecha.»'),
+ 'Carguero':city=>post('Aduana del puerto','Muelle de carga · '+city,'hall','«Aquí no suelen bajar pasajeros.»'),
+ 'Camión':city=>post('Control de mercancías','Carretera a '+city,'road','«El albarán dice muebles. ¿Abrimos?»'),
+ 'Furgoneta':city=>post('Patrulla de carreteras','Carretera a '+city,'road','«Por aquí no pasa nadie a estas horas.»')
+});
 // In Spain nobody waits on the road, unless the town is hot.
 const PATROLS=Object.freeze({
  'Barcelona':post("Mossos d'Esquadra",'Ronda Litoral','road','«Buenas noches. Baje la ventanilla y apague el motor.»'),
@@ -40,7 +48,7 @@ export const stopChance=(job,guns=[],heat=0,craft=50,cover=null)=>jobRoute(job)?
 // door, the front door with money in the right pocket, and the goat track that
 // somebody on the other side has to show you. Empty bags leave nothing to find.
 export const PASSES=Object.freeze({open:1,bribe:.3,hidden:.12});
-export function tripChance(city,guns=[],{heat=0,craft=50,pass='open',cover=null}={}){return guns.length&&cityRoute(city)?.watch>0?Math.round(clamp(routeChance(cityRoute(city),guns,heat,craft,cover)+cityRoute(city).watch*10,0,90)*(PASSES[pass]??1)):0;}
+export function tripChance(city,guns=[],{heat=0,craft=50,pass='open',cover=null,way=null}={}){const route=cityRoute(city,way);return guns.length&&route?.watch>0?Math.round(clamp(routeChance(route,guns,heat,craft,cover)+route.watch*10,0,90)*(PASSES[pass]??1)):0;}
 function draw(job,run,salt){let n=2166136261;for(const ch of salt+'|'+job.id+'|'+run)n=Math.imul(n^ch.charCodeAt(0),16777619);n=Math.imul(n^(n>>>15),0x5bd1e995);return ((n^(n>>>13))>>>0)%100;}
 // The one that gives the crew away.
 const loudest=guns=>guns.reduce((a,b)=>a===null||concealmentOf(b)<concealmentOf(a)?b:a,null);
@@ -52,10 +60,10 @@ export function borderStop(job,guns,run,{fee=job?.pay??0,wit=50,craft=50,heat=0,
 }
 // The same uniforms, with no client behind to pay for them: whoever cannot
 // pay or talk goes on without the guns.
-export function tripStop(city,guns,trip,{wit=50,craft=50,heat=0,pass='open',balance=0,cover=null}={}){
- const chance=tripChance(city,guns,{heat,craft,pass,cover}),job={id:'viaje|'+city};if(!chance||draw(job,trip,'stop')>=chance)return null;
- const watch=cityRoute(city).watch,price=10+watch*8+guns.reduce((sum,id)=>sum+gunBribe(id,watch),0),talk=clamp(Math.round(20+clamp(wit,0,100)*.7-bulk(guns)*2+coverTalk(cover)),10,85);
- return {...POSTS[city],city,chance,price,talk,seen:loudest(guns),talked:draw(job,trip,'talk')<talk,trip:true,broke:balance<price};
+export function tripStop(city,guns,trip,{wit=50,craft=50,heat=0,pass='open',balance=0,cover=null,way=null}={}){
+ const chance=tripChance(city,guns,{heat,craft,pass,cover,way}),job={id:'viaje|'+city};if(!chance||draw(job,trip,'stop')>=chance)return null;
+ const route=cityRoute(city,way),watch=route.watch,price=10+watch*8+guns.reduce((sum,id)=>sum+gunBribe(id,watch),0),talk=clamp(Math.round(20+clamp(wit,0,100)*.7-bulk(guns)*2+coverTalk(cover)),10,85);
+ return {...(route.way===cityRoute(city).way?POSTS[city]:ELSEWHERE[route.way](city)),city,chance,price,talk,seen:loudest(guns),talked:draw(job,trip,'talk')<talk,trip:true,broke:balance<price};
 }
 export const STOP_CHOICES=Object.freeze(['pay','talk']);
 export const stopCost=(stop,choice)=>!stop?0:choice==='talk'?stop.talked?0:stop.double:stop.price;

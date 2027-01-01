@@ -16,7 +16,17 @@ const ROUTES=Object.freeze({
  'Dubái':route('Vuelo',110,30,3),'Buenos Aires':route('Vuelo',115,25,3),'Asunción':route('Avioneta',130,40,2),
  'Sahel':route('Avioneta',110,40,1),'Norte de Irak':route('Convoy',90,40,1),'Afganistán':route('Convoy',110,50,1)
 });
-export const cityRoute=city=>Object.hasOwn(ROUTES,city)?ROUTES[city]:null;
+// The long ones can be done in more than one way. A plane ticket is cheap and
+// its luggage is looked at twice; a hold or a lorry costs more and asks less.
+const OTHER=Object.freeze({
+ 'Madrid':[route('Vuelo',9,0,3)],'Basilea':[route('Vuelo',35,10,3)],'Luxemburgo':[route('Vuelo',40,10,3)],'Nápoles':[route('Vuelo',38,15,3)],
+ 'Belgrado':[route('Vuelo',65,20,3),route('Furgoneta',110,50,1)],'Estambul':[route('Vuelo',70,20,3),route('Camión',105,55,1)],
+ 'Londres':[route('Ferry',90,25,2),route('Camión',110,40,1)],'Bangkok':[route('Carguero',185,50,1)],'Dubái':[route('Carguero',130,45,1)],
+ 'Buenos Aires':[route('Carguero',140,45,1)],'Asunción':[route('Vuelo',105,25,3)]
+});
+// Without naming one it is the usual way, the one a job abroad is priced on.
+export const cityRoutes=city=>Object.hasOwn(ROUTES,city??'')?[ROUTES[city],...(OTHER[city]??[])]:[];
+export const cityRoute=(city,way=null)=>cityRoutes(city).find(r=>way===null||r.way===way)??null;
 export const jobRoute=job=>{const site=jobSite(job);return site&&site.city!==HOME.city&&ROUTES[site.city]?{city:site.city,...ROUTES[site.city]}:null;};
 // What a customs officer wants for not seeing one gun, by how much it shows.
 export const HIDING=2,MOST=.45;

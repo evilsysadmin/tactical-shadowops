@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {SIDE_JOBS} from '../src/mercenarySideJobs.js';
-import {readEditions,MOST_EDITIONS,foldPaper,keepLastNight,lastNight,pressStory,readLastNight,streetWitnesses,witnessBark,dailyEditions,pressDay,pressEdition} from '../src/lastNight.js';
+import {readEditions,MOST_EDITIONS,foldPaper,keepLastNight,lastNight,pressStory,readLastNight,streetWitnesses,witnessBark,dailyEditions,papersIn,pressDay,pressEdition} from '../src/lastNight.js';
 const store=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)};};
 const night=(facts,more={})=>lastNight({success:true,shots:0,neutralized:0,...facts},{scenario:'warehouse-v1',run:3,...more});
 test('the front page matches what happened',()=>{
@@ -45,13 +45,12 @@ test('a paper from before the day was printed gets one, and keeps it',()=>{
  const m=new Map(),store={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)},old={version:1,run:3,scenario:'docks-v1',job:null,success:true};m.set('tactical-shadowops.last-night.v1',JSON.stringify(old));m.set('tactical-shadowops.press.v1',JSON.stringify([old]));
  const [paper]=readEditions(store,3);assert.match(paper.at,/^\d{4}-\d\d-\d\d$/);assert.equal(JSON.parse(m.get('tactical-shadowops.press.v1'))[0].at,paper.at);
 });
-test('there is one paper a day, wherever the jobs were, and none is lost',()=>{
+test('there is one paper a day in each town, and none is lost',()=>{
  const n=(run,at,scenario='warehouse-v1',o={})=>({version:1,run,scenario,job:null,success:true,ghost:false,alarm:false,shots:1,down:1,police:false,odd:false,at,...o}),city=x=>x.scenario==='docks-v1'?'Valencia':'Barcelona';
  const days=dailyEditions([n(6,'2026-12-30','hotel-v1'),n(5,'2026-12-30'),n(4,'2026-12-30','docks-v1'),n(3,'2026-12-30'),n(2,'2026-12-29'),n(1)],city);
- assert.deepEqual(days.map(d=>[d.front.run,...d.inside.map(i=>i.run)]),[[3,4,5,6],[2],[1]]);assert.equal(days[0].city,'Barcelona');
- const paper=pressEdition(days[0]);assert.equal(paper.scenario,'warehouse-v1');assert.equal(paper.inside.length,3);assert.equal(paper.number,8123);assert.ok(paper.inside.every(s=>s.headline&&s.headline!==paper.headline&&!/\banoche\b.*\banoche\b/.test(s.lead)));
+ assert.deepEqual(days.map(d=>[d.front.run,...d.inside.map(i=>i.run)]),[[3,5,6],[4],[2],[1]]);assert.deepEqual(days.map(d=>d.city),['Barcelona','Valencia','Barcelona','Barcelona']);
+ const paper=pressEdition(days[0]);assert.equal(paper.scenario,'warehouse-v1');assert.equal(paper.inside.length,2);assert.equal(paper.number,8123);assert.ok(paper.inside.every(s=>s.headline&&s.headline!==paper.headline&&!/\banoche\b.*\banoche\b/.test(s.lead)));
  assert.equal(pressEdition(days[1]).inside,undefined);const busy=pressEdition({front:n(9,'2026-12-30'),inside:[8,7,6,5,4].map(r=>n(r,'2026-12-30'))});assert.equal(busy.inside.length,3);assert.equal(busy.more,2);
- const docks=SIDE_JOBS.find(j=>j.scenario==='docks-v1'&&!j.odd),away=pressEdition(days[0],x=>x.run===4?docks:null);assert.match(away.inside[0].lead,/^Valencia\. /,'news from elsewhere says where');
 });
 test('the presses close at six: later than that is the next day\'s paper',()=>{
  const day=(...t)=>pressDay(new Date(...t));
@@ -79,4 +78,12 @@ test('knocked out or lying down is not hurt, and an alarm is not a shoot-out',()
  assert.match(paper({neutralized:1,takedowns:1}).note.text,/Una persona fue reducida/);
  const mixed=lastNight({...base,shots:5,neutralized:4,takedowns:2,dead:1},{scenario:'warehouse-v1',run:9});assert.equal(mixed.down,2);assert.equal(mixed.out,2);assert.match(pressStory(mixed).lead,/murió/);
  const old={version:1,run:9,scenario:'warehouse-v1',success:true,shots:0,down:2};assert.doesNotMatch(pressStory(old).lead,/hospital/,'papers already printed are put right');assert.match(pressStory({...old,shots:6}).lead,/hospital/);
+});
+test('a paper is read only in the town where it happened, and waits there unread',()=>{
+ const s=store(),cityOf=x=>x.scenario==='docks-v1'?'Valencia':'Barcelona',on=(run,scenario)=>keepLastNight(s,night({shots:3},{run,scenario,at:'2027-01-02'})),at=(settled,city)=>papersIn(dailyEditions(readEditions(s,settled),cityOf),city);
+ on(1,'warehouse-v1');assert.equal(at(1,'Barcelona').fresh.front.run,1);assert.deepEqual(at(1,'Madrid'),{fresh:null,old:[]});
+ on(2,'docks-v1');assert.equal(at(2,'Barcelona').fresh.front.run,1,'still on the mat');assert.ok(foldPaper(s,2,at(2,'Barcelona').fresh));
+ assert.equal(at(2,'Barcelona').fresh,null);assert.equal(at(2,'Barcelona').old.length,1);assert.equal(readLastNight(s,2).read,undefined,'the other one has not been read');
+ assert.equal(at(2,'Valencia').fresh.front.run,2);foldPaper(s,2,at(2,'Valencia').fresh);assert.equal(at(2,'Valencia').fresh,null);
+ on(3,'hotel-v1');const again=at(3,'Barcelona').fresh;assert.deepEqual([again.front.run,...again.inside.map(n=>n.run)],[1,3],'another job the same day: a second look at the same paper');
 });

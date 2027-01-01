@@ -1,10 +1,11 @@
+import {gameNow} from './gameClock.js';
 import {accessoryFor,isSuppressor} from './accessoryCatalog.js';
 import {WORN_AS,wearTier} from './weaponWear.js';
 import {assetUrl} from './assetUrl.js';
 import {findRows} from './valuables.js';
 import {conditionWanted} from './weaponConditionEffects.js';
 import {tieOf,trustLevel,TRUST_LEVELS,MAX_TRUST} from './brokerTies.js';
-import {HOME_ZONE,ZONES,cityPhoto,localTime,travelQuote} from './travel.js';
+import {HOME_ZONE,ZONES,cityPhoto,localTime,cheapestTrip} from './travel.js';
 import {bossGunWord} from './bossGun.js';
 import {BROKERS,HOME_CITY,brokerCities,brokerHere,brokerOrder,brokerById,brokerWord,brokerOffers,brokerSaleRows,bladeSaleRows} from './brokers.js';
 import {openHeists} from './heist.js';
@@ -116,10 +117,10 @@ export function createBrokerMarket({getWallet,getSaved=()=>({}),getChoices,trade
   if(!near){
    const city=brokerCities(current)[0],home=city===HOME_CITY,far=make('section','broker-far');
    if(cityPhoto(city))far.style.setProperty('--place','url("'+assetUrl(cityPhoto(city))+'")');
-   far.append(make('strong','',city.toUpperCase()),make('time','',localTime(home?HOME_ZONE:ZONES[city])));
+   far.append(make('strong','',city.toUpperCase()),make('time','',localTime(home?HOME_ZONE:ZONES[city],gameNow(wallet))));
    // From abroad every road goes through home first.
-   if(wallet.away)far.append(button('Volver a casa · '+Math.min(wallet.balance,travelQuote(wallet.away.city).back)+' €',()=>travel()));
-   else far.append(button('Preparar viaje · desde '+travelQuote(city).total+' €',()=>travel(city)));
+   if(wallet.away)far.append(button('Volver a casa · desde '+Math.min(wallet.balance,cheapestTrip(wallet.away.city,true))+' €',()=>travel()));
+   else far.append(button('Preparar viaje · desde '+cheapestTrip(city)+' €',()=>travel(city)));
    // Halfway through preparing a job nobody leaves town.
    if(!canTravel())far.querySelector('button').remove();
    body.removeAttribute('data-line');if(broker.desk){face.remove();talk.querySelector('.broker-greet').textContent='Aquí la línea no es segura. Desde casa.';}body.replaceChildren(intro,far);counters=[];return;

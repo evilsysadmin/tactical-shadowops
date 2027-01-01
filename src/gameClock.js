@@ -1,0 +1,22 @@
+import {cityRoute,jobRoute} from './jobExpenses.js';
+import {HOME,citySite} from './worldMap.js';
+// The crew lives by the real clock, plus every hour it has spent on the road.
+// The record keeps only those hours, so the calendar never goes back.
+// How long a road is comes from the map: the real distance from home, a little
+// longer than a straight line, at the pace of whatever the crew travels in.
+const pace=(speed,wait,detour=1.25)=>Object.freeze({speed,wait,detour});
+export const PACES=Object.freeze({'Furgoneta':pace(85,0),'Autobús nocturno':pace(75,1),'Coche de alquiler':pace(100,0),'Tren nocturno':pace(95,1),'Ferry':pace(40,3,1.1),'Camión':pace(65,4),'Carguero':pace(35,10,1.4),'Vuelo':pace(780,4,1.05),'Avioneta':pace(380,2,1.05),'Convoy':pace(55,8)});
+const rad=v=>v*Math.PI/180;
+export function kilometres(a,b){
+ const h=Math.sin(rad(b.lat-a.lat)/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(rad(b.lon-a.lon)/2)**2;return 2*6371*Math.asin(Math.sqrt(h));
+}
+const HOUR=36e5;
+export const normalizeClock=v=>Number.isSafeInteger(v)&&v>0?Math.min(v,1e6):0;
+export function tripHours(city,way=null){
+ const to=citySite(city),p=PACES[cityRoute(city,way)?.way];if(!to||!p)return 0;
+ return Math.max(1,Math.round(kilometres(HOME,to)*p.detour/p.speed+p.wait));
+}
+// One way to a job from home; whoever already sleeps in that town walks there.
+export const jobHours=(record,job)=>record?.away?0:tripHours(jobRoute(job)?.city);
+export const gameNow=(record,extra=0,now=Date.now())=>new Date(now+(normalizeClock(record?.clock)+extra)*HOUR);
+export const hoursWords=h=>h<24?h+' h':Math.floor(h/24)+(h<48?' día':' días')+(h%24?' y '+h%24+' h':'');

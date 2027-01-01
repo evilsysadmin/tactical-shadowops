@@ -2,6 +2,7 @@ import {isUnderworld} from './enemyProfiles.js';
 import {jobSite} from './worldMap.js';
 import {linkedTowns} from './linkedCases.js';
 import {ferranPrint} from './ferran.js';
+import {faceById} from './oldFaces.js';
 import {forceOf} from './policeForce.js';
 // What the town reads the next morning. Papers, people and events are made up.
 export const LAST_NIGHT_KEY='tactical-shadowops.last-night.v1';
@@ -30,7 +31,7 @@ export function lastNight(report,{scenario,job=null,run,police=false,witnesses=0
  if(!report||!Number.isSafeInteger(run)||run<1)return null;
  const failed=!report.success&&report.aborted&&!report.playerShots&&!report.shots&&!report.neutralized;if(failed)return null;
  const town=trail.some(c=>c.run===run&&c.loud)?linkedTowns(trail,jobSite(job)?.city??'Barcelona')[0]:null;
- return {version:1,run,scenario:String(scenario??''),job:job?.id??null,success:report.success===true,ghost:report.ghost===true,alarm:report.alarm===true,shots:whole(report.shots),...withoutHim(casualties(report),report.capture),...(report.capture==='alive'?{taken:true}:{}),...(whole(report.dead)?{dead:Math.min(whole(report.dead),whole(report.neutralized))}:{}),police:police===true,odd:!!job?.odd,...(town?{linked:town}:{}),...(whole(witnesses)?{witnesses:whole(witnesses)}:{}),...(PLANS.includes(report.plan)?{plan:report.plan}:{}),...(whole(report.headshots)?{headshots:whole(report.headshots)}:{}),...(whole(report.bodiesFound)?{bodies:whole(report.bodiesFound)}:{}),...(report.disabledBreakers?.length?{dark:true}:{}),...(report.rescued?{rescued:true}:{}),...(report.compromised===true?{seen:true}:{}),...(Number.isFinite(report.seconds)&&report.seconds>0?{minutes:Math.max(1,Math.min(99,Math.ceil(report.seconds/60)))}:{}),...(DAY.test(at??'')?{at}:{})};
+ return {version:1,run,scenario:String(scenario??''),job:job?.id??null,success:report.success===true,ghost:report.ghost===true,alarm:report.alarm===true,shots:whole(report.shots),...withoutHim(casualties(report),report.capture),...(report.capture==='alive'?{taken:true}:{}),...(report.face?.end==='dead'&&faceById(report.face.id)?{fallen:report.face.id}:{}),...(whole(report.dead)?{dead:Math.min(whole(report.dead),whole(report.neutralized))}:{}),police:police===true,odd:!!job?.odd,...(town?{linked:town}:{}),...(whole(witnesses)?{witnesses:whole(witnesses)}:{}),...(PLANS.includes(report.plan)?{plan:report.plan}:{}),...(whole(report.headshots)?{headshots:whole(report.headshots)}:{}),...(whole(report.bodiesFound)?{bodies:whole(report.bodiesFound)}:{}),...(report.disabledBreakers?.length?{dark:true}:{}),...(report.rescued?{rescued:true}:{}),...(report.compromised===true?{seen:true}:{}),...(Number.isFinite(report.seconds)&&report.seconds>0?{minutes:Math.max(1,Math.min(99,Math.ceil(report.seconds/60)))}:{}),...(DAY.test(at??'')?{at}:{})};
 }
 // The arrest makes the same edition.
 export function blame(store,settled,name){const night=readLastNight(store,settled);return night&&typeof name==='string'?keepLastNight(store,{...night,blamed:name.slice(0,40)}):false;}
@@ -53,8 +54,8 @@ export function readEditions(store,settled){
  const list=filed(store).filter(v=>v.run<=settled);
  return last&&!list.some(v=>v.run===last.run)?[last,...list].map(dated):list.map(dated);
 }
-// One paper a day, wherever the jobs were: all of them before the presses
-// close share it, under the masthead of the town with the front page.
+// One paper a day in each town: every job there before the presses close
+// shares it. Nobody sells it anywhere else.
 // A loud one takes the front page, because it sells; otherwise they go in the
 // order they happened. `cityOf` says where each one was. Newest day first.
 export const MOST_INSIDE=3;
@@ -63,12 +64,12 @@ const LOUD=12;
 export function dailyEditions(nights,cityOf=()=>''){
  const days=[];
  for(const night of nights){
-  const same=DAY.test(night?.at??'')?days.find(d=>d.at===night.at):null;
-  if(same)same.nights.push(night);else days.push({at:night.at,nights:[night]});
+  const city=cityOf(night),same=DAY.test(night?.at??'')?days.find(d=>d.city===city&&d.at===night.at):null;
+  if(same)same.nights.push(night);else days.push({city,at:night.at,nights:[night]});
  }
- return days.map(({nights})=>{
+ return days.map(({city,nights})=>{
   const order=[...nights].sort((a,b)=>a.run-b.run),top=order.reduce((a,b)=>loudness(b)>=loudness(a)?b:a),front=loudness(top)>=LOUD?top:order[0];
-  return {city:cityOf(front),front,inside:order.filter(n=>n!==front)};
+  return {city,front,inside:order.filter(n=>n!==front)};
  });
 }
 export function pressEdition({front,inside=[]},jobOf=()=>null){
@@ -77,11 +78,23 @@ export function pressEdition({front,inside=[]},jobOf=()=>null){
  const special=n=>n.blamed||ferranPrint(jobOf(n),n),told=special(front)?null:inside.find(special);
  // The number is the first one's, so it does not change during the day.
  return {...story,...(told?{note:pressStory(told,jobOf(told)).note}:{}),number:8120+Math.min(front.run,...inside.map(n=>n.run)),
-  inside:inside.slice(0,MOST_INSIDE).map(n=>{const s=pressStory(n,jobOf(n));return {headline:s.headline===story.headline?start(place(n.scenario))+', también anoche':s.headline,lead:(s.city===story.city?'':s.city+'. ')+s.lead.replace(/\banoche\b/,'esa misma noche')};}),
+  inside:inside.slice(0,MOST_INSIDE).map(n=>{const s=pressStory(n,jobOf(n));return {headline:s.headline===story.headline?start(place(n.scenario))+', también anoche':s.headline,lead:s.lead.replace(/\banoche\b/,'esa misma noche')};}),
   more:Math.max(0,inside.length-MOST_INSIDE)};
 }
+// What can be read from here: the papers of this town, the new one apart. One
+// bought weeks ago in another town waits until the crew goes back there.
+export function papersIn(days,city){
+ const here=days.filter(d=>d.city===city),last=here[0],newest=last?[last.front,...last.inside].reduce((a,b)=>b.run>a.run?b:a):null,fresh=newest&&!newest.read?last:null;
+ return {fresh,old:fresh?here.slice(1):here};
+}
 // The paper is thrown away once read; what the street saw is not.
-export function foldPaper(store,settled){const night=readLastNight(store,settled);return night?keepLastNight(store,{...night,read:true}):false;}
+export function foldPaper(store,settled,day=null){
+ const last=readLastNight(store,settled),runs=day?[day.front,...day.inside].map(n=>n.run):last?[last.run]:[];if(!runs.length)return false;
+ try{
+  if(last&&runs.includes(last.run))store?.setItem(LAST_NIGHT_KEY,JSON.stringify({...last,read:true}));
+  store?.setItem(PRESS_KEY,JSON.stringify(filed(store).map(v=>runs.includes(v.run)?{...v,read:true}:v)));return true;
+ }catch{return false;}
+}
 export function pressStory(raw,job=null){
  if(!raw)return null;const night=sorted(raw),out=whole(night.out);
  const city=jobSite(job)?.city??'Barcelona',where=place(night.scenario),n=night.run,down=whole(night.down),shots=whole(night.shots);
@@ -114,6 +127,7 @@ function chronicle(night,{where,city,dead,down,out,shots,n}){
  lines.push(hour+' cuando '+(night.alarm?'la alarma de '+where+' sacó a los vecinos a los balcones':shots?'en '+where+' se oyó '+(shots===1?'un disparo suelto':shots<5?'un puñado de disparos':'un tiroteo que nadie confundió con petardos'):night.plan==='sabotage'&&night.success?'temblaron los cristales de media calle':'todo seguía en calma en '+where)+'. '+(night.minutes?night.minutes<=3?'En tres minutos se había acabado.':'Según los relojes del barrio, el asunto duró unos '+night.minutes+' minutos.':''));
  if(night.dark)lines.push('Parte del edificio se quedó sin luz poco antes. La compañía eléctrica asegura que la avería no fue suya.');
  if(people)lines.push((dead?'Las ambulancias hicieron '+(people===1?'un solo viaje, sin prisa':'varios viajes, alguno sin sirena'):down?'Una ambulancia atendió a los heridos en la misma acera':'Los sanitarios repartieron hielo y poco más')+'. '+(people===1?'La única víctima trabajaba':'Las víctimas trabajaban')+' allí, aunque nadie sabe explicar en qué.');
+ if(faceById(night.fallen))lines.push('Entre los muertos está '+faceById(night.fallen).name+', a quien en el barrio todos conocían y nadie había visto nunca.');
  if(night.rescued)lines.push('Varios testigos vieron salir a una persona más de las que entraron. Iba por su propio pie.');
  if(whole(night.bodies))lines.push(whole(night.bodies)===1?'Fue un compañero quien encontró al primer caído, detrás de una puerta.':'Sus propios compañeros los fueron encontrando, uno detrás de otro.');
  if(night.police)lines.push('La calle siguió cortada hasta el amanecer y dos coches patrulla acabaron en el taller.');

@@ -9,9 +9,9 @@ export const paintedSet=id=>typeof id==='string'&&Object.hasOwn(PAINTED_SETS,id)
 export function preloadPaintedSet(scene,id,base='/'){
  const path=paintedSet(id);if(path)scene.load.image(KEY,assetUrl(base.replace(/\/?$/,'/')+path));
 }
-// Only a picture of this very plan will do.
+// Only a picture of this very plan will do. The first map's night carries no name.
 export function addPaintedSet(scene,sim,S){
- if(!paintedSet(sim.scenario)||!scene.textures.exists(KEY))return null;
+ if(!paintedSet(sim.scenario??'black-envelope')||!scene.textures.exists(KEY))return null;
  const image=scene.textures.get(KEY).getSourceImage();if(image.width!==sim.w*SET_TILE||image.height!==sim.h*SET_TILE)return null;
  return scene.add.image(0,0,KEY).setOrigin(0,0).setDisplaySize(sim.w*S,sim.h*S).setDepth(-.7);
 }

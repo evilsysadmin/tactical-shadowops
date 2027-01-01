@@ -1,3 +1,4 @@
+import {FILMED,FILMED_MOST} from './balaclava.js';
 import {coverFactor,heatUnder} from './passports.js';
 import {deadIn} from './casualties.js';
 import {concealmentOf,hidden} from './concealment.js';
@@ -27,11 +28,11 @@ export function heatGain(job,report){
 export const PER_WOUNDED=3,PER_DEAD=15;
 function loudness(job,report){
  if(!jobSite(job)||report?.combatZone===true||report?.siege===true)return 0;
- const dead=deadIn(report),killed=Math.min(60,(dead??0)*PER_DEAD);if(report?.clean===true)return killed;
+ const dead=deadIn(report),killed=Math.min(60,(dead??0)*PER_DEAD);const filmed=Math.min(FILMED_MOST,n(report?.filmed)*FILMED);if(report?.clean===true)return killed+filmed;
  // Shots traded with the police are not forgotten.
  if(report?.police==='arrived')return HEAT_MOST;
  const down=Math.max(0,n(report?.neutralized)-n(report?.takedowns)),people=dead===null?Math.min(24,down*6):Math.min(18,Math.max(0,down-dead)*PER_WOUNDED)+killed;
- return Math.min(dead?95:80,(report?.police==='called'?16:0)+(report?.compromised===true?8:0)+Math.min(24,Math.round(n(report?.shots)*2))+(report?.alarm===true?18:0)+people+Math.min(12,n(report?.bodiesFound)*4));
+ return Math.min(dead?95:80,(report?.police==='called'?16:0)+(report?.compromised===true?8:0)+Math.min(24,Math.round(n(report?.shots)*2))+(report?.alarm===true?18:0)+people+Math.min(12,n(report?.bodiesFound)*4)+filmed);
 }
 // A night nobody noticed is the best way to be forgotten.
 // With the trail of the last jobs, a town that sees the crew too often heats up.

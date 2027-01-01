@@ -1,3 +1,4 @@
+import {MASK,addMask,normalizeMasks} from './balaclava.js';
 import {magazineMarketOffers,requestedOffer,buyMarketSupply} from './brokerRequests.js';
 import {findRows,takeValuable} from './valuables.js';
 import {conditionFloor} from './weaponConditionEffects.js';
@@ -31,7 +32,7 @@ export const CHATA_JOBS=3,QUIROGA_JOBS=5;
 const combatWins=wallet=>SIDE_JOBS.filter(j=>j.combat&&wallet?.mercenary?.closed?.[j.id]?.success===true).length;
 const brute=wallet=>isBrute(wallet?.mercenary?.conduct);
 export const BROKERS=Object.freeze([
- {id:'chata',cities:['Madrid'],appraises:{phone:.8,watch:.7},name:'La Chata',trade:'Chatarrería',patron:'Joaquim',known:w=>jobsDone(w)>=CHATA_JOBS||!!w?.brokerTies?.chata,how:'Cumple tres trabajos',
+ {id:'chata',masks:true,cities:['Madrid'],appraises:{phone:.8,watch:.7},name:'La Chata',trade:'Chatarrería',patron:'Joaquim',known:w=>jobsDone(w)>=CHATA_JOBS||!!w?.brokerTies?.chata,how:'Cumple tres trabajos',
   greet:'«Aquí no se pregunta de dónde viene. Y tampoco se devuelve.»',quirk:'Vende hierro usado y lo compra mejor que nadie. No toca armas finas: «eso quema». Si vais pelados, rebaja un 10 %.',
   papers:[2,4],blind:true,blades:['navaja','machete'],weapons:['cobre-9','torque-38','beretta-81','rata-9','zabala-12','tt33','beretta-950','baby-25','sw-10','detective','cz52','mustang-380','bersa-380','mark-2','webley','fn1910','sw-36','star-s','astra-cub','mab-d','beretta-70','zastava-70','ballester','llama-38','taurus-82'],condition:[38,72],shelf:[2,3],armor:[['vest',[35,65]]],ammo:['surplus'],boxes:[1,2],markup:1.1,ammoMarkup:.85,
   adjust:w=>w.balance<150?.9:1,wants:[['beretta-81','rata-9','torque-38','zabala-12','tt33','sw-10','cz52'],[35,55]],plea:'«Tengo un cliente con prisa y sin manías. Que dispare y punto.»',late:'«Me dejasteis vendida con el cliente. Me acuerdo, ¿eh?»',warm:'«¡Mis niños! Pasad, que os he apartado una cosita.»',bargain:'Cayó de un furgón. Literalmente.',pays:1.3,buys:u=>isStreetWeapon(u.model),refuses:'«Eso es demasiado bueno. Quema. Llévatelo.»'},
@@ -39,7 +40,7 @@ export const BROKERS=Object.freeze([
   greet:'«Cada pieza está revisada por mí. Lávese las manos antes de tocar nada.»',quirk:'Pistolas impecables y caras. No compra nada por debajo del 80 %. A los brutos les cobra un 20 % más.',
   weapons:['glock17','p226','usp','service','five-seven','ppk','ruger-57','ucp','m1911','p220','glock21','python-357','gp100','sw-19','sw-29','redhawk','deagle-44','luger','hipower','c96','saa','glock19','p320','hk45','cz75'],condition:[94,100],shelf:[1,2],armor:[['vest',[92,100]]],ammo:['standard','premium'],boxes:[1,1],markup:1.15,ammoMarkup:1.1,
   adjust:w=>brute(w)?1.2:1,wants:[['sidearm','glock17','p226','usp'],[80,92]],plea:'«Un coleccionista. Ni un arañazo, se lo ruego.»',late:'«Di mi palabra por ustedes. No volverá a pasar.»',warm:'«Ustedes sí saben tratar una pieza. Tengo algo en la trastienda.»',bargain:'Un encargo que nadie vino a recoger.',pays:1.1,buys:u=>weaponDefinition(u.model)?.category==='pistols'&&!isStreetWeapon(u.model)&&u.condition>=80,refuses:'«¿Me trae esto? Límpielo, repárelo y quizá hablemos.»'},
- {id:'grillo',appraises:{phone:1.1,card:1},name:'Grillo',trade:'Material silencioso',patron:'Cipher',known:w=>wins(w,'Cipher')>1,how:'Cumple dos encargos de Cipher',
+ {id:'grillo',masks:true,appraises:{phone:1.1,card:1},name:'Grillo',trade:'Material silencioso',patron:'Cipher',known:w=>wins(w,'Cipher')>1,how:'Cumple dos encargos de Cipher',
   greet:'«Habla bajo. No, más bajo.»',quirk:'Silenciadores, visores y munición que no se oye. No compra armas. A quien arma mucho ruido le cobra un 25 % más.',
   papers:[0,1],weapons:[],condition:[100,100],shelf:[0,0],accessories:['mask-22','obsidian-9','suppressor','skorpion-can','optic','extended-mag'],ammo:['subsonic','hollow'],boxes:[2,2],markup:1.05,ammoMarkup:1,
   adjust:w=>brute(w)?1.25:1,warm:'«A vosotros no os oigo ni llegar. Me gusta. Mirad esto.»',bargain:'Lo probó uno que ya no lo necesita.',pays:0,buys:()=>false,refuses:'«No quiero armas. Tintinean.»'},
@@ -107,6 +108,7 @@ export function brokerOffers(wallet,id){
  const requested=requestedOffer(wallet,id);if(requested)offers.unshift(requested);
  // Cold steel, off a chance of its own so the rest of the counter does not move.
  (broker.blades??[]).forEach((kind,n)=>{if(nexoDeliveryDraw(settled+1,900+BROKERS.indexOf(broker)*5+n)<.65)offers.push({id:broker.id+':b'+n+':0',kind:'blade',blade:kind,label:bladeDefinition(kind).name,price:price(bladeDefinition(kind).price*broker.markup)});});
+ if(broker.masks)for(let n=normalizeMasks(wallet?.masks).owned;n<MASK.most;n++)offers.push({id:broker.id+':m0:'+n,kind:'mask',label:MASK.name,price:price(MASK.price*broker.markup)});
  // Other people's names, for whoever deals in them. One at a time, and never a pair the crew already has.
  if(broker.papers){
   const held=normalizePapers(wallet?.papers).items.map(i=>i.kind),free=Object.keys(PEOPLE).filter(k=>!held.includes(k)),round=Math.floor(settled/PAPER_ROUND)+1,at=k=>nexoDeliveryDraw(round,980+BROKERS.indexOf(broker)*5+k);
@@ -162,6 +164,7 @@ export function buyFromBroker(wallet,id,offerId,expectedPrice){
  const settled=settledOf(wallet),next={...wallet,balance:wallet.balance-offer.price,...(offer.yours?{resale:takeFromResale(wallet,offer.yours.id).resale}:{brokerVisits:{settled,taken:[...(normalizeBrokerVisits(wallet.brokerVisits,settled)?.taken??[]),offer.id]}}),brokerTies:tiesAfterTrade(wallet,id,settled)};
  if(offer.kind==='ammo')next.ammoStock=mergeAmmoStock(wallet.ammoStock,{[offer.lot]:AMMO_BOX_ROUNDS});
  else if(offer.kind==='blade'){const blades=addBlade(wallet.blades,offer.blade);if(!blades)return reject(wallet,'armor-full');next.blades=blades;}
+ else if(offer.kind==='mask'){const masks=addMask(wallet.masks);if(!masks)return reject(wallet,'armor-full');next.masks=masks;}
  else if(offer.kind==='papers'){const papers=addPapers(wallet.papers,offer.papers,offer.burn);if(!papers)return reject(wallet,'armor-full');next.papers=papers;}
  else if(offer.kind==='bundle'){
   const before=wallet.equipmentUnits.weapons,weapons={...before};let ledger=wallet.weaponInstances,counts=before;

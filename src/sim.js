@@ -178,7 +178,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(missionPlan.kind==='breakout')missionPlan.starts.forEach(([x,y],i)=>Object.assign(state.agents[i],center(x,y)));
  }
  if(mode==='turns'&&furniture.length)state.drawers=createDrawers(furniture,encounterSeed);
- state.security=makeSecurity(security);if(missionPlan?.kind==='sabotage')state.security.charges=createCharges(missionPlan);state.noises=[];state.noiseCount=0;state.bodiesFound=0;state.blackouts=0;state.ventCrawls=0;state.disguises=0;state.smokesThrown=0;state.rescues=0;state.keycardOpens=0;state.vents=vents.map(v=>({id:v.id,ends:v.ends.map(e=>({...e}))}));state.smokes=[];state.keycards=0;state.bodiesSearched=0;state.bodiesStashed=0;state.hideSpots=furniture.filter(p=>p.frame==='cabinet').map(p=>({x:p.x+.5,y:p.y+.5,occupant:null,body:null}));state.radio={next:mode==='turns'?RADIO.rounds:RADIO.seconds,misses:0};state.lockdown=false;state.lockdownEvents=0;
+ state.security=makeSecurity(security);if(missionPlan?.kind==='sabotage')state.security.charges=createCharges(missionPlan);state.noises=[];state.noiseCount=0;state.bodiesFound=0;state.blackouts=0;state.ventCrawls=0;state.disguises=0;state.filmed=0;state.smokesThrown=0;state.rescues=0;state.keycardOpens=0;state.vents=vents.map(v=>({id:v.id,ends:v.ends.map(e=>({...e}))}));state.smokes=[];state.keycards=0;state.bodiesSearched=0;state.bodiesStashed=0;state.hideSpots=furniture.filter(p=>p.frame==='cabinet').map(p=>({x:p.x+.5,y:p.y+.5,occupant:null,body:null}));state.radio={next:mode==='turns'?RADIO.rounds:RADIO.seconds,misses:0};state.lockdown=false;state.lockdownEvents=0;
  for(const l of state.security.locks){const d=doorAt(l.x,l.y);if(d)d.locked=true;}
  const lockedDoor=(x,y)=>{const d=doorAt(x,y);return !!d&&d.locked&&!d.open;};
  const turnMode=mode==='turns';
@@ -1208,9 +1208,9 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    }
    const a=state.agents.find(a=>a.hidden==null&&!passes(a,Infinity)&&sensorSees(s,a,state.time,clearSight));
    if(!a){s.alerted=false;continue;}
-   seen.add(a);if(s.alerted)continue;s.alerted=true;state.warningEvents++;
+   seen.add(a);if(s.alerted)continue;s.alerted=true;state.warningEvents++;if(!a.masked)state.filmed=(state.filmed??0)+1;
    const response=dispatchCameraContact(s,a);
-   notify('Sensor: movimiento detectado'+(response==='dispatched'?'. Un vigilante acude.':response==='covered'?'. La zona ya está siendo investigada.':'.'));
+   notify((a.masked?'Cámara: una figura con pasamontañas':'Cámara: os ha grabado la cara')+(response==='dispatched'?'. Un vigilante acude.':response==='covered'?'. La zona ya está siendo investigada.':'.'));
   }
   return seen;
  }
@@ -1280,7 +1280,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const plan=previewDisguise(index);if(!plan?.ok)return false;
   const a=state.agents[index],g=state.guards[plan.guard];
   if(turnMode&&!spend(a,plan.ap))return false;
-  a.route=[];a.waypoints=[];a.target=null;clearHold(a);g.stripped=true;a.disguised=true;state.disguises++;
+  a.route=[];a.waypoints=[];a.target=null;clearHold(a);g.stripped=true;a.disguised=true;a.masked=false;state.disguises++;
   notify(a.name+': uniforme puesto. Solo te descubren de cerca.');return true;
  }
  function blowCover(a,why){if(!a.disguised)return;a.disguised=false;notify(a.name+': '+why);}

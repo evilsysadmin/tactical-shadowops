@@ -182,12 +182,74 @@ def beer():
         for i in range(5):
             for j in range(4):p.disc(x+.05+i*.078,y+.06+j*.088,.03,.66,(70,40,16),.015)
     return p
+def sandbags():
+    p=Plate(1216,576);r=np.random.default_rng(5)
+    for row,(y,z,n) in enumerate(((.14,.4,6),(.5,.4,6),(.32,.7,5))):
+        for k in range(n):p.box(.03+k*.158+(.07 if row==2 else 0),y+r.uniform(-.015,.015),.15,.34,z,(168,148,108) if k%3 else (150,132,96),.07,.1,r.uniform(-.06,.06))
+    return p
+def tyres():
+    p=Plate(832,832)
+    for x,y in((.29,.29),(.71,.3),(.5,.7)):p.disc(x,y,.205,.6,(28,28,29),.05);p.disc(x,y,.11,.2,(12,12,13))
+    return p
+def genset():
+    p=Plate(832,832);p.box(.1,.14,.8,.7,.7,(70,92,58),.03);p.box(.16,.2,.42,.56,.74,(54,72,46),.02)
+    for k in range(6):p.box(.19,.25+k*.08,.36,.035,.78,(30,38,28),.0)
+    p.box(.64,.22,.2,.24,.76,(178,180,176),.02);p.disc(.74,.64,.07,.85,(60,60,62));p.box(.1,.88,.8,.04,.3,(40,42,40),.01);return p
+def hotelbed():
+    p=Plate(1216,832);p.box(.01,.06,.05,.88,.95,(74,44,28),.02);p.box(.05,.05,.92,.9,.45,(226,222,212),.03,.04);p.box(.36,.03,.6,.94,.52,(112,30,40),.04,.05);p.box(.36,.03,.1,.94,.56,(236,232,222),.02,.03)
+    for y in(.12,.54):p.box(.09,y,.18,.34,.66,(244,242,236),.06,.09)
+    return p
+def reception():
+    p=Plate(1344,512);p.box(.01,.2,.98,.5,.7,(104,64,38),.03);p.box(.02,.24,.96,.16,.8,(212,206,194),.01);p.box(.2,.46,.13,.12,.9,(24,26,28),.01);p.box(.6,.46,.13,.12,.9,(24,26,28),.01);p.disc(.45,.32,.03,.88,(208,170,70),.03);p.disc(.86,.33,.045,.95,(60,120,54),.06);p.box(.38,.78,.1,.18,.5,(36,36,40),.05,.05);return p
+def teller():
+    p=Plate(1344,512);p.box(.01,.3,.98,.42,.7,(88,58,38),.02);p.box(.01,.3,.98,.06,.95,(150,190,196),.0)
+    for k in range(4):x=.05+k*.245;p.box(x,.42,.08,.12,.85,(24,26,28),.01);p.box(x+.1,.44,.07,.14,.74,(228,224,212),.0,0,.1);p.box(x+.03,.78,.1,.17,.5,(38,40,46),.05,.05)
+    return p
+def labbench():
+    p=Plate(1344,512);p.box(.01,.1,.98,.8,.55,(214,218,220),.01);p.box(.05,.2,.13,.3,.8,(236,238,238),.02);p.disc(.27,.34,.06,.85,(70,76,82),.02);p.box(.36,.18,.16,.2,.65,(40,44,50),.01)
+    for k in range(7):p.disc(.4+k*.03,.66,.02,.8,[(70,160,190),(190,90,70),(110,180,90)][k%3],.02)
+    p.box(.64,.18,.14,.42,.75,(52,58,66),.02);p.box(.84,.3,.1,.34,.5,(150,160,168),.02);return p
+def stallm():
+    p=Plate(1216,832);p.box(.03,.05,.94,.9,.8,(206,196,170),.01)
+    for k in range(5):p.box(.03+k*.188,.05,.094,.9,.82,(150,52,40),.0)
+    return p
+def shopshelf():
+    p=Plate(1344,512);r=np.random.default_rng(8);p.box(.01,.06,.98,.88,.5,(206,208,206),.01)
+    for y in(.14,.56):
+        for k in range(20):p.box(.03+k*.0475,y+r.uniform(0,.02),.04,.28,r.uniform(.6,.75),[(190,50,44),(44,90,160),(222,178,50),(60,140,80),(232,230,222),(150,80,150)][r.integers(6)],.01)
+    p.box(.01,.46,.98,.05,.85,(160,162,164),0);return p
+def ammo():
+    p=Plate(832,832);C=(78,88,54)
+    for x,y,w,h in((.06,.08,.56,.38),(.06,.52,.56,.4),(.66,.1,.28,.5),(.66,.64,.28,.28)):p.box(x,y,w,h,.6,C,.01);p.box(x+.03,y+.03,w-.06,h-.06,.64,(90,100,62),.01);p.box(x+w/2-.07,y+h/2-.03,.14,.05,.66,(206,196,140),0)
+    return p
+def cot():
+    p=Plate(1216,640);p.box(.02,.1,.96,.8,.4,(84,90,66),.02,.03)
+    for k in range(4):p.box(.06+k*.28,.06,.02,.88,.45,(150,126,84),0)
+    p.box(.05,.2,.16,.6,.6,(196,188,164),.07,.08);p.box(.45,.12,.5,.76,.56,(112,104,78),.05,.06);return p
+def minecart():
+    p=Plate(1216,640);p.box(.05,.16,.9,.68,.7,(92,70,54),.02);p.box(.1,.24,.8,.52,.4,(40,36,32),.01);r=np.random.default_rng(9)
+    for k in range(40):p.disc(r.uniform(.15,.85),r.uniform(.3,.7),r.uniform(.025,.055),r.uniform(.5,.72),[(120,110,98),(96,88,80),(146,128,96)][k%3],.03)
+    for x in(.14,.76):
+        for y in(.06,.84):p.box(x,y,.1,.1,.4,(38,38,40),.03)
+    return p
+def conftable():
+    p=Plate(1344,832);p.box(.14,.24,.72,.52,.6,(86,50,30),.12,.02)
+    for k in range(4):x=.2+k*.165;p.box(x,.06,.1,.15,.5,(34,34,38),.04,.05);p.box(x,.79,.1,.15,.5,(34,34,38),.04,.05);p.box(x+.01,.31,.08,.1,.64,(232,228,216),0);p.box(x+.01,.6,.08,.1,.64,(232,228,216),0)
+    return p
+def washer():
+    p=Plate(832,832);p.box(.06,.06,.88,.88,.7,(226,228,228),.03);p.box(.08,.08,.84,.14,.76,(150,156,162),.01);p.disc(.5,.58,.3,.8,(176,182,188),.02);p.disc(.5,.58,.23,.6,(48,64,78),.03);p.disc(.2,.15,.04,.82,(40,44,50));p.box(.6,.12,.2,.05,.8,(60,190,120),0);return p
+def planter():
+    p=Plate(832,832);r=np.random.default_rng(12);p.box(.2,.2,.6,.6,.35,(96,82,70),.06);p.disc(.5,.5,.24,.3,(44,32,24))
+    for k in range(60):
+        a=r.uniform(0,6.28);d=r.uniform(.02,.34);p.disc(.5+d*np.cos(a),.5+d*np.sin(a),r.uniform(.04,.085),.95-d,[(44,92,42),(64,118,52),(36,76,38)][k%3],.03)
+    return p
 def strip(f,n):
     def g():return f()
     return g
 B=', seen directly from above, orthographic top down view, straight overhead, isolated on a plain grey background, soft light from the top left, photorealistic, sharp fine detail'
 N='perspective, side view, front view, three quarter view, horizon, people, text, watermark, cartoon, painting, blurry, plastic toy, lowres'
-ITEMS={'rack':(rack,'blue and orange steel warehouse pallet rack full of cardboard boxes'),'pallet':(pallet,'wooden pallet stacked with taped cardboard boxes'),'crates':(crates,'four stacked wooden shipping crates with nailed planks'),'drums':(drums,'three steel oil drums, blue and rusty'),
+ITEMS={'washer':(washer,'white front loading industrial washing machine with round glass door'),'planter':(planter,'leafy green potted plant in a square stone planter'),'sandbags':(sandbags,'stacked beige burlap sandbags wall'),'tyres':(tyres,'three black rubber car tyres'),'genset':(genset,'olive green diesel power generator with ventilation grille and exhaust'),'hotelbed':(hotelbed,'hotel double bed with white sheets, two white pillows and a dark red bedspread'),'reception':(reception,'hotel reception desk of dark wood and marble with two monitors, a brass bell and a plant'),'teller':(teller,'bank teller counter with glass screen, monitors, papers and office chairs'),'labbench':(labbench,'white laboratory bench with microscope, centrifuge, coloured test tubes and a laptop'),
+'stallm':(stallm,'market stall canvas awning with cream and dark red stripes, dusty'),'shopshelf':(shopshelf,'supermarket gondola shelf full of colourful packaged products'),'ammo':(ammo,'olive green military ammunition boxes stacked'),'cot':(cot,'army folding cot with olive blanket and pillow'),'minecart':(minecart,'rusty mine cart full of ore rocks'),'conftable':(conftable,'dark wood conference table with black leather chairs and papers'),'rack':(rack,'blue and orange steel warehouse pallet rack full of cardboard boxes'),'pallet':(pallet,'wooden pallet stacked with taped cardboard boxes'),'crates':(crates,'four stacked wooden shipping crates with nailed planks'),'drums':(drums,'three steel oil drums, blue and rusty'),
 'forklift':(forklift,'yellow forklift truck with black overhead guard and two steel forks'),'jersey':(jersey,'concrete jersey traffic barrier with red and white stripes'),'workdesk':(workdesk,'cheap office desk with a computer monitor, keyboard, papers, coffee mug and a black office chair'),'serverbox':(serverbox,'black server cabinet top with ventilation slots'),'files':(files,'grey metal filing cabinet with folders and papers on top'),
 'pool':(pool,'pool billiard table with green cloth, coloured balls and a cue'),'bar':(bar,'wooden pub bar counter with bottles, beer taps, a row of red leather bar stools and a back shelf full of liquor bottles'),'juke':(juke,'vintage jukebox with glowing amber lights and chrome'),'chopper':(chopper,'black chopper motorcycle with orange flames on the tank, wide chrome handlebar, leather seat and exhaust pipes'),
 'chest':(chest,'red mechanic tool chest with spanners and screwdrivers on top'),'bunk':(bunk,'single metal bed with a white pillow, olive green blanket and a black jacket thrown on it'),'beer':(beer,'stack of plastic beer crates full of brown bottles'),'dining':(dining,'rectangular oak dining table set with white plates and a wooden fruit bowl, eight wooden chairs around it'),'tree':(tree,'round olive tree canopy, dense small silvery green leaves'),'island':(island,'white marble kitchen island with a steel sink, a wooden chopping board with tomatoes and an espresso machine'),'counter':(counter,'long kitchen worktop with a black gas hob, a steel sink, a toaster and a copper pot'),'safebox':(safebox,'heavy green steel office safe with a few papers on top'),'sofa3':(sofa3,'brown leather three seat sofa with soft creased seat cushions and a throw pillow'),'armchair':(armchair,'brown leather armchair with creased cushion'),'coffee':(coffee,'dark walnut coffee table with magazines and a glass ashtray'),

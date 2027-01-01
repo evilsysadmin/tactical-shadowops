@@ -1,7 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
- {id:'warehouse-club-sets',kind:'improvement',text:'El almacén y el club de moteros estrenan decorado: estanterías, carretilla, billares, barra y motos en salas con sentido.'},
+ {id:'six-painted-sets',kind:'improvement',text:'Almacén, club de moteros, banco, hotel, laboratorio y consulado estrenan decorado, con cada sala amueblada con sentido.'},
  {id:'villa-set',kind:'improvement',text:'El chalé es ya una casa creíble: jardín con césped, cocina, comedor, garaje con coche y despacho. Más lugares en camino.'},
  {id:'hideout-halo',kind:'improvement',text:'En la guarida se ilumina el propio objeto que señaláis, sin puntitos. Rook estrena cara de pocos amigos.'},
  {id:'thin-gloves',kind:'new',text:'Guantes finos por 3 €: sin ellos dejáis huellas en lo que tocáis. Con calor, la policía se fija en ellos.'},

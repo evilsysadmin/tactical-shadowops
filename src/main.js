@@ -2326,7 +2326,7 @@ function prepareGaits(){
 // crouching drawing has to stand up for it.
 function rivalPosture(p,motion,fx,round){
  const low=!motion.moving&&rivalLow(p,sim.geometry,round),held=heldWeapon(p);
- return {low:low&&!motion.aiming&&!fx.shooting,motion:p.hp>0&&p.mode!=='subdued'?{moving:motion.moving,aiming:motion.aiming||fx.shooting||!low&&rousedRival(p),braced:low,running:rousedRival(p),stride:p.stride,armed:!!held&&!held.steel,fx:{...fx,reduced:reducedMotion.matches,dropping:postures(p,low,visualTime,reducedMotion.matches)}}:null};
+ return {low:low&&!motion.aiming&&!fx.shooting,motion:p.hp>0&&p.mode!=='subdued'?{moving:motion.moving,aiming:motion.aiming||fx.shooting||!low&&rousedRival(p),braced:low,running:rousedRival(p)||p.mode==='fleeing',stride:p.stride,armed:!!held&&!held.steel,fx:{...fx,reduced:reducedMotion.matches,dropping:postures(p,low,visualTime,reducedMotion.matches)}}:null};
 }
 function premiumActor(p,hostile,fx){
  const key=actorKey(p,hostile);if(!loadedSheets.has(key))return false;

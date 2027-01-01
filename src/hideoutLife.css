@@ -1,0 +1,25 @@
+/* Light and air over the hideout picture. */
+.hideout-life{position:absolute;inset:0;overflow:hidden;pointer-events:none;display:none;}
+#hideout-scene[data-art-variant="crew"] .hideout-life{display:block;}
+.hideout-life i{position:absolute;display:block;opacity:0;}
+.hideout-life i:is([class^=life-lamp],.life-bulb,.life-tube,[class^=life-screen]){transform:translate(-50%,-50%);mix-blend-mode:screen;}
+.life-lamp{background:radial-gradient(closest-side,#ffc77a66,#ff9f4022 45%,#0000);}
+.life-bulb{background:radial-gradient(closest-side,#ffb35e80,#ff8f3a22 50%,#0000);}
+.life-tube{background:radial-gradient(closest-side,#cfe9ff55,#0000);}
+.life-screen{background:radial-gradient(closest-side,#5dffb04d,#2fd88a1c 55%,#0000);}
+.life-steam{width:9px;height:34px;margin:-34px 0 0 -4px;border-radius:50%;background:radial-gradient(closest-side,#e8e2d455,#0000);}
+.life-dust{width:3px;height:3px;border-radius:50%;background:#ffdca6;}
+#hideout-scene[data-lights=out] .hideout-life :is([class^=life-lamp],.life-tube,.life-dust){display:none;}
+@media(prefers-reduced-motion:no-preference){
+ .life-lamp{animation:life-breathe 7s ease-in-out infinite;}.life-lamp.late{animation-duration:9.5s;animation-delay:-4s;}
+ .life-bulb{animation:life-bulb 5.3s linear infinite;}.life-tube{animation:life-tube 23s linear infinite;}
+ .life-screen{animation:life-screen 3.7s steps(1) infinite;}.life-screen.late{animation-duration:5.9s;animation-delay:-2s;}.life-screen.slow{animation-duration:8.3s;animation-delay:-5s;}
+ .life-steam{animation:life-steam 5.1s ease-out infinite;}.life-dust{animation:life-dust 24s linear infinite;}
+}
+@keyframes life-breathe{0%,100%{opacity:.25}50%{opacity:.8}}
+@keyframes life-bulb{0%,100%{opacity:.5}18%{opacity:.8}23%{opacity:.35}41%{opacity:.75}66%{opacity:.55}70%{opacity:.9}}
+@keyframes life-tube{0%,88%,100%{opacity:.3}89%{opacity:0}89.6%{opacity:.8}90.2%{opacity:.05}91%{opacity:.9}93%{opacity:.3}}
+@keyframes life-screen{0%{opacity:.35}22%{opacity:.6}38%{opacity:.28}51%{opacity:.75}64%{opacity:.4}83%{opacity:.62}}
+@keyframes life-steam{0%{opacity:0;transform:translate(0,6px) scale(.5,.6)}25%{opacity:.75}100%{opacity:0;transform:translate(7px,-34px) scale(2.1,1.7)}}
+@keyframes life-dust{0%,100%{opacity:0;transform:translate(0,0)}12%{opacity:.55}50%{opacity:.25}80%{opacity:.6}99%{transform:translate(var(--go),70px);opacity:0}}
+@media(forced-colors:active){.hideout-life{display:none!important;}}

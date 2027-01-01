@@ -59,7 +59,7 @@ import {STALK,armed,behind,stalkRoute,stalkStretch,stalks,unseen} from './rivalS
 import {STEEL_REACH,resolveSteel,steelLoot,steelOf} from './rivalSteel.js';
 import {policeForce} from './policeForce.js';
 import {POLICE_GANG,callPolice,advancePolice,createPolice,policeGuards,validPolice} from './police.js';
-import {HUNT_PACE,validPlan,createPlan,createCharges,validPlanSnapshot,chargesLeft,planMark,planDone,advancePlan,panicPlan} from './missionPlan.js';
+import {HUNT_PACE,validPlan,createPlan,createCharges,validPlanSnapshot,chargesLeft,planMark,planDone,planHaul,planDelivered,advancePlan,panicPlan} from './missionPlan.js';
 import {createSiege,siegeDone,advanceSiege,waveGuards} from './siege.js';
 import {createRaid,callRaid,advanceRaid,raidWaiting} from './raid.js';
 import {shotProfile,knocksDown} from './shotModel.js';
@@ -1005,7 +1005,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const a=state.agents[index];if(!a||a.hp<=0)return null;
   if(a.dragging!=null)return {ok:state.phase==='active',reason:state.phase==='active'?null:'inactive',action:'drop',ap:0,guard:a.dragging};
   if(a.carrying!=null)return {ok:false,reason:'busy',action:'drag',ap:0,guard:-1};
-  const g=state.guards.filter(o=>o.hp===0&&!o.dog&&!isHeld(o)&&o.draggedBy==null&&!o.stashed&&dist(o,a)<=TAKEDOWN_RANGE+.15&&sight(o,a)).sort((p,q)=>dist(p,a)-dist(q,a))[0],ap=turnMode?AP_COST.grab:0;
+  const g=state.guards.filter(o=>o.hp===0&&!o.dog&&(!isHeld(o)||planHaul(state)&&o===planMark(state))&&o.draggedBy==null&&!o.stashed&&dist(o,a)<=TAKEDOWN_RANGE+.15&&sight(o,a)).sort((p,q)=>dist(p,a)-dist(q,a))[0],ap=turnMode?AP_COST.grab:0;
   const reason=state.phase!=='active'?'inactive':!g?'none':a.hack?'busy':turnMode&&!ready()?'phase':turnMode&&a.ap<ap?'budget':null;
   return {ok:reason===null,reason,action:'grab',ap,guard:g?state.guards.indexOf(g):-1};
  }
@@ -1039,7 +1039,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   let action,spot=null,ap=turnMode?AP_COST.hide:0;
   if(a.hidden!=null){action='exit';ap=0;spot=a.hidden;}
   else{action=a.dragging!=null?'stash':'enter';spot=state.hideSpots.map((p,i)=>i).filter(i=>{const p=state.hideSpots[i];return p.occupant==null&&p.body==null&&dist(p,a)<=HIDE_REACH;}).sort((i,j)=>dist(state.hideSpots[i],a)-dist(state.hideSpots[j],a))[0]??null;}
-  const reason=state.phase!=='active'?'inactive':spot==null?'none':a.hack||a.carrying!=null?'busy':turnMode&&!ready()?'phase':turnMode&&a.ap<ap?'budget':null;
+  const reason=state.phase!=='active'?'inactive':spot==null?'none':a.hack||a.carrying!=null||action==='stash'&&planHaul(state)&&state.guards[a.dragging]===planMark(state)?'busy':turnMode&&!ready()?'phase':turnMode&&a.ap<ap?'budget':null;
   return {ok:reason===null,reason,action,ap,spot};
  }
  // Investigating guards open cabinets: the one a witness saw used, and any
@@ -2067,7 +2067,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(!state.rescueOnly&&!state.plan&&state.carrier===null&&siegeDone(state)){const i=state.agents.findIndex(a=>a.hp>0&&dist(a,objective)<.48);if(i>=0)takeObjective(i);}
   checkRaid();checkSiege();
   if(state.eliminateAll&&!state.zoneCleared&&state.guards.every(g=>g.hp<=0)){state.zoneCleared=true;notify('Zona despejada. Volved al punto de recogida.');}
-  if((state.plan?planDone(state)&&state.agents.every(a=>a.hp>0&&!a.downed):state.eliminateAll?state.zoneCleared===true:state.rescueOnly?state.agents.every(a=>a.hp>0&&!a.downed):state.carrier!==null&&(!api?.level?.requiresIntel||state.intel?.collected===true))&&state.agents.every(a=>dist(a,exit)<1.6)&&rescueAtExit(state.rescue,state.agents,exit)){state.phase="won";if(state.rescue)state.rescue.extracted=true;notify(state.compromised?"Operación completada bajo alarma.":"Operación completada sin alarma.");}
+  if((state.plan?planDone(state)&&planDelivered(state,exit)&&state.agents.every(a=>a.hp>0&&!a.downed):state.eliminateAll?state.zoneCleared===true:state.rescueOnly?state.agents.every(a=>a.hp>0&&!a.downed):state.carrier!==null&&(!api?.level?.requiresIntel||state.intel?.collected===true))&&state.agents.every(a=>dist(a,exit)<1.6)&&rescueAtExit(state.rescue,state.agents,exit)){state.phase="won";if(state.rescue)state.rescue.extracted=true;notify(state.compromised?"Operación completada bajo alarma.":"Operación completada sin alarma.");}
   if(turnMode&&state.phase==='active'){
    state.turn.remaining=Math.max(0,state.turn.remaining-dt);
    if(state.turn.stage==='action'&&!state.agents.some(a=>a.route.length)&&state.turn.remaining<=1e-8){state.turn.stage='player';resolveStrikes();}

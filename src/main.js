@@ -97,7 +97,7 @@ import {CAMPAIGN_ID,CAMPAIGN_STAGES,nextCampaignStage,resolveCampaignStage,recor
 import {DIFFICULTY_MODIFIERS,hasDifficultyModifier,toggleDifficultyModifier} from './difficultyModifiers.js';
 import {raidCountdown} from './raid.js';
 import {policeCountdown,policeOutcome} from './police.js';
-import {planCountdown,planObjective,planMark,planResult} from './missionPlan.js';
+import {planCountdown,planObjective,planMark,planHaul,planResult} from './missionPlan.js';
 import {siegeDone,siegeHolder,siegeLabel} from './siege.js';
 import {intimidateLabel} from './intimidate.js';
 import {isHeld} from './heldRival.js';
@@ -743,7 +743,7 @@ function contextActions(index,wx,wy){
  const bodies=s.guards.map((g,i)=>({g,i})).filter(({g})=>g.hp===0&&!g.stashed&&g.draggedBy==null&&squadObservesGuard(sim,g)&&near(g,.5)).sort((p,q)=>Math.hypot(p.g.x-wx,p.g.y-wy)-Math.hypot(q.g.x-wx,q.g.y-wy));
  const body=bodies[0]?.i??-1;
  if(dragPlan?.action==='drop')out.push({id:'drop',label:'Soltar cuerpo',detail:detail(dragPlan,'Lo deja aquí'),ok:dragPlan.ok,run:commit(()=>sim.drag(index))});
- else if(body>=0&&dragPlan&&!isHeld(s.guards[body])){const mine=dragPlan.guard===body;out.push({id:'drag',label:'Arrastrar cuerpo',detail:detail(mine?dragPlan:out_of_reach(dragPlan),'Agachado y más lento'),ok:dragPlan.ok&&mine,run:commit(()=>sim.drag(index))});}
+ else if(body>=0&&dragPlan&&(!isHeld(s.guards[body])||planHaul(s)&&s.guards[body]===planMark(s))){const mine=dragPlan.guard===body;out.push({id:'drag',label:planHaul(s)&&s.guards[body]===planMark(s)?'Llevarse a '+s.plan.name:'Arrastrar cuerpo',detail:detail(mine?dragPlan:out_of_reach(dragPlan),'Agachado y más lento'),ok:dragPlan.ok&&mine,run:commit(()=>sim.drag(index))});}
  const awake=body>=0&&isHeld(s.guards[body])?sim.previewKnockout(index,body):null;
  if(awake)out.push({id:'knockout',label:'Dejarlo inconsciente',detail:detail(awake,'Sigue despierto'),ok:awake.ok,run:commit(()=>sim.knockout(index,body))});
  const last=body>=0?sim.previewFinish?.(index,body):null;

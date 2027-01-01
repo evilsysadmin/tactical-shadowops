@@ -1,12 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {SIDE_JOBS} from '../src/mercenarySideJobs.js';
+import {bindSideJob,settleSideJob} from '../src/mercenarySideJobs.js';
+import {settleAdvance} from '../src/mercenaryAdvances.js';
+import {jobSite} from '../src/worldMap.js';
 import {missionContract} from '../src/contracts.js';
 import {scenarioById} from '../src/scenarios.js';
 import {missionReport} from '../src/report.js';
 import {contractFulfilled,contractRequirements} from '../src/mercenaryContractRequirements.js';
 import {briefingSummary} from '../src/briefingView.js';
-import {chargesLeft,planCountdown,planDone,planMark,planPlaces,planRoute,validPlan} from '../src/missionPlan.js';
+import {chargesLeft,planCountdown,planDone,planMark,planPlaces,planReady,planRoute,validPlan} from '../src/missionPlan.js';
 const planned=SIDE_JOBS.filter(j=>j.plan),job=id=>SIDE_JOBS.find(j=>j.id===id);
 const make=(j,seed=7)=>scenarioById(j.scenario).make({mode:'turns',plan:j.plan,encounterTier:j.crew??(j.tier==='street'?'street':'private'),encounterSeed:seed});
 const pass=s=>{s.endTurn();for(let i=0;i<400&&s.state.turn.stage!=='player'&&s.state.phase==='active';i++)s.tick(.1);};
@@ -66,4 +69,36 @@ test('the line on the briefing sheet goes where the job is, not to a folder nobo
 });
 test('the side challenge never asks to leave the marked man standing',()=>{
  for(const j of planned.filter(j=>j.plan.kind==='hunt'))for(let code=0;code<30;code++){const sim=make(j);assert.notEqual(missionContract({state:sim.state,scenario:j.scenario,operation:{code}}).id,'pacifist');}
+});
+const catches=planned.filter(j=>j.plan.bring);
+const down=(s,dead=false)=>{const m=planMark(s.state);Object.assign(m,{hp:0,mode:'down',discovered:true,route:[]});if(dead)m.dead=true;s.state.neutralized++;return m;};
+test('a man wanted alive has to be dragged to the door; dead, the photograph is enough',()=>{
+ assert.equal(catches.length,4);
+ for(const j of catches){
+  const s=make(j);calm(s,j.plan.guard);const m=down(s);leave(s);assert.equal(s.state.phase,'active',j.id+': nobody left him behind');
+  const a=s.state.agents[0];at(a,{x:m.x,y:m.y});a.ap=a.apMax;assert.equal(s.previewDrag(0).ok,true,j.id);assert.equal(planReady(s.state,s.exit),false);assert.ok(s.drag(0));assert.equal(planReady(s.state,s.exit),true);assert.equal(s.previewHide(0)?.ok??false,false,'not into a cabinet');
+  Object.assign(m,{x:s.exit.x+1,y:s.exit.y});leave(s);assert.equal(s.state.phase,'won',j.id);assert.equal(missionReport(s.state).capture,'alive');assert.ok(contractFulfilled(j,missionReport(s.state)));
+  const t=make(j);calm(t,j.plan.guard);down(t,true);leave(t);assert.equal(t.state.phase,'won',j.id);assert.equal(missionReport(t.state).capture,'dead');assert.ok(contractFulfilled(j,missionReport(t.state)));
+ }
+});
+test('he may be talked into it and walked out, and a saved night keeps him',()=>{
+ const j=job('rook-den-catch'),s=make(j);calm(s,j.plan.guard);const m=down(s);m.surrendered=true;const a=s.state.agents[0];at(a,{x:m.x,y:m.y});a.ap=a.apMax;
+ assert.ok(s.drag(0));const copy=make(j);assert.equal(copy.restore(s.snapshot()),true);assert.equal(copy.state.agents[0].dragging,j.plan.guard);assert.equal(copy.state.plan.bring,true);
+ assert.equal(make(job('rook-warehouse-mark')).restore(s.snapshot()),false);
+});
+test('in Europe a dead man is worth less; further away the poster does not say',()=>{
+ const wallet=j=>({issued:0,settled:0,balance:100,mercenary:{reputation:100}});
+ const pay=(j,capture,advance=false)=>{
+  const w=wallet(j),bound=bindSideJob(w,{id:j.id,scenario:j.scenario},1);assert.ok(bound.ok,j.id);
+  const r=settleSideJob({...w,issued:1,mercenary:bound.state},1,{success:true,funding:'salvage',clean:false,shots:3,neutralized:2,plan:'hunt',capture},{id:j.id,scenario:j.scenario});assert.ok(r.ok);return r;
+ };
+ for(const j of catches){
+  const alive=pay(j,'alive'),dead=pay(j,'dead');assert.ok(alive.contractSuccess&&dead.contractSuccess);assert.ok(dead.payment.total>=0);
+  if(['Buenos Aires','Norte de Irak'].includes(jobSite(j).city))assert.equal(dead.payment.total,alive.payment.total,j.id);else assert.ok(dead.payment.total<alive.payment.total*.5,j.id);
+  assert.equal(pay(j,undefined).contractSuccess,false);
+ }
+});
+test('an advance bigger than what a dead man pays becomes a debt, and the night still closes',()=>{
+ const record={issued:1,settled:0,mercenaryFinance:{debt:5,advance:{id:'rook-den-catch',amount:120,run:1}}},r=settleAdvance(record,1,{items:[{label:'x',credits:90}],total:90},true);
+ assert.ok(r.ok);assert.equal(r.payment.total,0);assert.equal(r.payment.items.reduce((n,i)=>n+i.credits,0),0);assert.equal(r.finance.debt,35);
 });

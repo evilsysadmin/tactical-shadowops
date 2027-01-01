@@ -1,5 +1,6 @@
 import {FERRAN,FERRAN_JOBS,ferranHeat,ferranOffered} from './ferran.js';
 import {told} from './jobTales.js';
+import {planFee} from './missionPlan.js';
 import {finishItem,isGhostly,normalizeTouch,priced,recordTouch} from './companyRate.js';
 import {crossingBurn,papersWorn} from './passports.js';
 import {borderStop,stopCost} from './borderStop.js';
@@ -105,6 +106,10 @@ export const SIDE_JOBS=Object.freeze([
  {id:'cipher-lab-purge',scenario:'lab-v1',client:'Cipher',title:'Borrado seguro',brief:'Lo que guarda ese laboratorio tiene copias en tres salas. Copiar es inútil: hay que quitarles las tres a la vez. Dejad las cargas y marchaos andando, sin correr. Bueno, corriendo.',minReputation:24,pay:820,plan:Object.freeze({kind:'sabotage',fuse:6,charges:[{id:'servers',x:10,y:3,room:'Servidores'},{id:'biolab',x:9,y:11,room:'Biolab'},{id:'security',x:15,y:9,room:'Seguridad'}].map(Object.freeze)})},
  {id:'mantis-barracks-burn',scenario:'barracks-v1',client:'Mantis',title:'Auditoría de explosivos',brief:'El cliente desea comprobar cómo se defiende un cuartel sin armería, sin radio y sin cocina. Lo de la cocina es idea suya. Tienen cerradura y buena puntería.',minReputation:28,pay:980,plan:Object.freeze({kind:'sabotage',fuse:7,charges:[{id:'armory',x:19,y:3,room:'Armería'},{id:'radio',x:10,y:11,room:'Radio'},{id:'kitchen',x:4,y:13,room:'Cocina'}].map(Object.freeze)})},
  {id:'cipher-villa-mark',scenario:'villa-v1',client:'Cipher',title:'El notario de nadie',brief:'Firma por gente que no existe y esta noche se cambia en el Vestidor para no volver. No quiero sus papeles, los he leído. Lo quiero vivo y dormido: mañana hablará con quien debe.',minReputation:26,pay:540,requiresNoDead:true,plan:Object.freeze({kind:'hunt',guard:3,name:'El Notario',room:'el Vestidor',leaves:8})},
+ {id:'rook-den-catch',scenario:'biker-den-v1',client:'Rook',title:'El fiador no duerme',brief:'Puse dinero para que uno saliera a la calle y se ha escondido con sus amigos los moteros, en el Almacén. Traedlo andando o arrastrando. Muerto apenas recupero nada.',minReputation:13,pay:480,tier:'street',crew:'bikers',plan:Object.freeze({kind:'hunt',guard:2,name:'El Fugado',room:'el Almacén',leaves:8,bring:true,deadPays:.4})},
+ {id:'mantis-mall-catch',scenario:'mall-v1',client:'Mantis',title:'Se busca, con foto',brief:'Hay un cartel con su cara y una cifra debajo. Se esconde en el Almacén de una galería comercial de Buenos Aires. El cartel no dice en qué estado: nuestro cliente lo redactó a propósito.',minReputation:17,pay:900,plan:Object.freeze({kind:'hunt',guard:2,name:'El del Cartel',room:'el Almacén',leaves:8,bring:true,deadPays:1})},
+ {id:'cipher-radio-catch',scenario:'radio-station-v1',client:'Cipher',title:'La voz de las tres',brief:'Da por radio nombres de gente que luego desaparece. Alguien quiere preguntarle quién se los pasa, y los muertos contestan mal. Duerme junto a las Antenas. Lo necesito respirando.',minReputation:21,pay:820,plan:Object.freeze({kind:'hunt',guard:2,name:'El Locutor',room:'las Antenas',leaves:8,bring:true,deadPays:.4})},
+ {id:'mantis-town-catch',scenario:'desert-town-v1',client:'Mantis',title:'Recompensa en dólares',brief:'El jefe de una milicia del norte de Irak tiene precio desde hace años y una casa con demasiadas ventanas. Pagan al que lo traiga. Una buena foto también es traerlo.',minReputation:25,pay:1300,crew:'warband',plan:Object.freeze({kind:'hunt',guard:0,name:'El Jefe',room:'la Casa del Jefe',leaves:10,bring:true,deadPays:1})},
  {id:'mantis-war-town',scenario:'desert-town-v1',client:'Mantis',title:'Norte de Irak',brief:'Una milicia ha tomado un pueblo del norte de Irak y vive de los peajes. No hay nada que robar ni nadie a quien engañar: id y acabad con todos.',minReputation:16,pay:690,crew:'warband',combat:true},
  {id:'mantis-war-fort',scenario:'mountain-fort-v1',client:'Mantis',title:'El fortín',brief:'Un señor de la guerra controla un paso en las montañas de Afganistán. El convoy sale mañana. El fortín tiene que estar vacío hoy.',minReputation:22,pay:900,crew:'warband',combat:true},
  {id:'mantis-war-mine',scenario:'sahel-mine-v1',client:'Mantis',title:'A tres días de todo',brief:'Una banda armada se ha quedado con una mina en mitad del Sahel. Nadie va a ir a ayudaros. Tampoco a ellos. No dejéis a ninguno en pie.',minReputation:30,pay:1150,crew:'warband',combat:true},
@@ -285,7 +290,7 @@ function allOffers(record){
  // none left, one ordinary contract turns up as a chance to be seen otherwise.
  if(brute){
   const affordable=j=>state.reputation>=j.minReputation,rough=remaining.filter(j=>!j.encore&&(j.brute||j.combat||j.plan)&&affordable(j));
-  const calm=remaining.filter(j=>!j.encore&&!j.brute&&!j.combat&&!j.branch&&!j.conflictGroup).sort((a,b)=>Number(!!b.gentle&&affordable(b))-Number(!!a.gentle&&affordable(a))||a.minReputation-b.minReputation)[0];
+  const calm=remaining.filter(j=>!j.encore&&!j.brute&&!j.combat&&!j.plan&&!j.branch&&!j.conflictGroup).sort((a,b)=>Number(!!b.gentle&&affordable(b))-Number(!!a.gentle&&affordable(a))||a.minReputation-b.minReputation)[0];
   const chance=calm&&(redemptionDue(record.settled)||!rough.length)?calm.id:null;
   const typecast=remaining.filter(j=>rough.includes(j)||j.storyCase&&affordable(j)||j.branch||!!j.encore||j.id===chance||j.id===funded);
   if(typecast.length)return typecast;
@@ -304,11 +309,11 @@ function allOffers(record){
 // after every operation, so standalone jobs are not buried by the catalogue.
 const opensMore=job=>SIDE_JOBS.some(j=>j.requiresCompletedJob===job.id);
 export function featuredSideJobs(record){
- const brute=isBrute(record?.mercenary?.conduct),rank=j=>j.branch||j.encore||j.storyCase?3:j.message?2:brute&&!j.brute&&!j.combat?2:opensMore(j)?1:0;
+ const brute=isBrute(record?.mercenary?.conduct),rank=j=>j.branch||j.encore||j.storyCase?3:j.message?2:brute&&!j.brute&&!j.combat&&!j.plan?2:opensMore(j)?1:0;
  const sorted=sideJobOffers(record).filter(j=>!j.odd&&j.client!==FERRAN).sort((a,b)=>rank(b)-rank(a)||b.minReputation-a.minReputation);
  const pinned=sorted.slice(0,2),rest=sorted.slice(2);
  if(rest.length&&rank(rest[0])<2){
-  const others=rest.filter(j=>!rank(j)).slice(0,6),settled=Number.isSafeInteger(record?.settled)&&record.settled>0?record.settled:0;
+  const others=rest.filter(j=>!rank(j)),settled=Number.isSafeInteger(record?.settled)&&record.settled>0?record.settled:0;
   if(others.length)return [...pinned,others[settled%others.length]];
  }
  return sorted.slice(0,3);
@@ -401,11 +406,12 @@ export function settleSideJob(record,run,report,context){
  const reputation=Math.max(0,Math.min(100,state.reputation+(job.odd?contractSuccess?0:-1:contractSuccess?3:-2)));
  const asked=(job.message||job.requiresDead)&&contractSuccess; // noise the client ordered is not a habit
  const conduct=job.odd||asked?state.conduct??[]:recordConduct(state.conduct,report);
- const fee=state.active.fee??job.pay;
+ const agreed=state.active.fee??job.pay,fee=planFee(job.plan,report,agreed);
  const touch=job.odd||asked?state.touch??[]:recordTouch(state.touch,report),finish=contractSuccess?finishItem(job,report,fee):null;
  const clients=recordClient(state,job,run,contractSuccess,fee);
  if(!clients)return {ok:false};
- const items=contractSuccess?[{label:'Contrato · '+job.title+(foreignMoney(job)?' · '+inTheirMoney(job,fee):''),credits:fee},...(finish?[finish]:[]),...expenseItems(job,state.active.costs,changerName(job,record,true))]:[];
+ const items=contractSuccess?[{label:'Contrato · '+job.title+(foreignMoney(job)?' · '+inTheirMoney(job,fee):'')+(fee<agreed?' · Llegó muerto':''),credits:fee},...(finish?[finish]:[]),...expenseItems(job,state.active.costs,changerName(job,record,true))]:[];
+ const balance=items.reduce((n,i)=>n+i.credits,0);if(fee<agreed&&balance<0)items.push({label:'El cliente cubre el resto',credits:-balance});
  const story=discoverMercenaryStory(state,job,run,{...report,success:contractSuccess});
  const closed=job.odd?{...state.closed}:{...state.closed,[job.id]:{id:job.id,run,success:contractSuccess,paid:contractSuccess?fee:0,...(job.id==='iris-consulate'&&contractSuccess&&report.intelSecured===true?{intelSecured:true}:{})}};
  const trail=trailFor(state.trail,job,report,run),heat=ferranHeat(settleHeat(state.heat,job,report,{trail,run}),{job,record,run,success:contractSuccess}),encore=encoreAfter({brute:isBrute(state.conduct),ghosts:isGhostly(state),asked,job,report,success:contractSuccess,run})??(job.encore?null:state.encore);

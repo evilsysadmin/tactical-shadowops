@@ -269,3 +269,9 @@ Record the authored artistic brief **before** requesting generation. Record the 
 
 - `public/art/crew/*_walk_8x8.webp`: poses and depth rendered by `scripts/crew-rig`, painted with local ComfyUI, `sd_xl_base_1.0.safetensors` with `controlnet-union-sdxl-promax.safetensors` (depth, .7), image-to-image at denoise .74, seed 7.
 - `public/art/clients/rook-portrait.webp`: local ComfyUI, SDXL base, text-to-image at 1024×1024, 34 steps, CFG 6, seeds 11, 29 and 47, best of three (29), cropped and graded down to match the other contacts. Replaces a portrait that looked like Joaquim's.
+
+## 2027-01-01 — A painted plan for the villa, and a new face for Rook
+
+- Context: `art/sets/villa.webp`, 1600×1200, 80 px a tile: floors, furniture over its own tiles, contact shadows and lamps; walls and doors transparent.
+- Generator: local ComfyUI, `sd_xl_base_1.0.safetensors`. Floors text-to-image, seed 11. Furniture image-to-image at denoise .55–.68 over top-down shapes drawn by `scripts/sets/block.py`; the plan is put together by `scripts/sets/villa.py`.
+- Context: `art/clients/rook-portrait.webp`, 384×384. SDXL base, text-to-image, seed 5; prompt "an intimidating 55 year old gangster, bald, short dark grey goatee, tattoo creeping above the collar…".

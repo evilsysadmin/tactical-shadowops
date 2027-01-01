@@ -1,0 +1,17 @@
+import {assetUrl} from './assetUrl.js';
+// Maps with a whole painted floor plan: real surfaces, furniture that spans
+// its tiles and the room's own lamps, in one picture over the floor. Walls and
+// doors are transparent in it. Without the picture the drawn map is still there.
+export const PAINTED_SETS=Object.freeze({'villa-v1':'villa'});
+export const SET_TILE=80;
+const KEY='painted-set';
+export const paintedSet=id=>typeof id==='string'&&Object.hasOwn(PAINTED_SETS,id)?'art/sets/'+PAINTED_SETS[id]+'.webp':null;
+export function preloadPaintedSet(scene,id,base='/'){
+ const path=paintedSet(id);if(path)scene.load.image(KEY,assetUrl(base.replace(/\/?$/,'/')+path));
+}
+// Only a picture of this very plan will do.
+export function addPaintedSet(scene,sim,S){
+ if(!paintedSet(sim.scenario)||!scene.textures.exists(KEY))return null;
+ const image=scene.textures.get(KEY).getSourceImage();if(image.width!==sim.w*SET_TILE||image.height!==sim.h*SET_TILE)return null;
+ return scene.add.image(0,0,KEY).setOrigin(0,0).setDisplaySize(sim.w*S,sim.h*S).setDepth(-.7);
+}

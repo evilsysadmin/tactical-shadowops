@@ -1,0 +1,26 @@
+from compose import *
+m=Map(sys.argv[1]);lawn=tex('lawn',5,.8,.6);ter=tex('terracotta',3,.8,.8,90);par=tex('parquet',4,.85,1.05);kit=tex('kitchen',4,.82,.8);gar=tex('garage',6,.75,.8);car=tex('parquet',3,1.02,.7,90);wal=tex('walnut',4,.95,1)
+m.floor(lawn,0,0,8,10.5);m.floor(ter,0,0,8,3);m.floor(ter,5.6,2,2.4,6);m.floor(ter,1,8.9,6,1.6)
+m.floor(kit,7,0,6.5,4.5);m.floor(wal,13,0,7,4.5);m.floor(par,7,4,13,6.5);m.floor(gar,0,10,7.5,5);m.floor(car,7,10,6.5,5);m.floor(wal,13,10,7,5)
+def rug(x,y,w,h,c,e):
+    d=ImageDraw.Draw(m.im);sh=Image.new('L',m.im.size,0);ImageDraw.Draw(sh).rectangle([x*T+2,y*T+3,(x+w)*T+4,(y+h)*T+5],fill=150);m.im.paste((10,8,8),(0,0),sh.filter(ImageFilter.GaussianBlur(3)))
+    n=np.random.default_rng(2);r=np.ones((int(h*T),int(w*T),3))*c;H,W=r.shape[:2];yy,xx=np.mgrid[0:H,0:W];b=np.minimum(np.minimum(xx,W-xx),np.minimum(yy,H-yy))
+    r[(b>7)&(b<11)]=e;r[(b>16)&(b<18)]=e;q=(np.abs((xx%44)-22)+np.abs((yy%44)-22));r[(b>22)&(q<7)]=e;r[(b>22)&(q>19)&(q<22)]=np.array(e)*.7;r+=n.normal(0,9,(H,W,1))+((xx+yy)%3-1)[...,None]*4
+    m.im.paste(Image.fromarray(np.clip(r,0,255).astype('uint8')),(int(x*T),int(y*T)))
+rug(8.15,6.5,4.5,2.8,(104,38,40),(176,146,104));rug(14.6,11.2,3.6,1.7,(44,56,70),(150,140,112))
+hg='p_hedge_68';m.put(hg,4,3.5,2.05,mask='m_hedge',bright=.8);m.put(hg,5,8.5,2.05,180,mask='m_hedge',bright=.8)
+tree=notgrey(30,14)
+m.put('p_tree_55',6.5,4.5,1.25,mask='m_tree',bright=1.15,lift=.2);m.put('p_tree_55',1.5,7.5,1.3,70,mask='m_tree',bright=1.1,lift=.2)
+m.put('p_lounger_55',4,6.5,1.95,mask='m_lounger',bright=.95)
+m.put('p_island_55',11,2.5,1.95,mask='m_island',bright=.95);m.put('p_counter_55',10.5,1.24,4.9,h=.5,mask='m_counter')
+bk=lambda x,y,w,r=0:m.put('p_books_55',x,y,w,r,h=.42,mask='m_books',bright=1.05)
+bk(15.4,1.2,2.6);bk(17.8,1.2,2.3)
+m.put('p_desk_55',17,2.5,1.95,mask='m_desk',crop=(0,0,1,.645))
+m.put('p_sofa3_55',10.5,8.5,2.95,180,h=.98,mask='m_sofa3');m.put('p_armchair_55',8.55,7.5,.95,90,mask='m_armchair');m.put('p_coffee_55',10.5,7.5,.98,mask='m_coffee')
+m.put('p_dining_55',14.5,6.05,2.95,h=1.98,mask='m_dining')
+m.put('p_car_68',4.45,12.5,2.95,mask='m_car',bright=1.25)
+m.put('p_wardrobe_55',11,12.5,1.95,mask='m_wardrobe',h=.85);m.put('p_wardrobe_55',9.5,11.2,2.6,h=.44,mask='m_wardrobe')
+m.put('p_desk_55',15,13.5,1.95,180,mask='m_desk',crop=(0,0,1,.645));bk(17.6,11.2,2.2);m.put('p_safebox_55',18.5,13.5,.86,mask='m_safebox',bright=1.2)
+s=Image.open(sys.argv[3]).convert('RGBA') if len(sys.argv)>3 else None
+m.light(.74,[(3,2.4,3.6,'#9fc0dc',.5),(3.5,7.5,3.4,'#9fc0dc',.42),(10.5,2,3.4,'#ffe2b6',.75),(16.5,2,3.3,'#ffb766',.8),(10.3,7.4,3.9,'#ffcf94',.8),(14.5,6.4,3.4,'#ffd9a4',.75),(4,12.4,3.4,'#dbe6ee',.6),(10.5,12,3.2,'#ffe6cc',.65),(16,12.3,3.4,'#ffc27a',.85)])
+o=m.save(sys.argv[2]);b=Image.new('RGBA',o.size,(40,44,50,255));b.alpha_composite(o);b.convert('RGB').save('villa.png')

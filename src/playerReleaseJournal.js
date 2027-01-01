@@ -2,6 +2,7 @@
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'furniture-variants',kind:'improvement',text:'Los escenarios ganan doce muebles propios: bancos de laboratorio, mesas de vigilancia, armarios, cajas de carga y equipos de radio y servidores.'},
+ {id:'away-nightstand',kind:'improvement',text:'Fuera de casa el almacén es la mesita del motel: lámpara, un trapo y solo lo que llevas. Sin panorama ni taller de la guarida; reparas con tu stock.'},
  {id:'security-dog-motion',kind:'improvement',text:'Los perros de vigilancia trotan, persiguen, olfatean y atacan con nuevos sprites en ocho direcciones; las embestidas se leen mejor en combate.'},
  {id:'street-rival-firing',kind:'improvement',text:'Los seis aspectos de las bandas callejeras ganan animaciones de disparo de pie y desde cobertura. Los fogonazos salen de la boca del arma.'},
  {id:'communications-desk',kind:'improvement',text:'Comunicaciones estrena una mesa de radio, un portátil BBS y una carpeta de expedientes con ilustraciones propias y avisos de mensajes nuevos.'},

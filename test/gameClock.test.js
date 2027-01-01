@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {PACES,gameNow,hoursWords,jobHours,kilometres,normalizeClock,tripHours} from '../src/gameClock.js';
-import {cityRoute} from '../src/jobExpenses.js';
+import {cityRoute,cityRoutes} from '../src/jobExpenses.js';
 import {CONTACTS} from '../src/cityContacts.js';
 import {HOME,citySite} from '../src/worldMap.js';
 import {SIDE_JOBS} from '../src/mercenarySideJobs.js';
 import {ECONOMY_KEY,readEconomy,travelTo,travelHome,beginEconomyRunWithStock,settleEconomyRun} from '../src/economy.js';
+import {travelQuote} from '../src/travel.js';
+import {tripChance,tripStop} from '../src/borderStop.js';
 import {destinations} from '../src/destinations.js';
 const store=(extra={})=>{const m=new Map([[ECONOMY_KEY,JSON.stringify({version:1,starterWalletRepaired:true,balance:900,issued:3,settled:3,mercenary:{reputation:40},brokerTies:{goran:{trust:2},colette:{trust:2}},...extra})]]);return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};};
 test('a trip takes what the distance takes, whatever it is made in',()=>{
@@ -22,4 +24,19 @@ test('the clock only goes forward: out, back, and with a job abroad',()=>{
  const done=settleEconomyRun(t,run.id,{success:false,funding:'salvage'},null,job);assert.ok(done.accepted);assert.equal(done.record.clock,2*tripHours('Perpiñán'));
  assert.equal(normalizeClock(-3),0);assert.equal(normalizeClock('x'),0);assert.equal(readEconomy(store({clock:-5})).clock,undefined);
  assert.equal(hoursWords(5),'5 h');assert.equal(hoursWords(24),'1 día');assert.equal(hoursWords(51),'2 días y 3 h');
+});
+test('a long trip can be made in several ways, and none is best at everything',()=>{
+ const guns=['ak47'];
+ for(const city of Object.keys(CONTACTS)){
+  const ways=cityRoutes(city).map(r=>({way:r.way,price:travelQuote(city,[],50,'open',r.way).total,risk:tripChance(city,guns,{pass:'open',way:r.way}),hours:tripHours(city,r.way)}));
+  if(tripHours(city)>8)assert.ok(ways.length>1,city+' offers a choice');
+  for(const a of ways)for(const b of ways)if(a!==b)assert.ok(!(a.price<=b.price&&a.risk<=b.risk&&a.hours<=b.hours),city+': '+a.way+' beats '+b.way);
+  for(let n=0;n<40;n++)for(const r of cityRoutes(city)){const stop=tripStop(city,guns,n,{way:r.way});if(stop)assert.ok(stop.who&&stop.line&&stop.scene,city+' '+r.way);}
+ }
+});
+test('the trip is paid, timed and watched by the way chosen, both ways',()=>{
+ const s=store({brokerTies:{goran:{trust:2}}}),before=readEconomy(s).balance;
+ assert.equal(travelTo(s,'Belgrado',[],null,{way:'Trineo'}).accepted,false);assert.equal(readEconomy(s).balance,before);
+ const r=travelTo(s,'Belgrado',[],null,{way:'Vuelo'});assert.ok(r.accepted,r.reason);assert.equal(before-r.record.balance,travelQuote('Belgrado',[],50,'bribe','Vuelo').total);assert.equal(r.record.clock,tripHours('Belgrado','Vuelo'));
+ assert.equal(travelHome(s,null,{way:'Trineo'}).accepted,false);const b=travelHome(s,null,{way:'Furgoneta'});assert.ok(b.accepted);assert.equal(b.cost,travelQuote('Belgrado',[],50,'bribe','Furgoneta').back);assert.equal(b.record.clock,tripHours('Belgrado','Vuelo')+tripHours('Belgrado','Furgoneta'));
 });

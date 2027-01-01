@@ -1,19 +1,20 @@
 import {gameNow,hoursWords,tripHours} from './gameClock.js';
 import {gunLook} from './weaponWear.js';
 import {assetUrl} from './assetUrl.js';
-import {HOME_ZONE,MAX_BAGS,ZONES,awayFrom,cityPhoto,localTime,travelPasses,travelQuote} from './travel.js';
+import {HOME_ZONE,MAX_BAGS,ZONES,awayFrom,cityPhoto,localTime,cheapestTrip,travelPasses,travelQuote} from './travel.js';
 import {tripChance} from './borderStop.js';
 import {concealWords,concealmentOf} from './concealment.js';
 import {conditionWords,gripWords,reachWords,roundsWords} from './weaponSketch.js';
 import {damageFigure} from './weaponConditionEffects.js';
 import {rackCatalogueFacts,rackInspectionFacts} from './squadStockView.js';
 import {MAX_CRATE,knownCarriers,parcelQuote} from './courier.js';
+import {cityRoutes} from './jobExpenses.js';
 import {destinations} from './destinations.js';
 import {HOME_CITY} from './brokers.js';
 import {papersButton} from './papersButton.js';
 import {papersWorn} from './passports.js';
 import {heatMark} from './heatMark.js';
-import {WANTED_AT} from './heat.js';
+import {WANTED_AT,crossingRisk} from './heat.js';
 import {weaponDefinition} from './loadout.js';
 import {rackVisualIdentity,mountRackDisplayArt} from './rackWeaponArt.js';
 import './borderStop.css';
@@ -29,23 +30,32 @@ export function openTravel(record,{city=null,carried=[],craft=50,meet,go,papers=
  const dialog=make('dialog','border-scene');dialog.id='travel';dialog.setAttribute('aria-labelledby','travel-title');dialog.style.setProperty('--border-scene','url("'+assetUrl('/art/border/hall-v1.webp')+'")');
  const copy=make('div','border-copy'),head=make('header','travel-head'),title=make('h2','',from?'Volver a casa':'Salidas'),shut=make('button','travel-shut','Cerrar'),board=make('ol','travel-board'),view=make('section','travel-view'),customs=make('div','travel-customs'),pack=make('section','travel-pack'),bags=make('div','travel-bags'),pager=make('nav','travel-pager'),where=make('div','travel-where'),post=make('div','travel-post'),foot=make('footer','travel-foot'),sum=make('p','travel-sum'),leave=make('button','travel-go');
  title.id='travel-title';shut.type=leave.type='button';leave.dataset.travelGo='';sum.setAttribute('role','status');shut.onclick=()=>dialog.close();head.append(title,make('p','travel-purse',record.balance+' €'),shut);
+ // How they go: the usual way until somebody picks another, town by town.
+ const chosen=new Map(),wayTo=town=>chosen.get(town)??cityRoutes(from??town)[0]?.way??null;
  const rows=shown.map(name=>{
   const li=make('li'),b=make('button','travel-row'),zone=from?HOME_ZONE:ZONES[name],quote=travelQuote(from??name),there=places.find(d=>d.city===name);
   b.type='button';b.dataset.city=name;
-  b.append(make('strong','',name),make('b','',(from?Math.min(record.balance,quote.back):quote.total)+' €'));
+  b.append(make('strong','',name),make('b','',(from?Math.min(record.balance,cheapestTrip(from,true)):cheapestTrip(name))+' €'));
   b.onclick=()=>{to=name;sum.dataset.trouble='';paint();};li.append(b);board.append(li);return {b,name,zone,there,quote};
  });
  const order=[...owned].sort((a,b)=>Number(serials.has(b.serial))-Number(serials.has(a.serial))),pages=Math.max(1,Math.ceil(order.length/PER_PAGE));
  if(!shown.length)board.append(make('li','travel-none','Nadie os espera en ninguna parte.'));
  const crated=()=>owned.filter(g=>crate.has(g.serial)).map(g=>g.model),parcelNow=id=>crate.size?parcelQuote(id,from??to,crated(),{heat:record.mercenary?.heat?.[from??to]??0,craft}):null;
- const bagged=()=>owned.filter(g=>serials.has(g.serial)).map(g=>g.model),passes=()=>!to||from||!bagged().length||!travelQuote(to).watch?[]:travelPasses(to,!!places.find(d=>d.city===to)?.broker);
- const tripNow=()=>from?{total:Math.min(record.balance-(parcelNow(carrier)?.price??0),travelQuote(from).back)}:!to?{total:0}:travelQuote(to,bagged(),craft,pass);
+ const bagged=()=>owned.filter(g=>serials.has(g.serial)).map(g=>g.model),passes=()=>!to||from||!bagged().length||!travelQuote(to,[],craft,pass,wayTo(to)).watch?[]:travelPasses(to,!!places.find(d=>d.city===to)?.broker,wayTo(to));
+ const tripNow=()=>from?{total:Math.min(record.balance-(parcelNow(carrier)?.price??0),travelQuote(from,[],craft,'bribe',wayTo(to)).back)}:!to?{total:0}:travelQuote(to,bagged(),craft,pass,wayTo(to));
  const quoteNow=()=>{const trip=tripNow(),sent=parcelNow(carrier);return {...trip,total:Math.max(0,trip.total)+(sent?.price??0)};};
  // The place itself, with whoever waits there. A gun under the pointer lays its tag on top.
  function paintView(){
   const row=rows.find(r=>r.name===to);view.replaceChildren();view.hidden=!row;if(!row)return;
   view.style.setProperty('--place','url("'+assetUrl(cityPhoto(to))+'")');
-  const line=make('p','travel-line'),host=make('div','travel-host'),broker=row.there?.broker;line.append(make('span','',row.quote.way+' · '+hoursWords(tripHours(from??to))),make('b','',(from?Math.min(record.balance,row.quote.back):row.quote.travel+row.quote.palms)+' €'));
+  const line=make('div','travel-line'),host=make('div','travel-host'),broker=row.there?.broker;const heat=record.mercenary?.heat?.[from??to]??0,roads=cityRoutes(from??to);
+  line.setAttribute('role','group');line.setAttribute('aria-label','Transporte');line.append(...roads.map(r=>{
+   const b=make('button','travel-way'),q=travelQuote(from??to,[],craft,'bribe',r.way),risk=from?bagged().length?crossingRisk({watch:r.watch,heat},bagged(),craft,papersWorn(record)):0:tripChance(to,bagged(),{heat,craft,pass,cover:papersWorn(record),way:r.way});
+   b.type='button';b.dataset.way=r.way;b.setAttribute('aria-pressed',String(r.way===wayTo(to)));
+   const mark=make('em','',risk+' %');mark.dataset.level=risk>=30?'high':risk>=12?'some':'low';mark.setAttribute('aria-label','Riesgo de que os paren: '+risk+' %');
+   b.append(make('strong','',r.way),make('span','',hoursWords(tripHours(from??to,r.way))+' · '+(from?Math.min(record.balance,q.back):q.total)+' €'),mark);
+   b.onclick=()=>{chosen.set(to,r.way);sum.dataset.trouble='';paint();[...view.querySelectorAll('[data-way]')].find(n=>n.dataset.way===r.way)?.focus();};return b;
+  }));
   if(broker){const face=make('img');face.alt='';face.src=assetUrl('/art/brokers/'+broker.id+'.webp');face.onerror=()=>face.remove();host.append(face,make('strong','',broker.name));}
   if(row.there?.job)host.append(make('em','','Hay trabajo'));const wanted=heatMark(record.mercenary?.heat?.[to]??0,doc);if(wanted)host.append(wanted);
   row.shown=make('time','',localTime(row.zone,gameNow(record)));view.append(make('strong','travel-city',to),row.shown,...(host.childNodes.length?[host]:[]),line);
@@ -58,9 +68,9 @@ export function openTravel(record,{city=null,carried=[],craft=50,meet,go,papers=
   const damage=make('span','travel-damage','Daño');damage.append(hit);tag.append(make('strong','',gun.nickname||weaponDefinition(gun.model).name),damage,list);view.append(tag);
  }
  function paintCustoms(){
-  const ways=passes(),heat=record.mercenary?.heat?.[to]??0;if(!ways.includes(pass))pass='bribe';const abroad=!!to&&travelQuote(from??to).watch>0,who=papers&&abroad?papersButton(record,id=>{const r=papers(id);if(r.accepted)record=r.record;sum.dataset.trouble='';paint();customs.querySelector('.papers-button')?.focus();},doc):null;customs.hidden=!ways.length&&!who;
+  const ways=passes(),heat=record.mercenary?.heat?.[to]??0;if(!ways.includes(pass))pass='bribe';const abroad=!!to&&travelQuote(from??to,[],craft,'bribe',wayTo(to)).watch>0,who=papers&&abroad?papersButton(record,id=>{const r=papers(id);if(r.accepted)record=r.record;sum.dataset.trouble='';paint();customs.querySelector('.papers-button')?.focus();},doc):null;customs.hidden=!ways.length&&!who;
   customs.replaceChildren(...(who?[who]:[]),...ways.map(id=>{
-   const b=make('button','travel-pass'),cost=travelQuote(to,bagged(),craft,id).hiding,chance=tripChance(to,bagged(),{heat,craft,pass:id,cover:papersWorn(record)});b.type='button';b.dataset.pass=id;b.setAttribute('aria-pressed',String(id===pass));b.title=PASS[id][1];
+   const b=make('button','travel-pass'),cost=travelQuote(to,bagged(),craft,id,wayTo(to)).hiding,chance=tripChance(to,bagged(),{heat,craft,pass:id,cover:papersWorn(record),way:wayTo(to)});b.type='button';b.dataset.pass=id;b.setAttribute('aria-pressed',String(id===pass));b.title=PASS[id][1];
    const risk=make('em','',chance+' %');risk.dataset.level=chance>=30?'high':chance>=12?'some':'low';risk.setAttribute('aria-label','Riesgo de que os paren: '+chance+' %');
    b.append(make('strong','',PASS[id][0]),make('span','',cost?cost+' €':'Gratis'),risk);b.onclick=()=>{pass=id;sum.dataset.trouble='';paint();customs.querySelector('[data-pass='+id+']')?.focus();};return b;
   }));
@@ -81,10 +91,10 @@ export function openTravel(record,{city=null,carried=[],craft=50,meet,go,papers=
   for(const r of rows)r.b.setAttribute('aria-pressed',String(r.name===to));
   const quote=quoteNow(),short=record.balance<quote.total,hot=(record.mercenary?.heat?.[from??to]??0)>=WANTED_AT;
   sum.textContent=sum.dataset.trouble||(short?REPLIES.funds:from?hot?'Allí os buscan.':'':serials.size||crate.size?'':'Sin armas. Ya encontraréis algo allí.');sum.toggleAttribute('data-alert',!!sum.dataset.trouble||short||hot);
-  leave.disabled=short||!to;leave.hidden=!to;leave.replaceChildren(make('strong','',(from?'Volver a ':'Viajar a ')+to),make('span','',quote.total+' €'));paintView();paintCustoms();paintBags();
+  leave.disabled=short||!to;leave.hidden=!to;leave.replaceChildren(make('strong','',(from?'Volver a ':'Viajar a ')+to),make('span','',quote.total+' €'));paintCustoms();paintView();paintBags();
  }
  const depart=choice=>{
-  const r=go(from?null:to,[...serials],crate.size?{carrier,serials:[...crate]}:null,{pass:passes().length?pass:'bribe',choice});if(r.accepted){dialog.close();return;}
+  const r=go(from?null:to,[...serials],crate.size?{carrier,serials:[...crate]}:null,{pass:passes().length?pass:'bribe',choice,way:wayTo(to)});if(r.accepted){dialog.close();return;}
   if(r.reason==='stopped'&&!choice&&meet){meet(r.stop,depart);return;}
   sum.dataset.trouble=REPLIES[r.reason]??'Hoy no sale.';paint();
  };

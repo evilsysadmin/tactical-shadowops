@@ -5,7 +5,7 @@ import {normalizeAmmoStock} from './ammunitionStock.js';
 import {validateWeaponInstances} from './weaponInstances.js';
 import {normalizeMagazines} from './magazines.js';
 import {hidden} from './concealment.js';
-import {cityRoute,gunBribe} from './jobExpenses.js';
+import {cityRoute,cityRoutes,gunBribe} from './jobExpenses.js';
 // Being somewhere else. What does not go in the bags stays locked at home, out
 // of the wallet every screen reads: abroad there is no store to fall back on.
 export const ZONES=Object.freeze({'Madrid':'Europe/Madrid','Perpiñán':'Europe/Paris','Marsella':'Europe/Paris','Basilea':'Europe/Zurich','Luxemburgo':'Europe/Luxembourg','Nápoles':'Europe/Rome','Belgrado':'Europe/Belgrade','Estambul':'Europe/Istanbul','Dubái':'Asia/Dubai','Buenos Aires':'America/Argentina/Buenos_Aires','Asunción':'America/Asuncion','Londres':'Europe/London','Bangkok':'Asia/Bangkok'});
@@ -19,13 +19,14 @@ export const awayFrom=record=>record?.away?.city??null;
 // By land, and with somebody waiting on the other side, there is a path without
 // uniforms. The guide charges for the walk, not for what is in the bags.
 const BY_LAND=new Set(['Furgoneta','Camión','Convoy']);
-export const guideFee=city=>{const route=cityRoute(city);return route&&BY_LAND.has(route.way)&&route.watch>0?14+route.watch*8:null;};
-export const travelPasses=(city,known=false)=>known&&guideFee(city)!==null?['open','bribe','hidden']:['open','bribe'];
-export function travelQuote(city,models=[],craft=50,pass='bribe'){
- const route=cityRoute(city);if(!canVisit(city))return null;
- const hiding=pass==='open'||!models.length?0:pass==='hidden'?guideFee(city):route.watch*6+Math.round(models.reduce((sum,id)=>sum+gunBribe(id,route.watch),0)*hidden(craft));
+export const guideFee=(city,way=null)=>{const route=cityRoute(city,way);return route&&BY_LAND.has(route.way)&&route.watch>0?14+route.watch*8:null;};
+export const travelPasses=(city,known=false,way=null)=>known&&guideFee(city,way)!==null?['open','bribe','hidden']:['open','bribe'];
+export function travelQuote(city,models=[],craft=50,pass='bribe',way=null){
+ const route=cityRoute(city,way);if(!canVisit(city)||!route)return null;
+ const hiding=pass==='open'||!models.length?0:pass==='hidden'?guideFee(city,way):route.watch*6+Math.round(models.reduce((sum,id)=>sum+gunBribe(id,route.watch),0)*hidden(craft));
  return {way:route.way,watch:route.watch,travel:route.fare,palms:route.palms,hiding,total:route.fare+route.palms+hiding,back:route.fare};
 }
+export const cheapestTrip=(city,back=false)=>Math.min(...cityRoutes(city).map(r=>{const q=travelQuote(city,[],50,'bribe',r.way);return back?q.back:q.total;}));
 const tally=items=>{const out={};for(const i of items)out[i.model]=(out[i.model]??0)+1;return out;};
 const split=(stock,keep)=>{const yes={},no={};for(const [id,n] of Object.entries(stock??{}))(keep(id)?yes:no)[id]=n;return [yes,no];};
 const add=(a,b)=>{const out={...a};for(const [id,n] of Object.entries(b??{}))out[id]=(out[id]??0)+n;return out;};

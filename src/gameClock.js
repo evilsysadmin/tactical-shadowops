@@ -12,8 +12,8 @@ export function kilometres(a,b){
 }
 const HOUR=36e5;
 export const normalizeClock=v=>Number.isSafeInteger(v)&&v>0?Math.min(v,1e6):0;
-export function tripHours(city){
- const to=citySite(city),p=PACES[cityRoute(city)?.way];if(!to||!p)return 0;
+export function tripHours(city,way=null){
+ const to=citySite(city),p=PACES[cityRoute(city,way)?.way];if(!to||!p)return 0;
  return Math.max(1,Math.round(kilometres(HOME,to)*p.detour/p.speed+p.wait));
 }
 // One way to a job from home; whoever already sleeps in that town walks there.

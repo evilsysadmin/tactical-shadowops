@@ -19,8 +19,8 @@
 #fixer-market .job-folders~[data-nexo-dossier] .hub-client-header small{font:700 1.08rem/1.25 system-ui;color:#f0d9a2;}
 .job-city-face{display:none;}
 @media(min-width:1000px){
- .job-folder[data-pinned] .job-city:has(.job-city-face){display:flex;align-items:center;gap:6px;margin-left:-6px;}
- .job-city-face{display:block;flex:none;width:20px;height:20px;overflow:hidden;}
+ .job-folder[data-pinned] .job-city-face~.job-city{padding-left:20px;}
+ .job-folder[data-pinned] .job-city-face{position:absolute;left:3px;top:2px;display:block;width:20px;height:20px;overflow:hidden;}
  #fixer-market#fixer-market .job-city-face .client-portrait{display:block;width:20px;height:20px;min-width:20px;border:0;transform:none;box-shadow:none;}
  /* The frame takes its share of the height from the map. */
  #fixer-market[open][data-nexo-mode=contracts] .nexo-service-list:has(.job-folders){grid-template-columns:min(67%,(100dvh - 206px)*1.7972) minmax(0,1fr)!important;}

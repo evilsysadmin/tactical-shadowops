@@ -5,6 +5,7 @@ import {gunOwner,ownerWords} from './framing.js';
 import {WORN_AS,gunLook,wearTier} from './weaponWear.js';
 import {gunRecord,gunTale} from './gunPast.js';
 import {engraving} from './bossGun.js';
+import {characterOf} from './pistolCharacter.js';
 import {concealWords,concealmentOf} from './concealment.js';
 import {caliberImage} from './caliberGuide.js';
 import {normalizeMagazines,takesMagazines} from './magazines.js';
@@ -146,7 +147,7 @@ export function rackCatalogueFacts(unit){
 function renderPerformanceHeading(label,caliber,model){
  const heading=stockNode('h4','depot-facts-heading depot-performance-heading');
  heading.append(stockNode('span','',label));
- if(model){const school=weaponSchool(model),badge=stockNode('span','depot-school',school.label);badge.dataset.school=school.id;badge.title=school.note;heading.append(badge);}
+ if(model){const school=weaponSchool(model),badge=stockNode('span','depot-school',school.label);badge.dataset.school=school.id;badge.title=school.note;heading.append(badge);const own=characterOf(model);if(own.id){const mark=stockNode('span','depot-school',own.label);mark.dataset.character=own.id;mark.title=own.note;heading.append(mark);}}
  if(caliber)heading.append(stockNode('span','depot-caliber','Calibre · '+caliber));
  return heading;
 }

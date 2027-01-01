@@ -262,6 +262,7 @@ body[data-deployment=briefing] #predeployment-screen {
 }
 #predeployment-screen #mission-briefing[data-preparation-step=equipment] #briefing-campaign[data-campaign=stage],
 #predeployment-screen #mission-briefing[data-preparation-step=equipment] #briefing-nexo-intel,
+#predeployment-screen #mission-briefing[data-preparation-step=equipment] #briefing-preparations,
 #predeployment-screen #mission-briefing[data-preparation-step=mission] :is(.briefing-roster,#briefing-logistics,#briefing-mission-return,#deploy-squad),
 #predeployment-screen #mission-briefing[data-preparation-step=equipment] :is(.briefing-file,#briefing-back,#briefing-prepare) {
   display:none !important;
@@ -737,4 +738,39 @@ body[data-deployment=briefing] #predeployment-screen {
     flex:1 1 0;min-height:clamp(150px,30dvh,300px);height:0;aspect-ratio:auto;
   }
   #predeployment-screen #mission-briefing[data-preparation-step=mission] .briefing-intel-col {align-self:start}
+}
+#predeployment-screen #mission-briefing .prep-row {
+  display:grid;
+  grid-template-columns:minmax(0,15em) minmax(0,1fr);
+  align-items:center;
+  gap:4px 12px;
+  margin:6px 0;
+}
+#predeployment-screen #mission-briefing .prep-row>span:only-child { grid-column:1/-1; }
+#predeployment-screen #mission-briefing #briefing-preparations {
+  position:relative;
+  margin:0;
+  padding:0;
+  border:0;
+  font-size:12px;
+}
+/* Opens over the plan, so the sheet underneath stays where it was. */
+#predeployment-screen #mission-briefing #briefing-preparations[open]>.prep-list {
+  position:absolute;
+  z-index:20;
+  top:calc(100% + 6px);
+  left:0;
+  width:min(560px,86vw);
+  padding:8px 14px;
+  border:1px solid #8a7550;
+  background:#0e181cf5;
+  box-shadow:0 14px 34px #000c;
+}
+#predeployment-screen #mission-briefing #briefing-preparations>p:empty { display:none; }
+@media(max-width:700px) {
+  #predeployment-screen #mission-briefing #briefing-preparations[open]>.prep-list { position:static;width:auto; }
+}
+/* Nothing is stamped on that corner any more: the job note fits beside the rest. */
+@media(min-width:1181px) {
+  #predeployment-screen #mission-briefing[data-preparation-step=mission] .briefing-head { padding-right:0;min-height:0; }
 }

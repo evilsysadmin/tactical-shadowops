@@ -6,7 +6,7 @@ export function renderTemporaryHire(anchor,{wallet,job,visible,quote,sign,cancel
  let panel=panels.get(anchor);
  if(!panel){
   const doc=anchor.ownerDocument,details=doc.createElement('details'),summary=doc.createElement('summary'),label=doc.createElement('label'),select=doc.createElement('select'),note=doc.createElement('p'),action=doc.createElement('button'),status=doc.createElement('p');
-  details.id='briefing-temporary-hire';details.className='dossier-journal';summary.textContent='Especialista para este encargo';label.textContent='Mercenario ';select.setAttribute('aria-label','Especialista temporal');label.append(select);action.type='button';status.setAttribute('role','status');details.append(summary,label,note,action,status);anchor.after(details);
+  details.id='briefing-temporary-hire';details.className='dossier-journal';summary.textContent='Especialista';label.textContent='Mercenario ';select.setAttribute('aria-label','Especialista temporal');label.append(select);action.type='button';status.setAttribute('role','status');details.append(summary,label,note,action,status);anchor.after(details);
   panel={details,summary,label,select,note,action,status,key:null};panels.set(anchor,panel);
  }
  const {details,summary,select,label,note,action,status}=panel,lease=wallet.temporaryHire;
@@ -19,7 +19,7 @@ export function renderTemporaryHire(anchor,{wallet,job,visible,quote,sign,cancel
   action.textContent='Cancelar reserva · recuperar '+lease.cost+' €';action.disabled=wallet.issued!==wallet.settled;
   action.onclick=()=>{const result=cancel();status.textContent=result.accepted?'Reserva cancelada.':'No se pudo cancelar la reserva.';};return;
  }
- summary.textContent='Especialista para este encargo';label.hidden=false;
+ summary.textContent='Especialista';label.hidden=false;
  const options=recruitmentContacts.map(profile=>({profile,quote:quote(profile.id)})),selected=select.value;
  select.replaceChildren(...options.map(({profile,quote})=>{const option=new Option(profile.alias+' · '+profile.trade+' · '+temporaryFee(profile)+' €',profile.id);option.disabled=!quote.ok;return option;}));
  if(options.some(o=>o.profile.id===selected&&o.quote.ok))select.value=selected;

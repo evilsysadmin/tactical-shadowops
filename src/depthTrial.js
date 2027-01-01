@@ -8,10 +8,21 @@ function canvas(scene,key,w,h,draw){
  if(scene.textures.exists(key))scene.textures.remove(key);
  const t=scene.textures.createCanvas(key,Math.ceil(w*R),Math.ceil(h*R)),c=t.getContext();c.scale(R,R);draw(c);t.refresh();return t;
 }
+// A table over six squares is one table, not six.
+export function wholePieces(list){
+ const left=[...list],out=[],tile=o=>[Math.floor(o.x+.01),Math.floor(o.y+.01)],next=(a,b)=>{const [x,y]=tile(a),[u,v]=tile(b);return Math.abs(x-u)+Math.abs(y-v)===1;};
+ const box=g=>{const x=Math.min(...g.map(o=>o.x)),y=Math.min(...g.map(o=>o.y));return {x,y,w:Math.max(...g.map(o=>o.x+o.w))-x,h:Math.max(...g.map(o=>o.y+o.h))-y};};
+ while(left.length){
+  const group=[left.pop()];for(let i=0;i<group.length;i++)for(let j=left.length-1;j>=0;j--)if(next(group[i],left[j]))group.push(...left.splice(j,1));
+  const b=box(group),full=Math.ceil(b.w-.01)*Math.ceil(b.h-.01)===group.length;
+  if(full)out.push(b);else{const rows=Map.groupBy?.(group,o=>tile(o)[1])??group.reduce((m,o)=>m.set(tile(o)[1],[...(m.get(tile(o)[1])??[]),o]),new Map());for(const row of [...rows.keys()].sort((p,q)=>p-q).map(k=>rows.get(k))){row.sort((p,q)=>p.x-q.x);let run=[row[0]];for(const o of row.slice(1)){if(next(run.at(-1),o))run.push(o);else{out.push(box(run));run=[o];}}out.push(box(run));}}
+ }
+ return out.sort((p,q)=>p.y-q.y);
+}
 export function raiseScene(scene,sim,S){
  const wall=(x,y)=>x<0||y<0||x>=sim.w||y>=sim.h||sim.cell(x,y)==='#',up=WALL_UP*S,front=FACE*S,atlas=scene.textures.exists(ENVIRONMENT_ATLAS_KEY)?scene.textures.get(ENVIRONMENT_ATLAS_KEY).getSourceImage():null,made=[];
  const open=(x,y)=>!wall(x,y),seen=(x,y)=>[-1,0,1].some(i=>[-1,0,1].some(j=>open(x+i,y+j)));
- const things=sim.geometry.obstacles.filter(o=>o.kind==='furniture');
+ const things=wholePieces(sim.geometry.obstacles.filter(o=>o.kind==='furniture'));
  // Shadows on the floor first: the lamp is always behind and to the left.
  canvas(scene,'depth-shadow',sim.w*S,sim.h*S,c=>{
   for(let y=0;y<sim.h;y++)for(let x=0;x<sim.w;x++)if(wall(x,y)&&open(x,y+1)){const g=c.createLinearGradient(0,(y+1)*S,0,(y+1.6)*S);g.addColorStop(0,'rgba(0,0,0,.62)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(x*S,(y+1)*S,S,.6*S);}

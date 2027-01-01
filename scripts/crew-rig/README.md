@@ -22,3 +22,7 @@ The 21 armed rivals use the same body with a depth ControlNet, so the painter ca
 `COMFY_URL=http://host:8188 python3 rival_fire_batch.py street_thug street_thug_b street_thug_c street_soldier street_soldier_b street_lieutenant` uses the existing stance drawings as ComfyUI references for four recoil and recovery phases, in 160 px cells. `FIRE_DIRECTION=0` previews one row.
 
 Run them from this folder. Needs Pillow, numpy and opencv. `src/` and `out/` are not kept.
+
+## Security dog
+
+`COMFY_URL=http://host:8188 python3 dog_batch.py` uses a quadruped depth rig and the existing dog sprite as a reference. It writes the eight-direction 192 px-cell dog atlas with alert, gait, sniff, bite and resting frames. Use `DOG_DIRECTION=0` to preview a single row.

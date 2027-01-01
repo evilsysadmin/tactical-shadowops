@@ -1582,6 +1582,8 @@ try{
  await page.evaluate(()=>{const key='tactical-shadowops:economy:v1',wallet=JSON.parse(localStorage.getItem(key)||'null')??{version:1,starterWalletRepaired:true,balance:100,issued:0,settled:0};wallet.mercenary={...(wallet.mercenary??{}),reputation:Math.max(15,wallet.mercenary?.reputation??0)};localStorage.setItem(key,JSON.stringify(wallet));});
  await freshReload();await page.locator('#mission-selection').waitFor({state:'visible',timeout:30000});
  await page.locator('#hub-open-comms').click();
+ // The jobs themselves are on the table, and closing it comes back to the terminal.
+ await page.locator('.bbs-rooms [data-room=jobs]').click();await page.locator('#fixer-market[open]').waitFor({state:'visible'});await page.keyboard.press('Escape');await page.locator('#fixer-market').waitFor({state:'hidden'});
  // Now an anonymous contact offers a routine job, and a way in at every size.
  // Nothing names the plot until the first chapter is done.
  {const before=page.viewportSize();

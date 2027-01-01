@@ -11,7 +11,7 @@ test('every kind of goods lies on the same counter and changes hands at its tag'
  for(const o of nexoOffers(before)){
   const held=readEconomy(s).balance,now=nexoOffers(readEconomy(s)).find(n=>n.id===o.id),done=tradeWithNexo(s,'buy',o.id,now.price);
   assert.equal(done.accepted,true,o.id+' '+done.reason);assert.equal(readEconomy(s).balance,held-now.price);
-  assert.equal(nexoOffers(readEconomy(s)).find(n=>n.id===o.id)?.left??0,o.left-1);
+  assert.equal(nexoOffers(readEconomy(s)).find(n=>n.id===o.id)?.left??0,o.kind==='mask'?o.left:o.left-1,o.kind);
  }
  for(const r of nexoSaleRows(readEconomy(s)).filter(r=>r.kind!=='weapon')){
   const held=readEconomy(s).balance,done=tradeWithNexo(s,'sell',r.serial,r.refund);assert.equal(done.accepted,true,r.serial);assert.equal(readEconomy(s).balance,held+r.refund);

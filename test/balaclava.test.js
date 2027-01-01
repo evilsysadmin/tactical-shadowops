@@ -8,9 +8,9 @@ import {heatGain} from '../src/heat.js';
 import {SIDE_JOBS} from '../src/mercenarySideJobs.js';
 import {jobRoute} from '../src/jobExpenses.js';
 import {jobSite} from '../src/worldMap.js';
-test('two at most, and a single one changes heads',()=>{
+test('a single one changes heads, and a dozen is plenty',()=>{
  let m=addMask(null);m=wearMask(m,0,true);assert.equal(masksWorn({masks:m}),1);m=wearMask(m,1,true);assert.deepEqual(m.seats,[false,true]);
- m=wearMask(addMask(m),0,true);assert.deepEqual(m.seats,[true,true]);assert.equal(addMask(m),null);assert.equal(masksLeft(m),0);
+ m=wearMask(addMask(m),0,true);assert.deepEqual(m.seats,[true,true]);assert.equal(masksLeft(m),0);assert.equal(addMask({owned:MASK.most}),null);
  assert.deepEqual(seizeMasks(m),{owned:0,seats:[false,false]});assert.equal(wearMask(null,0,true),null);assert.deepEqual(normalizeMasks({owned:1,seats:[true,true]}).seats,[true,false]);
  const agents=[{},{}];applyMasks(agents,{owned:1,seats:[false,true]});assert.deepEqual(agents.map(a=>a.masked),[false,true]);
 });
@@ -27,8 +27,8 @@ test('cameras that saw a face heat the town, even on a clean night',()=>{
 });
 test('bought from Joaquim, saved and worn',()=>{
  const m=new Map(),store={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};m.set(ECONOMY_KEY,JSON.stringify({version:1,starterWalletRepaired:true,balance:900,issued:0,settled:0}));
- const offer=nexoOffers(readEconomy(store)).find(o=>o.kind==='mask');assert.equal(offer.left,MASK.most);
+ const offer=nexoOffers(readEconomy(store)).find(o=>o.kind==='mask');assert.ok(offer.price<10&&offer.left>10,'sold by weight');
  const before=readEconomy(store).balance;assert.ok(tradeWithNexo(store,'buy',offer.id,offer.price).accepted);assert.equal(readEconomy(store).balance,before-MASK.price);
  assert.ok(changeMask(store,1,true).accepted);assert.deepEqual(readEconomy(store).masks,{owned:1,seats:[false,true]});
- assert.ok(tradeWithNexo(store,'buy',offer.id,offer.price).accepted);assert.equal(nexoOffers(readEconomy(store)).some(o=>o.kind==='mask'),false);
+ assert.ok(tradeWithNexo(store,'buy',offer.id,offer.price).accepted);assert.equal(nexoOffers(readEconomy(store)).find(o=>o.kind==='mask').left,offer.left,'never runs out');
 });

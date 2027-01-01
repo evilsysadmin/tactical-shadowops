@@ -1,6 +1,8 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'cheap-balaclavas',kind:'improvement',text:'Los pasamontañas cuestan 4 € y no se agotan: se venden casi a peso.'},
+ {id:'rook-own-face',kind:'improvement',text:'Rook estrena cara para no confundirlo con Joaquim, y la ficha de cada mercenario tiene una sola pestaña de equipamiento.'},
  {id:'walk-or-run',kind:'new',text:'Andar o correr con la tecla Z: corriendo llegáis más lejos, andando se os oye la mitad. La cuadrilla estrena animación de andar.'},
  {id:'balaclavas',kind:'new',text:'Pasamontañas en los mostradores: las cámaras que os graban la cara calientan la ciudad; con él, no. Si os para la policía con uno encima, mal asunto.'},
  {id:'gear-from-file',kind:'improvement',text:'En la ficha de cada mercenario equipáis o soltáis todo sin elegir misión: armas, chaleco, cargadores, cuchillo, botiquines y material.'},
@@ -11,6 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'old-faces',kind:'new',text:'En algunos encargos hay gente con nombre que nadie os anunció. Quien salga vivo se acordará. Si os buscan mucho, cuidado con quién cobra por ello.'},
  {id:'dead-or-alive',kind:'new',text:'Encargos de captura: vivo, hay que arrastrarlo hasta la salida; muerto, basta una foto. En Europa un muerto vale mucho menos.'},
  {id:'mission-plans',kind:'new',text:'Diez encargos distintos: volar un sitio y salir a tiempo, escapar de una encerrona y dar con un hombre antes de que se marche.'},
- {id:'one-paper-a-day',kind:'improvement',text:'Un periódico al día en cada ciudad, con crónicas más largas, y solo se lee allí. Desde las seis de la mañana, sale en el del día siguiente.'},
- {id:'site-floor-art',kind:'improvement',text:'Ocho materiales de suelo dan más identidad a aparcamientos, almacenes, hoteles, consulados, laboratorios, cuarteles y terrenos desérticos.'},
 ]);

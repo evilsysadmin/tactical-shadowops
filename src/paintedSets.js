@@ -2,7 +2,7 @@ import {assetUrl} from './assetUrl.js';
 // Maps with a whole painted floor plan: real surfaces, furniture that spans
 // its tiles and the room's own lamps, in one picture over the floor. Walls and
 // doors are transparent in it. Without the picture the drawn map is still there.
-export const PAINTED_SETS=Object.freeze({'villa-v1':'villa','warehouse-v1':'warehouse','biker-club-v1':'biker-club','bank-v1':'bank','hotel-v1':'hotel','lab-v1':'lab','consulate-v1':'consulate','docks-v1':'docks','garage-v1':'garage','biker-den-v1':'biker-den','mall-v1':'mall','black-envelope':'black-envelope'});
+export const PAINTED_SETS=Object.freeze({'villa-v1':'villa','warehouse-v1':'warehouse','biker-club-v1':'biker-club','bank-v1':'bank','hotel-v1':'hotel','lab-v1':'lab','consulate-v1':'consulate','docks-v1':'docks','garage-v1':'garage','biker-den-v1':'biker-den','mall-v1':'mall','black-envelope':'black-envelope','barracks-v1':'barracks','desert-town-v1':'desert-town','mountain-fort-v1':'mountain-fort','radio-station-v1':'radio-station','rail-yard-v1':'rail-yard','sahel-mine-v1':'sahel-mine','warehouse-expanded-v1':'warehouse-expanded'});
 export const SET_TILE=80;
 const KEY='painted-set';
 export const paintedSet=id=>typeof id==='string'&&Object.hasOwn(PAINTED_SETS,id)?'art/sets/'+PAINTED_SETS[id]+'.webp':null;

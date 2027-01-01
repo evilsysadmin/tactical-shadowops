@@ -19,6 +19,6 @@ The 21 armed rivals use the same body with a depth ControlNet, so the painter ca
 3. `python3 rival_idle.py <key>` writes the standing sheet of a rival who has no older one, `<key>_idle_8.webp`.
 4. `python3 rival_hands.py ../../src/rivalHands.js` writes where the right hand is in each cell.
 
-`COMFY_URL=http://host:8188 python3 rival_fire_batch.py street_thug street_thug_b street_thug_c street_soldier street_soldier_b street_lieutenant` uses the existing stance drawings as ComfyUI references for four recoil and recovery phases, in 160 px cells. `FIRE_DIRECTION=0` previews one row.
+`COMFY_URL=http://host:8188 python3 rival_fire_batch.py` uses the existing stance drawings as ComfyUI references for four recoil and recovery phases, in 160 px cells. `FIRE_DIRECTION=0` previews one row.
 
 Run them from this folder. Needs Pillow, numpy and opencv. `src/` and `out/` are not kept.

@@ -1164,6 +1164,8 @@ body[data-deployment=selection] #mission-selection .hideout-dock button:is(:hove
 body[data-deployment=selection] #mission-selection .hideout-dock .dock-text{display:grid;gap:1px;line-height:1.15}
 body[data-deployment=selection] #mission-selection .hideout-dock .dock-text strong{font-size:13px;font-weight:600;letter-spacing:.015em;color:#ecdfc4}
 body[data-deployment=selection] #mission-selection .hideout-dock .dock-text small{font-size:10.5px;letter-spacing:.03em;color:#8f9e97}
+/* Every other room is narrower than the hideout: names only, so they never run into each other. */
+@media(min-width:900px){body[data-deployment=selection]:has(#hub-hideout-panel[hidden]) #mission-selection .hideout-dock .dock-text small{display:none}body[data-deployment=selection]:has(#hub-hideout-panel[hidden]) #mission-selection .hideout-dock .dock-rooms{flex-wrap:nowrap}}
 body[data-deployment=selection] #mission-selection .hideout-dock button:is(:hover,:focus-visible) .dock-text strong{color:#fff2d6}
 body[data-deployment=selection] #mission-selection .hideout-dock button:is(:hover,:focus-visible) .dock-text small{color:#c4b48e}
 body[data-deployment=selection] #mission-selection .hideout-dock .dock-avatar{

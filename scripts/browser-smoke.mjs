@@ -689,7 +689,9 @@ try{
  assert.ok(await page.locator('#unit-ap-0').isVisible());
  assert.ok(await page.locator('#unit-ammo-0').isHidden());
  assert.ok(await page.locator('#dossier-0').isHidden());
- assert.ok(await page.locator('#bar .actions').isHidden());
+ for(const id of ['#quiet','#gait'])assert.ok(await page.locator(id).isVisible(),id+' keeps its key on the folded HUD');
+ assert.ok(await page.locator('#append').isHidden());
+ assert.ok(await page.evaluate(()=>{const a=document.querySelector('#bar .actions').getBoundingClientRect(),c=document.querySelector('#bar .command-section').getBoundingClientRect();return a.left>=c.right&&a.right<=innerWidth;}),'keys never cover the turn controls');
  await page.locator('#a1').click();
  assert.equal(await page.locator('#a1').getAttribute('aria-pressed'),'true');
  assert.equal(await page.locator('#a0').getAttribute('aria-pressed'),'false');

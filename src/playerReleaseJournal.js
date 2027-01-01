@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'visible-weather',kind:'new',text:'El tiempo se ve y se oye en las misiones al aire libre: lluvia, charcos, relámpagos, niebla y nieve que guarda las huellas.'},
  {id:'guard-breaks-light',kind:'new',text:'Los guardias hacen pausas: fuman, miran el móvil o charlan, y vigilan peor. Las lámparas dan sombra y los disparos iluminan la sala.'},
  {id:'raised-view',kind:'improvement',text:'Los escenarios ganan relieve: muros, puertas y muebles se levantan del suelo en todos los mapas. El primero estrena además decorado.'},
  {id:'two-days-off',kind:'new',text:'En la enfermería se puede descansar dos días: cura heridas y enfría el heat, pero los encargos con prisa no esperan.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'gang-grudges',kind:'new',text:'Cargarle el muerto a una banda ya no sale gratis: sus amigos atan cabos, y alguno puede presentarse en mitad de un encargo.'},
  {id:'three-new-places',kind:'new',text:'Tres sitios nuevos: un tren parado de noche, una cala con fardos y un paso de montaña por el que cruzar la frontera. Y un topo al que delatar.'},
  {id:'six-more-nights',kind:'new',text:'Seis encargos distintos: un accidente, una caja fuerte a oído, una fiesta sin armas, un apagón, una carrera con otra cuadrilla y un seguimiento.'},
- {id:'convoy-and-exchange',kind:'new',text:'Dos golpes contra reloj: un convoy parado ante un tronco en la carretera de la costa y un intercambio ajeno en el muelle.'},
 ]);

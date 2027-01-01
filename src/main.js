@@ -275,6 +275,7 @@ import {freeOperationLock,freeOperationLockLabel} from './scenarioAccess.js';
 import {takeLaunchParams,launchUrl,rememberLaunch,goToUrl,navigateWithParams,launchSource} from './launchParams.js';
 import {manualSaves,saveManualSlot,loadManualSlot} from './manualSaveSlots.js';
 import {mountMainMenu,mainMenuSummary,shouldShowMainMenu,skipMainMenuOnce,keepPlaying,FRESH_START_KEY,MAIN_MENU_ART} from './mainMenu.js';
+let refreshBbs=()=>{};
 // Interface copy names the crew actually deployed against (see crewWording).
 function crew(text){return crewWording(text,sim?.state?.guards);}
 const S=48;
@@ -1276,14 +1277,14 @@ function refreshMercenaryHub(wallet){
  const recommendation=recommendedSideJob(wallet);
  drawCall(el('hideout-recommendation-text'),{job:recommendation,advance});
  el('hideout-recommendation-action').hidden=!recommendation&&!advance;
- const bbsButton=el('hideout-bbs');if(bbsButton){const unread=requestMessages(wallet).filter(m=>!m.read).length;const bbsStatus=bbsButton.querySelector('.comms-station-status');bbsStatus.textContent=unread?unread+' mensaje'+(unread===1?' nuevo':'s nuevos'):'Sin mensajes nuevos';bbsButton.toggleAttribute('data-unread',unread>0);const label=el('hub-open-comms').querySelector('.dock-text small');if(label)label.textContent=unread?'Radio y mensajes · '+unread+' nuevo'+(unread===1?'':'s'):'Radio y mensajes';}
+ {const unread=requestMessages(wallet).filter(m=>!m.read).length,label=el('hub-open-comms').querySelector('.dock-text small');if(label)label.textContent=unread?'BBS · '+unread+' sin leer':'BBS';refreshBbs();}
  const chapter=el('hub-chapter'),chapterList=el('hub-chapter-progress');
  const label=board.kind==='main'?(board.cover?'ENCARGO ANÓNIMO':'CAPÍTULO '+String(board.stage+1).padStart(2,'0')+' / '+String(CAMPAIGN_STAGES.length).padStart(2,'0')+' · '+board.title):board.kind==='followup'?'EPÍLOGO · '+board.title:board.kind==='decision'?'DECISIÓN PENDIENTE':'EXPEDIENTE CERRADO';
  chapter.textContent=label;
  el('story-kind').textContent=board.cover?'ENCARGO':'TRAMA PRINCIPAL';
  const transmission=storyDossierCopy(board);
  el('hub-story-transmission').hidden=!transmission;
- if(transmission){el('hub-story-sender').textContent='TRANSMISIÓN PRIVADA · '+transmission.sender.toUpperCase();el('hub-story-subtitle').textContent=transmission.subtitle;el('hub-story-message').textContent='«'+transmission.message+'»';}
+ if(transmission){el('hub-story-sender').textContent='De: '+transmission.sender;el('hub-story-subtitle').textContent=transmission.subtitle;el('hub-story-message').textContent='«'+transmission.message+'»';}
  const signal=narrativeSignal(wallet);el('hub-narrative-signal').hidden=!signal;
  const comms=hideoutCommsState(signal),commsStatus=el('hideout-comms-status');
  el('hub-hideout-panel').dataset.commsState=comms.state;
@@ -1293,7 +1294,7 @@ function refreshMercenaryHub(wallet){
  const chapterStamp=JSON.stringify(campaignRecord.map(row=>!!row.completed));
  if(chapterList.dataset.stamp!==chapterStamp){chapterList.dataset.stamp=chapterStamp;chapterList.replaceChildren(...CAMPAIGN_STAGES.map((stage,i)=>{const item=document.createElement('li'),done=!!campaignRecord[i]?.completed,current=board.kind==='main'&&board.stage===i;item.dataset.state=done?'complete':current?'current':'locked';item.textContent=String(i+1).padStart(2,'0')+' · '+(done||current?stage.name:'Clasificado');if(current)item.setAttribute('aria-current','step');return item;}));}
  // Nobody has called yet: the set is on and there is only noise. No names, no hints.
- el('story-dossier').toggleAttribute('data-unheard',!!board.locked);el('story-dossier').toggleAttribute('data-cover',!!board.cover);el('story-title').textContent=board.locked?'Sin señal':board.cover?CAMPAIGN_COVER.title:'Black Ledger';
+ el('story-dossier').toggleAttribute('data-unheard',!!board.locked);el('story-dossier').toggleAttribute('data-cover',!!board.cover);el('story-title').textContent=board.locked?'Sin mensajes':board.cover?CAMPAIGN_COVER.title:'Black Ledger';
  el('hub-story-brief').textContent=board.locked?QUIET_RADIO:board.brief|| (board.kind==='decision'?'Decide a quién entregar las pruebas recuperadas.':'Expediente principal cerrado.');
  el('campaign-start').disabled=board.kind!=='main'||!!board.locked||!!advance;
  const followup=el('campaign-followup');if(followup)followup.disabled=!!advance;
@@ -1871,6 +1872,7 @@ el('hub-lay-low').onclick=()=>{const night=layLowNight(deploymentStorage());el('
   el('hub-return-hideout').hidden=!open;
   el('selection-title').textContent=open?'Comunicaciones':awayCity()?'El motel':'La guarida';
   if(open){
+   bbs.open();
    const target=el('story-dossier');
    target.tabIndex=-1;
    target.focus({preventScroll:true});
@@ -1899,12 +1901,10 @@ el('hub-lay-low').onclick=()=>{const night=layLowNight(deploymentStorage());el('
   if(status){const badge=document.createElement('small');badge.className='comms-station-status';badge.textContent=status;copy.append(badge);}
   button.append(art,copy);return button;
  };
- const bbsButton=station('hideout-bbs','Portátil · BBS','Mensajes, contactos y encargos de material','Sin mensajes nuevos');
- const bbs=createBrokerBbs({wallet:()=>readEconomy(deploymentStorage()),quote:(broker,kind,id,quantity)=>quoteSupplyRequest(deploymentStorage(),broker,kind,id,quantity),order:(broker,kind,id,expected)=>{const result=orderSupply(deploymentStorage(),broker,kind,id,expected);if(result.accepted)renderEconomyBalance();return result;},dismiss:broker=>{const result=dismissSupply(deploymentStorage(),broker);if(result.accepted)renderEconomyBalance();return result;},read:()=>{markSupplyMessagesRead(deploymentStorage());renderEconomyBalance();},openBroker:id=>brokerMarket.go(id),openCasebook:()=>casebook.open(),readCasebook:()=>campaignCasebook(readCampaign(deploymentStorage()),readEconomy(deploymentStorage())),focus:()=>{if(!document.querySelector('dialog[open]'))bbsButton.focus();}});
- bbsButton.onclick=()=>bbs.open();
+ const bbs=createBrokerBbs({wallet:()=>readEconomy(deploymentStorage()),quote:(broker,kind,id,quantity)=>quoteSupplyRequest(deploymentStorage(),broker,kind,id,quantity),order:(broker,kind,id,expected)=>{const result=orderSupply(deploymentStorage(),broker,kind,id,expected);if(result.accepted)renderEconomyBalance();return result;},dismiss:broker=>{const result=dismissSupply(deploymentStorage(),broker);if(result.accepted)renderEconomyBalance();return result;},read:()=>{markSupplyMessagesRead(deploymentStorage());renderEconomyBalance();},openBroker:id=>brokerMarket.go(id),host:document.querySelector('.hub-expeditions'),story:[el('story-dossier'),el('hub-contracts')]});refreshBbs=()=>bbs.refresh();
  const casebookButton=station('hideout-casebook','Lo que sabemos','Hilos abiertos y quién se quedó con qué');
  const casebook=createCampaignCasebookView({read:()=>({campaign:readCampaign(deploymentStorage()),wallet:readEconomy(deploymentStorage())}),launch:id=>openCaseJob(id),main:kind=>kind==='followup'?openCampaignFollowup():openCampaignStage(),decision:()=>showOperations(true,casebookButton),focus:()=>casebookButton.focus()});
- casebookButton.onclick=()=>casebook.open();document.querySelector('.comms-stations').append(bbsButton,casebookButton);
+ casebookButton.onclick=()=>casebook.open();document.querySelector('.comms-stations').append(casebookButton);
  el('hub-open-comms').hidden=false;
  const personnel=createPersonnelView(el,()=>({roster:readRoster(deploymentStorage()),career:readCareer(deploymentStorage()),wallet:readEconomy(deploymentStorage())}),{
   quote:id=>briefing&&!personnelResumeBlocked?quoteStoredCompanyHire(deploymentStorage(),id):{ok:false},

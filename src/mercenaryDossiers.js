@@ -7,16 +7,16 @@ import {CAMPAIGN_COVER} from './mercenaryCampaign.js';
 // Authored fictional communications, never presented as observed player history.
 // Only the currently unlocked stage or offered contract is projected by the hub.
 const chapters=Object.freeze([
- {subtitle:'El origen del expediente',sender:'Canal anónimo',message:'Hay un expediente en Helix que no debería salir del laboratorio. Necesito que llegue a otras manos antes de que alguien decida destruirlo.'},
- {subtitle:'Seguir el dinero',sender:'Canal anónimo',message:'El laboratorio era solo el principio. En el Banco Aurelia hay un archivo financiero que puede relacionar los nombres con las transferencias.'},
- {subtitle:'La última entrega',sender:'Canal anónimo',message:'El rastro acaba en Muelle 9. Recuperad el último expediente. Después tendremos que decidir qué hacer con lo que sabemos.'}
+ {subtitle:'El origen del expediente',sender:'anon',message:'Hay un expediente en Helix que no debería salir del laboratorio. Necesito que llegue a otras manos antes de que alguien decida destruirlo.'},
+ {subtitle:'Seguir el dinero',sender:'anon',message:'El laboratorio era solo el principio. En el Banco Aurelia hay un archivo financiero que puede relacionar los nombres con las transferencias.'},
+ {subtitle:'La última entrega',sender:'anon',message:'El rastro acaba en Muelle 9. Recuperad el último expediente. Después tendremos que decidir qué hacer con lo que sabemos.'}
 ].map(Object.freeze));
 const clients=Object.freeze({
- Rook:Object.freeze({mark:'R',channel:'CANAL LOGÍSTICO',voice:'El trabajo se cobra cuando está hecho. Lo que saquéis de allí es cosa vuestra.'}),
- Mantis:Object.freeze({mark:'M',channel:'CANAL CORPORATIVO',voice:'El objetivo está especificado. Las preguntas que no figuran en el contrato no se remuneran.'}),
- Iris:Object.freeze({mark:'I',channel:'CANAL RESERVADO',voice:'Leed las condiciones con cuidado. El resultado importa tanto como la forma de conseguirlo.'}),
+ Rook:Object.freeze({mark:'R',channel:'BBS · LOGÍSTICA',voice:'El trabajo se cobra cuando está hecho. Lo que saquéis de allí es cosa vuestra.'}),
+ Mantis:Object.freeze({mark:'M',channel:'BBS · CORPORATIVO',voice:'El objetivo está especificado. Las preguntas que no figuran en el contrato no se remuneran.'}),
+ Iris:Object.freeze({mark:'I',channel:'BBS · RESERVADO',voice:'Leed las condiciones con cuidado. El resultado importa tanto como la forma de conseguirlo.'}),
  Ferran:Object.freeze({mark:'F',channel:'UNA CABINA',voice:'No hace falta que nos conozcamos. Yo os digo qué, vosotros no me decís cómo.'}),
- Cipher:Object.freeze({mark:'C',channel:'CANAL CIFRADO',voice:'Necesito pruebas, no suposiciones. Traed exactamente lo que figura en el encargo.'})
+ Cipher:Object.freeze({mark:'C',channel:'BBS · CIFRADO',voice:'Necesito pruebas, no suposiciones. Traed exactamente lo que figura en el encargo.'})
 });
 export function storyDossierCopy(board){
  if(board?.kind==='main'&&Number.isInteger(board.stage)){
@@ -61,6 +61,6 @@ export function contractOutcomeTransmission(before,result,id,run){
  const newFallouts=patronFallouts(result.record).filter(row=>row.triggered&&row.triggerRun===run&&!oldFallouts.has(row.group));
  const baseMessage=newJobs.length?(newJobs.length===1?newJobs[0].client+' tiene otro trabajo: «'+newJobs[0].title+'».':'Hay más trabajo: '+newJobs.map(job=>job.client+' · '+job.title).join('; ')+'.'):closure.success?'Encargo liquidado. El expediente queda archivado.':'Encargo cerrado sin remuneración contractual. El expediente queda archivado.';
  return {success:closure.success,title:closure.success?'CONTRATO CUMPLIDO':'CONTRATO FALLIDO',
-  message:baseMessage+newFallouts.map(fallout=>' · TRANSMISIÓN DE '+fallout.client.toUpperCase()+': «'+fallout.message+'»').join(''),
+  message:baseMessage+newFallouts.map(fallout=>' · MENSAJE DE '+fallout.client.toUpperCase()+': «'+fallout.message+'»').join(''),
   newJobs:newJobs.map(job=>job.id)};
 }

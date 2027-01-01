@@ -25,19 +25,19 @@ test('either successful delivery triggers the rival response only after two dist
   assert.equal(disputedPatronFallout(w).triggered,false);
   assert.equal(clientConcessionStatus(w,rival).negotiated,true);
   assert.ok(advanceQuote(w,otherOffer));
-  assert.doesNotMatch(delivery.transmission.message,/TRANSMISIÓN DE/);
+  assert.doesNotMatch(delivery.transmission.message,/MENSAJE DE/);
   for(let i=0;i<3;i++){const free=beginEconomyRun(s);assert.ok(free);assert.equal(settleEconomyRun(s,free,{success:true,funding:'salvage'}).accepted,true);}
   assert.equal(disputedPatronFallout(readEconomy(s)).triggered,false);
   const first=finish(s,'rook-warehouse');
   assert.equal(disputedPatronFallout(readEconomy(s)).triggered,false);
-  assert.doesNotMatch(first.transmission.message,/TRANSMISIÓN DE/);
+  assert.doesNotMatch(first.transmission.message,/MENSAJE DE/);
   const second=finish(s,'rook-docks',false);
   w=readEconomy(s);
   const fallout=disputedPatronFallout(w);
   assert.equal(fallout.client,rival);
   assert.equal(fallout.triggerRun,second.run);
   assert.equal(fallout.triggered,true);
-  assert.match(second.transmission.message,new RegExp('TRANSMISIÓN DE '+rival.toUpperCase()));
+  assert.match(second.transmission.message,new RegExp('MENSAJE DE '+rival.toUpperCase()));
   assert.deepEqual(clientConcessionStatus(w,rival),{advance:false,negotiated:false,reason:'conflict'});
   assert.equal(advanceQuote(w,otherOffer),null);
   assert.equal(sideJobQuote(w,otherOffer,'negotiated'),null);
@@ -45,7 +45,7 @@ test('either successful delivery triggers the rival response only after two dist
   assert.equal(clientDossierCopy(job(otherOffer),w).voice,fallout.message);
   assert.equal(clientConcessionStatus(w,job(chosen).client).negotiated,true);
   const later=finish(s,otherOffer);
-  assert.doesNotMatch(later.transmission.message,/TRANSMISIÓN DE/);
+  assert.doesNotMatch(later.transmission.message,/MENSAJE DE/);
   assert.equal(disputedPatronFallout(readEconomy(s)).triggerRun,second.run);
  }
 });

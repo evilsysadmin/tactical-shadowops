@@ -120,7 +120,7 @@ export function missionReportSummary(report,contractOutcome){
  if(report.aborted)return 'Retirada registrada · Sin avance de campaña';
  if(report.rescueLost)return 'No salió con vida · Rescate fallido';
  if(report.extractionExpired)return 'Se agotó el plazo de extracción';
- if(report.planFailed)return report.plan==='hunt'?'Se marchó antes · Encargo perdido':'No salisteis a tiempo';
+ if(report.planFailed)return report.plan==='swoop'?'Se fueron antes · Encargo perdido':report.plan==='hunt'?'Se marchó antes · Encargo perdido':'No salisteis a tiempo';
  return 'Objetivo no asegurado';
 }
 // One line on how it went, from measured outcomes. No tips: players work that out.

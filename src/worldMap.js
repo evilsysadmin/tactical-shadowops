@@ -3,7 +3,7 @@
 export const HOME=Object.freeze({city:'Barcelona',lon:2.17,lat:41.38});
 const at=(city,lon,lat)=>Object.freeze({city,lon,lat});
 const PLACES=Object.freeze({
- 'warehouse-v1':HOME,'garage-v1':HOME,'rail-yard-v1':at('Valencia',-.37,39.46),'docks-v1':at('Valencia',-.32,39.45),'biker-club-v1':at('Perpiñán',2.9,42.7),'biker-den-v1':at('Marsella',5.37,43.3),
+ 'warehouse-v1':HOME,'garage-v1':HOME,'coast-road-v1':Object.freeze({...HOME,label:'Costa del Garraf',lon:1.86,lat:41.25}),'rail-yard-v1':at('Valencia',-.37,39.46),'docks-v1':at('Valencia',-.32,39.45),'biker-club-v1':at('Perpiñán',2.9,42.7),'biker-den-v1':at('Marsella',5.37,43.3),
  'villa-v1':at('Marbella',-4.88,36.51),'bank-v1':at('Luxemburgo',6.13,49.61),'lab-v1':at('Basilea',7.59,47.56),
  'consulate-v1':at('Estambul',28.98,41.01),'radio-station-v1':at('Belgrado',20.46,44.8),'hotel-v1':at('Dubái',55.27,25.2),
  'mall-v1':at('Buenos Aires',-58.38,-34.6),'barracks-v1':at('Asunción',-57.6,-25.3),

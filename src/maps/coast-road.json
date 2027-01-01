@@ -1,0 +1,183 @@
+{
+ "id": "coast-road-v1",
+ "name": "Carretera de la costa",
+ "title": "CARRETERA DE LA COSTA",
+ "subtitle": "Un convoy parado y poco tiempo",
+ "button": "select-coast-road",
+ "bestKey": "tactical-shadowops.coast-road.best.v1",
+ "objectiveRoom": "Mirador",
+ "exitRoom": "Sendero",
+ "intel": null,
+ "patrols": [
+  [
+   [
+    10,
+    5
+   ],
+   [
+    17,
+    5
+   ]
+  ],
+  [
+   [
+    17,
+    8
+   ],
+   [
+    10,
+    8
+   ]
+  ],
+  [
+   [
+    22,
+    6
+   ],
+   [
+    23,
+    8
+   ]
+  ],
+  [
+   [
+    9,
+    9
+   ],
+   [
+    16,
+    9
+   ]
+  ],
+  [
+   [
+    17,
+    4
+   ],
+   [
+    22,
+    4
+   ]
+  ],
+  [
+   [
+    26,
+    6
+   ],
+   [
+    26,
+    8
+   ]
+  ]
+ ],
+ "security": {},
+ "floor": "concrete",
+ "zones": [],
+ "rooms": [
+  {
+   "x": 2.6,
+   "y": 3.4,
+   "text": "Sendero"
+  },
+  {
+   "x": 14,
+   "y": 4.4,
+   "text": "Carretera"
+  },
+  {
+   "x": 15,
+   "y": 13.4,
+   "text": "Acantilado"
+  },
+  {
+   "x": 26.5,
+   "y": 1.6,
+   "text": "Mirador"
+  }
+ ],
+ "lights": [
+  {
+   "x": 9,
+   "y": 6.9,
+   "color": "#ffe6b0",
+   "radius": 3.4,
+   "strength": 0.34,
+   "zone": "concrete"
+  },
+  {
+   "x": 22.6,
+   "y": 6.9,
+   "color": "#ffe6b0",
+   "radius": 3.2,
+   "strength": 0.4,
+   "zone": "concrete"
+  }
+ ],
+ "interior": {},
+ "vents": [],
+ "grid":[
+  "##############################",
+  "#.....F....F....F.....F....D.#",
+  "#E..F........F......F...F....#",
+  "#.......F.........F.......F..#",
+  "#............................#",
+  "#.......................F....#",
+  "#.....FFF...FFFF...FFF..F....#",
+  "#.....FFF...FFFF...FFF..F....#",
+  "#.......................F....#",
+  "#............................#",
+  "#....F.........F.........F...#",
+  "#.........F.........F......F.#",
+  "#..F....F....F....F....F.....#",
+  "#............................#",
+  "##############################"
+ ],
+ "furniture":[
+  {"x": 6, "y": 6, "frame": "parkedCar", "w": 0.9, "h": 0.85},
+  {"x": 6, "y": 7, "frame": "parkedCar", "w": 0.9, "h": 0.85},
+  {"x": 7, "y": 6, "frame": "parkedCar", "w": 0.9, "h": 0.85},
+  {"x": 7, "y": 7, "frame": "parkedCar", "w": 0.9, "h": 0.85},
+  {"x": 8, "y": 6, "frame": "parkedCar", "w": 0.9, "h": 0.85},
+  {"x": 8, "y": 7, "frame": "parkedCar", "w": 0.9, "h": 0.85},
+  {"x": 12, "y": 6, "frame": "parkedCar", "w": 0.9, "h": 0.85},
+  {"x": 12, "y": 7, "frame": "parkedCar", "w": 0.9, "h": 0.85},
+  {"x": 13, "y": 6, "frame": "parkedCar", "w": 0.9, "h": 0.85},
+  {"x": 13, "y": 7, "frame": "parkedCar", "w": 0.9, "h": 0.85},
+  {"x": 14, "y": 6, "frame": "parkedCar", "w": 0.9, "h": 0.85},
+  {"x": 14, "y": 7, "frame": "parkedCar", "w": 0.9, "h": 0.85},
+  {"x": 15, "y": 6, "frame": "parkedCar", "w": 0.9, "h": 0.85},
+  {"x": 15, "y": 7, "frame": "parkedCar", "w": 0.9, "h": 0.85},
+  {"x": 19, "y": 6, "frame": "parkedCar", "w": 0.9, "h": 0.85},
+  {"x": 19, "y": 7, "frame": "parkedCar", "w": 0.9, "h": 0.85},
+  {"x": 20, "y": 6, "frame": "parkedCar", "w": 0.9, "h": 0.85},
+  {"x": 20, "y": 7, "frame": "parkedCar", "w": 0.9, "h": 0.85},
+  {"x": 21, "y": 6, "frame": "parkedCar", "w": 0.9, "h": 0.85},
+  {"x": 21, "y": 7, "frame": "parkedCar", "w": 0.9, "h": 0.85},
+  {"x": 24, "y": 6, "frame": "barrier", "w": 0.9, "h": 0.85},
+  {"x": 24, "y": 7, "frame": "barrier", "w": 0.9, "h": 0.85},
+  {"x": 24, "y": 8, "frame": "barrier", "w": 0.9, "h": 0.85},
+  {"x": 24, "y": 5, "frame": "barrier", "w": 0.9, "h": 0.85},
+  {"x": 4, "y": 2, "frame": "hedge", "w": 0.9, "h": 0.85},
+  {"x": 8, "y": 3, "frame": "hedge", "w": 0.9, "h": 0.85},
+  {"x": 13, "y": 2, "frame": "hedge", "w": 0.9, "h": 0.85},
+  {"x": 18, "y": 3, "frame": "hedge", "w": 0.9, "h": 0.85},
+  {"x": 22, "y": 1, "frame": "hedge", "w": 0.9, "h": 0.85},
+  {"x": 26, "y": 3, "frame": "hedge", "w": 0.9, "h": 0.85},
+  {"x": 5, "y": 10, "frame": "hedge", "w": 0.9, "h": 0.85},
+  {"x": 10, "y": 11, "frame": "hedge", "w": 0.9, "h": 0.85},
+  {"x": 15, "y": 10, "frame": "hedge", "w": 0.9, "h": 0.85},
+  {"x": 20, "y": 11, "frame": "hedge", "w": 0.9, "h": 0.85},
+  {"x": 25, "y": 10, "frame": "hedge", "w": 0.9, "h": 0.85},
+  {"x": 6, "y": 1, "frame": "sandbags", "w": 0.9, "h": 0.85},
+  {"x": 11, "y": 1, "frame": "sandbags", "w": 0.9, "h": 0.85},
+  {"x": 16, "y": 1, "frame": "sandbags", "w": 0.9, "h": 0.85},
+  {"x": 20, "y": 2, "frame": "sandbags", "w": 0.9, "h": 0.85},
+  {"x": 24, "y": 2, "frame": "sandbags", "w": 0.9, "h": 0.85},
+  {"x": 3, "y": 12, "frame": "sandbags", "w": 0.9, "h": 0.85},
+  {"x": 8, "y": 12, "frame": "sandbags", "w": 0.9, "h": 0.85},
+  {"x": 13, "y": 12, "frame": "sandbags", "w": 0.9, "h": 0.85},
+  {"x": 18, "y": 12, "frame": "sandbags", "w": 0.9, "h": 0.85},
+  {"x": 23, "y": 12, "frame": "sandbags", "w": 0.9, "h": 0.85},
+  {"x": 27, "y": 11, "frame": "sandbags", "w": 0.9, "h": 0.85}
+ ]
+}

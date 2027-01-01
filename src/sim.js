@@ -64,8 +64,7 @@ import {STEEL_REACH,resolveSteel,steelLoot,steelOf} from './rivalSteel.js';
 import {policeForce} from './policeForce.js';
 import {POLICE_GANG,callPolice,advancePolice,createPolice,policeGuards,validPolice} from './police.js';
 import {hunterDue} from './oldFaces.js';
-import {deedOf} from './errands.js';
-import {HUNT_PACE,validPlan,createPlan,createCharges,validPlanSnapshot,chargesLeft,planMark,planDone,planHaul,planDelivered,advancePlan,panicPlan} from './missionPlan.js';
+import {handsOn,SWOOPS,HUNT_PACE,validPlan,createPlan,createCharges,validPlanSnapshot,chargesLeft,planMark,planDone,planHaul,planDelivered,advancePlan,panicPlan} from './missionPlan.js';
 import {createSiege,siegeDone,advanceSiege,waveGuards} from './siege.js';
 import {createRaid,callRaid,advanceRaid,raidWaiting} from './raid.js';
 import {shotProfile,knocksDown} from './shotModel.js';
@@ -616,8 +615,8 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    notify(a.name+': apagón. '+(g?(g.profile?.id==='specialist'?'Un especialista va a revisar el cuadro.':'Un vigilante va a revisar el cuadro.'):''));
   }
   else if(t.kind==='charge'){
-   t.item.hacked=true;const left=chargesLeft(state),deed=deedOf(state.plan);
-   if(deed){notify(a.name+': '+deed.hands+' '+t.item.room+'. '+(planDone(state)?'Ahora, fuera y sin ruido.':left===1?'Queda uno.':'Quedan '+left+'.'));return;}
+   t.item.hacked=true;const left=chargesLeft(state),deed=handsOn(state.plan);
+   if(deed){notify(a.name+': '+deed.hands+' '+t.item.room+'. '+(planDone(state)?state.plan.haul?'Es todo. Fuera de aquí.':'Ahora, fuera y sin ruido.':left===1?'Queda uno.':'Quedan '+left+'.'));return;}
    if(!left)state.plan.left=state.plan.fuse;
    notify(a.name+': carga puesta en '+t.item.room+'. '+(left?(left===1?'Queda una.':'Quedan '+left+'.'):'Era la última: '+state.plan.fuse+' turnos para salir.'));
   }
@@ -1789,6 +1788,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  const nightRound=()=>advanceNight(state,{exit,reach:(g,p)=>!!path(g,p)?.length,zones:((api?.level??api?.scenario)?.zones??[]).map(z=>z.kind)});
  function planRound(){
   const step=advancePlan(state),plan=state.plan;if(!step)return;
+  if(step==='late')return failPlan(SWOOPS[plan.haul].late);
   if(step==='blast')return failPlan('Las cargas han saltado con vosotros dentro.');
   if(step==='leaves'){plan.leaving=true;notify(plan.name+' se marcha: va hacia la salida.');return;}
   // They open the door and nobody is there: two of them start looking.

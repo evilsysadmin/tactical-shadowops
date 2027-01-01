@@ -32,6 +32,7 @@ import desertTown from './maps/desert-town.json' with {type:'json'};
 import mountainFort from './maps/mountain-fort.json' with {type:'json'};
 import bikerDen from './maps/biker-den.json' with {type:'json'};
 import radioStation from './maps/radio-station.json' with {type:'json'};
+import coastRoad from './maps/coast-road.json' with {type:'json'};
 import railYard from './maps/rail-yard.json' with {type:'json'};
 import garage from './maps/garage.json' with {type:'json'};
 import sahelMine from './maps/sahel-mine.json' with {type:'json'};
@@ -129,7 +130,7 @@ export function parseLevel(raw){
  });
 }
 
-export const LEVELS=Object.freeze([parseLevel(blackEnvelope),parseLevel(warehouse),parseLevel(lab),parseLevel(consulate),parseLevel(hotel),parseLevel(bank),parseLevel(docks),parseLevel(warehouseExpanded),parseLevel(bikerClub),parseLevel(bikerDen),parseLevel(mall),parseLevel(barracks),parseLevel(villa),parseLevel(desertTown),parseLevel(mountainFort),parseLevel(sahelMine),parseLevel(radioStation),parseLevel(railYard),parseLevel(garage)]);
+export const LEVELS=Object.freeze([parseLevel(blackEnvelope),parseLevel(warehouse),parseLevel(lab),parseLevel(consulate),parseLevel(hotel),parseLevel(bank),parseLevel(docks),parseLevel(warehouseExpanded),parseLevel(bikerClub),parseLevel(bikerDen),parseLevel(mall),parseLevel(barracks),parseLevel(villa),parseLevel(desertTown),parseLevel(mountainFort),parseLevel(sahelMine),parseLevel(radioStation),parseLevel(railYard),parseLevel(garage),parseLevel(coastRoad)]);
 // Black Envelope is the default for callers that pass no scenario id.
 export const BLACK_ENVELOPE=LEVELS[0];
 export const levelById=id=>LEVELS.find(l=>l.id===id)||null;

@@ -33,6 +33,10 @@ export function drawSecurityHardware(g,kind,device,S,pulse=.5){
  }else if(kind==='cup'){
   // A saucer and a cup from above; once it is done there is nothing to see.
   dot(0,0,9,0xd9d2c0,.95);dot(0,0,6,0xf3eee2);dot(0,0,4.6,0x3a2317);g.lineStyle(2*k,0xf3eee2,.95);g.strokeCircle(x+8*k,y,2.6*k);if(state!=='disabled'){g.lineStyle(1.5*k,amber,.35+p*.35);g.strokeCircle(x,y,12*k);}
+ }else if(kind==='haul'){
+  // A case on the ground; an empty outline once it is gone.
+  if(state==='disabled'){g.lineStyle(1.5*k,0x8fd6ae,.4);g.strokeRect(x-9*k,y-6*k,18*k,12*k);}
+  else{rect(-10,-7,20,14,0x1d1a16,.9);rect(-9,-6,18,12,0x6a4a2c);rect(-9,-1,18,2,0x3b2817);rect(-3,-9,6,3,0xc9b27c);rect(-6,-2,3,4,0xd8c48c);rect(3,-2,3,4,0xd8c48c);g.lineStyle(1.5*k,amber,.35+p*.4);g.strokeRect(x-12*k,y-10*k,24*k,19*k);}
  }else if(kind==='deed'){
   // A chalk ring where the hand has to go, a tick once it has been.
   g.lineStyle(2*k,state==='disabled'?0x8fd6ae:amber,state==='disabled'?.55:.5+p*.4);g.strokeCircle(x,y,9*k);if(state==='disabled'){g.lineBetween(x-4*k,y,x-1*k,y+4*k);g.lineBetween(x-1*k,y+4*k,x+5*k,y-4*k);}else dot(0,0,2,amber,.5+p*.4);

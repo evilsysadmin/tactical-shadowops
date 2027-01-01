@@ -1,3 +1,4 @@
+import {gameNow,hoursWords,tripHours} from './gameClock.js';
 import {gunLook} from './weaponWear.js';
 import {assetUrl} from './assetUrl.js';
 import {HOME_ZONE,MAX_BAGS,ZONES,awayFrom,cityPhoto,localTime,travelPasses,travelQuote} from './travel.js';
@@ -44,10 +45,10 @@ export function openTravel(record,{city=null,carried=[],craft=50,meet,go,papers=
  function paintView(){
   const row=rows.find(r=>r.name===to);view.replaceChildren();view.hidden=!row;if(!row)return;
   view.style.setProperty('--place','url("'+assetUrl(cityPhoto(to))+'")');
-  const line=make('p','travel-line'),host=make('div','travel-host'),broker=row.there?.broker;line.append(make('span','',row.quote.way),make('b','',(from?Math.min(record.balance,row.quote.back):row.quote.travel+row.quote.palms)+' €'));
+  const line=make('p','travel-line'),host=make('div','travel-host'),broker=row.there?.broker;line.append(make('span','',row.quote.way+' · '+hoursWords(tripHours(from??to))),make('b','',(from?Math.min(record.balance,row.quote.back):row.quote.travel+row.quote.palms)+' €'));
   if(broker){const face=make('img');face.alt='';face.src=assetUrl('/art/brokers/'+broker.id+'.webp');face.onerror=()=>face.remove();host.append(face,make('strong','',broker.name));}
   if(row.there?.job)host.append(make('em','','Hay trabajo'));const wanted=heatMark(record.mercenary?.heat?.[to]??0,doc);if(wanted)host.append(wanted);
-  row.shown=make('time','',localTime(row.zone));view.append(make('strong','travel-city',to),row.shown,...(host.childNodes.length?[host]:[]),line);
+  row.shown=make('time','',localTime(row.zone,gameNow(record)));view.append(make('strong','travel-city',to),row.shown,...(host.childNodes.length?[host]:[]),line);
  }
  function tagGun(gun=null){
   view.querySelector('.travel-tag')?.remove();if(!gun)return;
@@ -88,7 +89,7 @@ export function openTravel(record,{city=null,carried=[],craft=50,meet,go,papers=
   sum.dataset.trouble=REPLIES[r.reason]??'Hoy no sale.';paint();
  };
  leave.onclick=()=>depart(null);
- const tick=setInterval(()=>{for(const r of rows)if(r.shown)r.shown.textContent=localTime(r.zone);},15000);
+ const tick=setInterval(()=>{for(const r of rows)if(r.shown)r.shown.textContent=localTime(r.zone,gameNow(record));},15000);
  dialog.addEventListener('close',()=>{clearInterval(tick);dialog.remove();done();});
  pack.append(where,bags,pager,post);const left=make('div','travel-left');left.append(view,board);board.hidden=shown.length===1;foot.append(customs,sum,leave);copy.append(head,left,pack,foot);dialog.append(copy);doc.body.append(dialog);dialog.dataset.back=String(!!from);paint();dialog.showModal();(rows.find(r=>r.name===to)?.b??leave).focus();return dialog;
 }

@@ -1,3 +1,4 @@
+import {gameNow} from './gameClock.js';
 import {accessoryFor,isSuppressor} from './accessoryCatalog.js';
 import {WORN_AS,wearTier} from './weaponWear.js';
 import {assetUrl} from './assetUrl.js';
@@ -116,7 +117,7 @@ export function createBrokerMarket({getWallet,getSaved=()=>({}),getChoices,trade
   if(!near){
    const city=brokerCities(current)[0],home=city===HOME_CITY,far=make('section','broker-far');
    if(cityPhoto(city))far.style.setProperty('--place','url("'+assetUrl(cityPhoto(city))+'")');
-   far.append(make('strong','',city.toUpperCase()),make('time','',localTime(home?HOME_ZONE:ZONES[city])));
+   far.append(make('strong','',city.toUpperCase()),make('time','',localTime(home?HOME_ZONE:ZONES[city],gameNow(wallet))));
    // From abroad every road goes through home first.
    if(wallet.away)far.append(button('Volver a casa · '+Math.min(wallet.balance,travelQuote(wallet.away.city).back)+' €',()=>travel()));
    else far.append(button('Preparar viaje · desde '+travelQuote(city).total+' €',()=>travel(city)));

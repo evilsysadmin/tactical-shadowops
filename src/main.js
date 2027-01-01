@@ -143,7 +143,7 @@ import {mountSitePhotos,sitePhoto} from './siteArt.js';
 import {renderNewFaces} from './newFaces.js';
 import {arrivalScene,getawayScene} from './vanScenes.js';
 import {playVanScene} from './vanSceneView.js';
-import {blame,readEditions,today,pressDay,foldPaper,keepLastNight,lastNight,readLastNight,streetWitnesses,witnessBark,dailyEditions,pressEdition} from './lastNight.js';
+import {blame,readEditions,today,pressDay,foldPaper,papersIn,keepLastNight,lastNight,readLastNight,streetWitnesses,witnessBark,dailyEditions,pressEdition} from './lastNight.js';
 import {openNewspaper,openPressDrawer} from './newspaper.js';
 import './debriefSheet.css';
 import {renderServiceFile} from './serviceFile.js';
@@ -229,7 +229,7 @@ import {loadSquadArt,squadPose,squadWeapon,squadArtKey,portraitUrl} from './squa
 import {loadDirectionalWalk,directionalWalkPose} from './directionalWalk.js';
 import {loadDirectionalAim,directionalAimPose,weaponPoseClass} from './directionalAim.js';
 import {encounterTier,encounterSeed} from './encounterTier.js';
-import {jobSite} from './worldMap.js';
+import {HOME,jobSite} from './worldMap.js';
 import {withRegion} from './localGuns.js';
 import {setPoliceForce} from './policeForce.js';
 import {drawCompanyPlate,drawCall} from './companyPlate.js';
@@ -243,6 +243,8 @@ import {rousedRival} from './rivalMotion.js';
 import {coverLabel,drawCoverShield,bracedAngle} from './coverSpot.js';
 import {createBrokerMarket} from './brokerMarketView.js';
 import {BROKERS,brokerById,brokerIn,newBrokers} from './brokers.js';
+import {FACE_WORDS,faceById,faceLine,faceTonight,plantFace} from './oldFaces.js';
+import {gameNow,jobHours} from './gameClock.js';
 import {HEIST_LABELS,heistsAt,heistStatus,plantHeists} from './heist.js';
 import './heist.css';
 import './brokerMarket.css';
@@ -1486,6 +1488,7 @@ function renderFieldOverview(report){
   state.plan?planResult(state,report.success):state.eliminateAll?['Zona',report.success?'Despejada':'Quedan '+state.guards.filter(g=>g.hp>0).length+' rivales',report.success]:[state.rescueOnly?state.rescue?.name??'Informante':'Expediente',state.rescueOnly?reportRescueStatus(state.rescue,report.success):report.success?'Asegurado':state.carrier!==null?'Se quedó por el camino':'Se quedó allí',report.success],
   ...(state.intel&&!intelHidden(state)?[['Intel · '+state.intel.room,report.intelSecured?'Obtenida':state.intel.collected?'Recuperada en campo':intelExpired(state)?'Caducada':'Se quedó allí',report.intelSecured]]:[]),
   ['Extracción',report.success?'Confirmada':'No completada',report.success],
+  ...(report.face?[[faceById(report.face.id).name,FACE_WORDS[report.face.end],report.face.end!=='up']]:[]),
   ...(state.surrenders?[['Se rindieron',state.surrenders+(state.surrenders===1?' rival':' rivales'),true]]:[]),
   ...(state.keycards?[['Tarjeta de acceso','Recuperada',true]]:[])
  ];
@@ -1594,7 +1597,7 @@ function showReport(){
  renderFieldOverview(report);
  debrief.hidden=false;
  vanScene(getawayScene(report,scenario.id,economyRun),true);
- if(committed.result.accepted)keepLastNight(deploymentStorage(),lastNight(report,{scenario:scenario.id,job:sideJob,run:committed.result.record.settled,police:!!sim.state.police?.arrived,witnesses:streetWitnesses(sim.state.guards),at:pressDay(),trail:committed.result.record.mercenary?.trail}));
+ if(committed.result.accepted)keepLastNight(deploymentStorage(),lastNight(report,{scenario:scenario.id,job:sideJob,run:committed.result.record.settled,police:!!sim.state.police?.arrived,witnesses:streetWitnesses(sim.state.guards),at:pressDay(gameNow(committed.result.record,-jobHours(committed.result.record,sideJob))),trail:committed.result.record.mercenary?.trail}));
  setReportBackground(debrief,true);
  debrief.querySelector('.report-body').scrollTop=0;
  // Announce the result before the next action. A repeated Enter after
@@ -1693,7 +1696,7 @@ function refreshChangedContractHealth(wallet){applyMercenaryMedical(wallet,sim.s
 // Whoever talks best does the talking.
 const crewWit=()=>Math.max(0,...sim.state.agents.filter(a=>a.hp>0).map(a=>a.talk??50));
 // Before anything else back at base: the road home, when somebody is looking.
-el('hideout-paper').onclick=()=>{const story=morningPaper();if(story)openNewspaper(story,{done:()=>{foldPaper(deploymentStorage(),readEconomy(deploymentStorage()).settled);el('hideout-paper').hidden=true;el('hideout-archive').hidden=false;el('open-contract-board')?.focus?.();}});};
+el('hideout-paper').onclick=()=>{const day=papersHere().fresh,story=tellDay(day);if(story)openNewspaper(story,{done:()=>{foldPaper(deploymentStorage(),readEconomy(deploymentStorage()).settled,day);el('hideout-paper').hidden=true;el('hideout-archive').hidden=false;el('open-contract-board')?.focus?.();}});};
 el('hideout-archive').onclick=()=>openPressDrawer(oldPapers().map(tellDay));
 el('hideout-loose').onclick=()=>openLooseEnd(looseEnd(readEconomy(deploymentStorage())),{decide:(id,choice)=>{const made=decideLooseEnd(deploymentStorage(),id,choice);tone(made.accepted?300:125);return made;},done:()=>{renderEconomyBalance();lastStatus='';sync();el('open-contract-board')?.focus?.();}});
 el('hideout-letter').onclick=()=>openRentLetter({read:()=>readEconomy(deploymentStorage()),pay:(months,cost)=>{const r=settleRent(deploymentStorage(),months,cost);tone(r.accepted?300:125);renderEconomyBalance();sync();},done:()=>{lastStatus='';sync();}});
@@ -1729,13 +1732,14 @@ function goPlaces(city=null){
 }
 function deploySquad(unarmedAccepted=false,border=null){if(comeHome())return;if(!briefing||selectingMission||el('mission-briefing').dataset.preparationStep!=='equipment')return;if(legacyRealtimeBlocked){window.alert('No se pudo archivar la misión antigua. No se sobrescribirá.');return;}if(!deploymentRosterReady()||!deploymentStockStatus(readEconomy(deploymentStorage()).equipmentUnits,captureDeployment(sim)).ok){renderEconomyBalance();return;}const infiltration=infiltrationPlans.get(sim);if(infiltration&&(!sim.canConfigureArmory()||!infiltrationEntryClear(sim,infiltration))){window.alert('El plan de infiltración no puede aplicarse. Revisa las posiciones de entrada.');return;}const wallet=readEconomy(deploymentStorage()),gadgetPlan=jammerDeploymentPlan(wallet,sim.state.mode,jammerSelection());if(!gadgetPlan.ok||!sideJobAllowed(wallet)||currentScenarioLock(wallet)){renderEconomyBalance();return;}if(sideJob&&!mercenaryMedicalMatches(wallet,sim.state.agents)){refreshChangedContractHealth(wallet);return;}const warning=sideJob&&sideJobConflictWarning(sideJob.id);if(warning&&unarmedAccepted!==true&&!window.confirm(warning+' ¿Confirmar despliegue?'))return;const roundNeeds=drawsWarehouseRounds()?deploymentRoundNeeds(sim.state.agents,sim.state.difficulty,planMagazines(sim.state.agents,wallet,carriedSerials(sim,wallet)).plan):[],roundPlan=planLoads(wallet.ammoStock,roundNeeds,chosenLoads(roundNeeds),rememberedLoads(roundNeeds));const unarmed=unarmedOperatives(roundNeeds,roundPlan.allocated,drawsWarehouseRounds()?sim.state.agents:[]);if(unarmed.length&&unarmedAccepted!==true){confirmUnarmed(unarmed,()=>deploySquad(true));return;}
  const wit=crewWit(),craft=crewCraft(deploymentStorage()),stop=sideJob&&!border&&!wallet.away?borderStop(sideJob,carriedGuns(captureDeployment(sim)),wallet.issued+1,{fee:sideJobQuote(wallet,sideJob.id,sideTerms).fee,wit,craft,heat:heatIn(wallet.mercenary,sideJob),cover:papersWorn(wallet)}):null;if(stop){if(!document.getElementById('border-stop'))meetPatrol(stop,choice=>{if(choice==='talk')markPractised(deploymentStorage(),sim.state.agents,'talk',{next:true});if(carriedGuns(captureDeployment(sim)).length)markPractised(deploymentStorage(),sim.state.agents,'smuggle',{next:true});deploySquad(true,choice);});return;}
- chosenMagazineLoads.clear();const launch=beginEconomyRunWithStock(deploymentStorage(),roundPlan.selection,wallet.issued,captureDeployment(sim),gadgetPlan.quantity,gadgetPlan.allocation,sideJob?{id:sideJob.id,scenario:sideJob.scenario,terms:sideTerms,craft,...(border?{border:{choice:border,wit}}:{})}:undefined,sideJob?mercenaryMedicalStamp(wallet):undefined,companyDeploymentRequest()||undefined);if(!launch.accepted){if(launch.reason==='medical-stale'){refreshChangedContractHealth(launch.record);return;}window.alert('No se pudo reservar el equipo para la operación. Revisa el almacén y el guardado.');return;}if(infiltration)applyInfiltrationPlan(sim,infiltration);sim.state.agents.forEach((a,i)=>{a.jammers=gadgetPlan.allocation[i]?1:0;});applyReservedIdentification(sim,launch.record);applySquadArmor(sim.state.agents,launch.record.armor);applyBlades(sim.state.agents,launch.record.blades);briefing=false;economyRun=launch.id;fieldWeaponIdentities=captureFieldWeaponIdentities(launch.record,economyRun);plantHeists(sim.state,missionHeists(launch.record));stampDeploymentTraits(sim,launch.record,economyRun);sim.sealDeployment();applyDeploymentRounds(sim.state.agents,roundNeeds,roundPlan.loads);if(reliableAmmoForAutomation()){sim.state.reliableAmmo=true;sim.state.combatRollSeed=11848;}applyCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents,campaignMedkitRecipient);clearPreview();frameClock.reset(performance.now());lastStatus='';sync();writeSave();focusGame();vanScene(arrivalScene(sideJob,scenario.id,economyRun),false);}
-function morningPaper(wallet=readEconomy(deploymentStorage())){const night=readLastNight(deploymentStorage(),wallet.settled);if(!night||night.read)return null;return tellDay(pressDays(wallet)[0]);}
+ chosenMagazineLoads.clear();const launch=beginEconomyRunWithStock(deploymentStorage(),roundPlan.selection,wallet.issued,captureDeployment(sim),gadgetPlan.quantity,gadgetPlan.allocation,sideJob?{id:sideJob.id,scenario:sideJob.scenario,terms:sideTerms,craft,...(border?{border:{choice:border,wit}}:{})}:undefined,sideJob?mercenaryMedicalStamp(wallet):undefined,companyDeploymentRequest()||undefined);if(!launch.accepted){if(launch.reason==='medical-stale'){refreshChangedContractHealth(launch.record);return;}window.alert('No se pudo reservar el equipo para la operación. Revisa el almacén y el guardado.');return;}if(infiltration)applyInfiltrationPlan(sim,infiltration);sim.state.agents.forEach((a,i)=>{a.jammers=gadgetPlan.allocation[i]?1:0;});applyReservedIdentification(sim,launch.record);applySquadArmor(sim.state.agents,launch.record.armor);applyBlades(sim.state.agents,launch.record.blades);briefing=false;economyRun=launch.id;fieldWeaponIdentities=captureFieldWeaponIdentities(launch.record,economyRun);plantHeists(sim.state,missionHeists(launch.record));if(campaignStage===null&&!followupId)plantFace(sim.state,faceTonight(launch.record,sideJob,launch.record.issued));stampDeploymentTraits(sim,launch.record,economyRun);sim.sealDeployment();applyDeploymentRounds(sim.state.agents,roundNeeds,roundPlan.loads);if(reliableAmmoForAutomation()){sim.state.reliableAmmo=true;sim.state.combatRollSeed=11848;}applyCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents,campaignMedkitRecipient);clearPreview();frameClock.reset(performance.now());lastStatus='';sync();writeSave();focusGame();vanScene(arrivalScene(sideJob,scenario.id,economyRun,gameNow(launch.record,jobHours(launch.record,sideJob))),false);}
+const papersHere=(wallet=readEconomy(deploymentStorage()))=>papersIn(pressDays(wallet),wallet.away?.city??HOME.city);
+function morningPaper(wallet){return tellDay(papersHere(wallet).fresh);}
 // Today's paper goes to the drawer once it has been read.
 const nightJob=night=>SIDE_JOBS.find(j=>j.id===night?.job)??null;
 const pressDays=wallet=>dailyEditions(readEditions(deploymentStorage(),wallet.settled),night=>jobSite(nightJob(night))?.city??'Barcelona');
 const tellDay=day=>day?pressEdition(day,nightJob):null;
-function oldPapers(wallet=readEconomy(deploymentStorage())){const list=pressDays(wallet);return morningPaper(wallet)?list.slice(1):list;}
+function oldPapers(wallet){return papersHere(wallet).old;}
 function vanScene(scene,leaving){if(scene)void playVanScene(scene,{audio,output:audio&&effectsOn()?effectsOutput(audio):null,leaving,still:reducedMotion.matches});}
 el('deploy-squad').onclick=()=>deploySquad();
 for(const id of ['jammer-vega','jammer-echo'])el(id).onchange=()=>{if(briefing){renderEconomyBalance();sync();}};
@@ -2160,11 +2164,12 @@ function drawVents(g,s){
  if(sel?.ok){const a=sel.entry,b=sel.exit,n=Math.max(2,Math.round(Math.hypot(b.x-a.x,b.y-a.y)*2));g.fillStyle(0x9fd6e0,.7);for(let i=1;i<n;i++)g.fillCircle((a.x+(b.x-a.x)*i/n)*S,(a.y+(b.y-a.y)*i/n)*S,1.8);g.lineStyle(2,0x9fd6e0,.9);g.strokeCircle(b.x*S,b.y*S,S*.42);}
 }
 // Floating guard barks: spawned on alert changes, follow the guard, fade out.
-const barkModes=new WeakMap(),barks=[];let barkCount=0,heardOfUs=null;
+const facesHeard=new WeakSet(),barkModes=new WeakMap(),barks=[];let barkCount=0,heardOfUs=null;
 function updateBarks(s,observed){
  if(!premiumScene)return;
  s.guards.forEach((g,i)=>{const prev=barkModes.get(g);barkModes.set(g,g.mode);let line=g.dog?(prev!==g.mode&&g.mode==='combat'?'¡Guau!':null):barkFor(prev,g.mode,i*6+barkCount,g.profile?.id,{halt:!!g.haltWarning});if(!line||!observed.has(g))return;
   if(!g.dog&&heardOfUs!==economyRun){const known=bossGunBark(g.profile?.id,g.mode,economyRun);if(known){heardOfUs=economyRun;const wallet=readEconomy(deploymentStorage());line=bossGunCarrier(wallet)?known:witnessBark(readLastNight(deploymentStorage(),wallet.settled),g.profile?.id,g.mode)??line;}}
+  if(g.face&&g.mode==='combat'&&!facesHeard.has(g)){facesHeard.add(g);line=faceLine(g)??line;}
   barkCount++;for(const b of barks)if(b.guard===g)b.until=Math.min(b.until,visualTime);
   const text=premiumScene.add.text(0,0,line,{fontFamily:'monospace',fontSize:'11px',color:g.haltWarning?'#ffe0a3':g.mode==='combat'?'#ffd2c8':'#fff1d0',backgroundColor:'#101a20e0',padding:{x:4,y:2}}).setOrigin(.5,1).setDepth(6);
   barks.push({guard:g,text,until:visualTime+BARK_SECONDS});});

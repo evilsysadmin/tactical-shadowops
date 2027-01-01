@@ -1,9 +1,10 @@
+import {gameNow} from './gameClock.js';
 import {HOME_ZONE,ZONES,awayFrom,localTime} from './travel.js';
 import {heatMark} from './heatMark.js';
 import {heatLevel,normalizeHeat} from './heat.js';
 import './travel.css';
 // The town and its clock, with the clock at home beside it.
-export function renderWhereabouts(host,record,at=new Date()){
+export function renderWhereabouts(host,record,at=gameNow(record)){
  const doc=host.ownerDocument,city=awayFrom(record),make=(tag,text)=>{const n=doc.createElement(tag);n.textContent=text;return n;};
  const all=normalizeHeat(record?.mercenary?.heat),heat=all[city??'Barcelona']??0,stamp=[JSON.stringify(all),city,localTime(HOME_ZONE,at),city&&localTime(ZONES[city],at)].join();if(host.dataset.stamp===stamp)return;host.dataset.stamp=stamp;
  host.replaceChildren(make('strong',(city??'Barcelona').toUpperCase()),make('time',localTime(city?ZONES[city]:HOME_ZONE,at)),...(city&&ZONES[city]!==HOME_ZONE?[make('small','Barcelona '+localTime(HOME_ZONE,at))]:[]));

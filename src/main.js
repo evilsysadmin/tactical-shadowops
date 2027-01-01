@@ -1897,7 +1897,7 @@ el('hub-lay-low').onclick=()=>{const night=layLowNight(deploymentStorage());el('
  const bbsButton=station('hideout-bbs','Portátil · BBS','Mensajes, contactos y encargos de material','Sin mensajes nuevos');
  const bbs=createBrokerBbs({wallet:()=>readEconomy(deploymentStorage()),quote:(broker,kind,id,quantity)=>quoteSupplyRequest(deploymentStorage(),broker,kind,id,quantity),order:(broker,kind,id,expected)=>{const result=orderSupply(deploymentStorage(),broker,kind,id,expected);if(result.accepted)renderEconomyBalance();return result;},dismiss:broker=>{const result=dismissSupply(deploymentStorage(),broker);if(result.accepted)renderEconomyBalance();return result;},read:()=>{markSupplyMessagesRead(deploymentStorage());renderEconomyBalance();},openBroker:id=>brokerMarket.go(id),openCasebook:()=>casebook.open(),readCasebook:()=>campaignCasebook(readCampaign(deploymentStorage()),readEconomy(deploymentStorage())),focus:()=>{if(!document.querySelector('dialog[open]'))bbsButton.focus();}});
  bbsButton.onclick=()=>bbs.open();
- const casebookButton=station('hideout-casebook','Expedientes de la compañía','Investigaciones, contratos y pruebas recuperadas');
+ const casebookButton=station('hideout-casebook','Lo que sabemos','Hilos abiertos y quién se quedó con qué');
  const casebook=createCampaignCasebookView({read:()=>({campaign:readCampaign(deploymentStorage()),wallet:readEconomy(deploymentStorage())}),launch:id=>openCaseJob(id),main:kind=>kind==='followup'?openCampaignFollowup():openCampaignStage(),decision:()=>showOperations(true,casebookButton),focus:()=>casebookButton.focus()});
  casebookButton.onclick=()=>casebook.open();document.querySelector('.comms-stations').append(bbsButton,casebookButton);
  el('hub-open-comms').hidden=false;

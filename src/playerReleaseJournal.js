@@ -1,6 +1,8 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'case-board',kind:'improvement',text:'Los expedientes son ahora un corcho con fotos y notas a mano: solo lo que tu equipo ha vivido.'},
+ {id:'job-deadlines',kind:'new',text:'Algunos encargos corren prisa: pagan mejor, pero si no los cogéis a tiempo se los queda otra gente.'},
  {id:'raid-signs',kind:'improvement',text:'La redada se ve venir: coches en la calle, el riesgo en la guarida y las armas que os quitarían. Si salís por detrás, podéis salvar una.'},
  {id:'balaclavas',kind:'new',text:'Pasamontañas en los mostradores: las cámaras que os graban la cara calientan la ciudad; con él, no. Si os para la policía con uno encima, mal asunto.'},
  {id:'gear-from-file',kind:'improvement',text:'En la ficha de cada mercenario equipáis o soltáis todo sin elegir misión: armas, chaleco, cargadores, cuchillo, botiquines y material.'},
@@ -11,6 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'old-faces',kind:'new',text:'En algunos encargos hay gente con nombre que nadie os anunció. Quien salga vivo se acordará. Si os buscan mucho, cuidado con quién cobra por ello.'},
  {id:'dead-or-alive',kind:'new',text:'Encargos de captura: vivo, hay que arrastrarlo hasta la salida; muerto, basta una foto. En Europa un muerto vale mucho menos.'},
  {id:'mission-plans',kind:'new',text:'Diez encargos distintos: volar un sitio y salir a tiempo, escapar de una encerrona y dar con un hombre antes de que se marche.'},
- {id:'one-paper-a-day',kind:'improvement',text:'Un periódico al día en cada ciudad, con crónicas más largas, y solo se lee allí. Desde las seis de la mañana, sale en el del día siguiente.'},
- {id:'site-floor-art',kind:'improvement',text:'Ocho materiales de suelo dan más identidad a aparcamientos, almacenes, hoteles, consulados, laboratorios, cuarteles y terrenos desérticos.'},
 ]);

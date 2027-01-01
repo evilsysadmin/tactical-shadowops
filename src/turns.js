@@ -6,7 +6,7 @@ export const ENEMY_SECONDS=1.2;
 export const DRAG_TILES_PER_AP=.5;
 // Abstract game movement rates in board units per AP.
 export const stealthMovementStance=skills=>Number.isFinite(skills?.stealth)&&skills.stealth>=65?'trained-crouch':true;
-export const movementTilesPerAp=stance=>stance==='drag'?DRAG_TILES_PER_AP:stance==='trained-crouch'?1.25:stance?1:1.5;
+export const movementTilesPerAp=stance=>stance==='drag'?DRAG_TILES_PER_AP:stance==='trained-crouch'||stance==='walk'?1.25:stance?1:1.5;
 export function movementCost(start,route,crouch,doorAt,pace=1){
  let length=0,previous=start;const closed=new Set();
  for(const p of route){length+=Math.hypot(p.x-previous.x,p.y-previous.y);previous=p;const d=doorAt(Math.floor(p.x),Math.floor(p.y));if(d&&!d.open)closed.add(d);}

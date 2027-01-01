@@ -8,7 +8,7 @@ import {makeLoadout,configureWeapon} from '../src/loadout.js';
 
 const all=new Set(squadArtTargets('').map(t=>t.key));
 test('every crew sheet ships with the game',()=>{
- assert.equal(squadArtTargets('').length,SQUAD_ART.length*4+FIRE_CREW.length);
+ assert.equal(squadArtTargets('').length,SQUAD_ART.length*5+FIRE_CREW.length);
  for(const {url} of squadArtTargets('public/art/crew'))assert.equal(existsSync(new URL('../'+url,import.meta.url)),true,url);
  assert.equal(squadFrames(2048,2048).length,64);assert.equal(squadFrames(2048,1024),null);
  assert.deepEqual(squadFrames(512,512),[{name:'down',x:0,y:0,w:512,h:512}]);

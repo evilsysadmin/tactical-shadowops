@@ -1,0 +1,17 @@
+/* Folded HUD: what can be done now, with its key, along the bottom of the board.
+   Posture and pace are always there; the rest shows up when it is possible. */
+@media (min-width:1000px) and (pointer:fine){
+ body[data-deployment=deployed][data-desktop-hud=hidden] #bar>.deck-section:not(.command-section):has(.actions){display:block;position:absolute;right:8px;bottom:8px;z-index:9;margin:0;padding:4px;border:1px solid #58736e88;border-radius:6px;background:#102027ed;box-shadow:none;}
+ body[data-deployment=deployed][data-desktop-hud=hidden] #bar>.deck-section:has(.actions)>:not(.actions){display:none;}
+ body[data-deployment=deployed][data-desktop-hud=hidden] #bar .actions{display:flex;flex-wrap:wrap-reverse;justify-content:flex-end;gap:4px;max-width:calc(100vw - 520px);}
+ body[data-deployment=deployed][data-desktop-hud=hidden] #bar .actions .action{position:relative;display:flex;flex-direction:row;align-items:center;gap:5px;width:auto;min-width:0;min-height:36px;height:36px;margin:0;padding:3px 7px;white-space:nowrap;}
+ body[data-deployment=deployed][data-desktop-hud=hidden] #bar .actions .action:is(:disabled:not(#quiet,#gait),[hidden],#append,#hold,#go,#stop){display:none;}
+ body[data-deployment=deployed][data-desktop-hud=hidden] #bar .actions .action-icon svg{width:17px;height:17px;}
+ body[data-deployment=deployed][data-desktop-hud=hidden] #bar .actions .action-name{display:inline!important;position:static!important;width:auto;height:auto;clip-path:none;clip:auto;overflow:visible;font:600 12px/1 system-ui,sans-serif;letter-spacing:0;}
+ body[data-deployment=deployed][data-desktop-hud=hidden] #bar .actions kbd{position:static;display:inline-grid;place-items:center;min-width:16px;height:17px;padding:0 3px;border:1px solid #d9b36f88;border-radius:3px;background:#0b1216;color:#f0cf8c;font:700 11px/1 ui-monospace,monospace;}
+ /* With something at hand, the everyday gear steps back to its icon and key. */
+ body[data-deployment=deployed][data-desktop-hud=hidden] #bar .actions:has(:is(#door,#hack,#takedown,#loot-body,#reload-weapon):not(:disabled,[hidden])) :is(#lure,#smoke,#overwatch,#cover-me) .action-name{display:none!important;}
+}
+@media (min-width:1000px) and (max-width:1299px) and (pointer:fine){
+ body[data-deployment=deployed][data-desktop-hud=hidden] #bar .actions .action:not(#quiet,#gait) .action-name{display:none!important;}
+}

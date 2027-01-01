@@ -591,6 +591,10 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    const s=state.security.sensors.find(s=>s.id===id&&s.active&&dist(a,s)<=HACK_REACH&&sight(a,s));
    return s?{kind,id:s.id,x:s.x,y:s.y,item:s}:null;
   }
+  if(kind==='lamp'){
+   const l=(state.security.lamps??[]).find(l=>l.id===id&&!l.hacked&&dist(a,l)<=HACK_REACH&&sight(a,l)&&zonePowered(l.x,l.y));
+   return l?{kind,id:l.id,x:l.x,y:l.y,item:l}:null;
+  }
   return hackTargets(a).find(t=>t.kind===kind&&t.id===id)||null;
  };
  function previewHack(index=state.selected,requested=null){
@@ -616,6 +620,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    if(g){g.mode='investigate';g.searchTime=BODY_SEARCH;g.lastSeen={x:t.item.x,y:t.item.y};g.route=route;g.checked=null;}
    notify(a.name+': apagón. '+(g?(g.profile?.id==='specialist'?'Un especialista va a revisar el cuadro.':'Un vigilante va a revisar el cuadro.'):''));
   }
+  else if(t.kind==='lamp'){t.item.hacked=true;notify(a.name+': bombilla rota. Aquí ya no se ve tanto.');emitNoise({x:t.item.x,y:t.item.y},NOISE.glass,'glass');}
   else if(t.kind==='charge'){
    const numbers=turnWheel(t.item);if(numbers){notify(a.name+': un clic. '+(numbers===1?'Queda un número.':'Quedan '+numbers+' números.'));return;}
    t.item.hacked=true;const left=chargesLeft(state),deed=handsOn(state.plan);
@@ -1259,7 +1264,15 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  // Power is derived from the circuit, not stored in the camera's permanent
  // active flag. Reconnecting power cannot undo a hack or physical damage.
  function cameraPowered(camera){return zonePowered(camera.x,camera.y);}
- function lightAt(x,y){if(!zonePowered(x,y))return 0;return Math.min(1,ambientLight(x,y,api?.level??api?.scenario).alpha/LIT_FULL);}
+ // A level with its broken lamps taken out, rebuilt only when one more goes.
+ let darkKey='',darkLevel=null;
+ function litLevel(){
+  const level=api?.level??api?.scenario,out=(state.security.lamps??[]).filter(l=>l.hacked).map(l=>l.id).join();
+  if(!out||!level?.lights)return level;
+  if(out!==darkKey){darkKey=out;const gone=new Set(out.split(','));darkLevel={...level,lights:level.lights.filter((_,i)=>!gone.has('lamp-'+i))};}
+  return darkLevel;
+ }
+ function lightAt(x,y){if(!zonePowered(x,y))return 0;return Math.min(1,ambientLight(x,y,litLevel()).alpha/LIT_FULL);}
  // A flashlight belongs to a living guard in an unpowered zone. The
  // narrower beam restores full detection of crouching operatives only for
  // that guard, never global ambient illumination.

@@ -2310,7 +2310,10 @@ function drawSecurity(s,geometry){
  for(const b of tripped){gfx.fillStyle(0x03070a,.38);for(const [x,y] of breakerTiles(b))gfx.fillRect(x*S,y*S,S,S);}
  for(const b of s.security.breakers||[])drawSecurityHardware(gfx,'breaker',b,S);
  for(const c of s.security.charges||[])drawSecurityHardware(gfx,s.plan?.deed==='poison'?'cup':s.plan?.deed?'deed':s.plan?.haul?'haul':'charge',c,S,ambientPulse(visualTime,reducedMotion.matches));
- {const key=tripped.map(b=>b.id).join();if(lampScene&&key!==lampKey){lampKey=key;lampEdges?.destroy();lampEdges=drawLampEdges(lampScene);}}
+ // Lamps within reach of a hand show a small bulb; a broken one leaves its pool dark.
+ for(const l of s.security.lamps||[]){const x=l.x*S,y=l.y*S;if(l.hacked){gfx.fillStyle(0x03070a,.16);for(const k of [1,.72,.45])gfx.fillCircle(x,y,l.radius*S*k);gfx.lineStyle(1.5,0xb9c6c4,.5);for(const [dx,dy] of [[-4,2],[1,4],[4,-2]])gfx.lineBetween(x+dx,y+dy,x+dx+3,y+dy-2);}
+  else if(s.phase==='active'&&!tripped.some(b=>b.zones.includes(l.zone))&&s.agents.some(a=>a.hp>0&&Math.hypot(a.x-l.x,a.y-l.y)<=2.6)){gfx.fillStyle(0x0b141a,.8);gfx.fillCircle(x,y,6);gfx.fillStyle(0xffdf9a,.95);gfx.fillCircle(x,y-1,3);gfx.fillRect(x-1.5,y+2,3,2);}}
+ {const key=tripped.map(b=>b.id).join()+(s.security.lamps||[]).filter(l=>l.hacked).map(l=>l.id).join();if(lampScene&&key!==lampKey){lampKey=key;lampEdges?.destroy();lampEdges=drawLampEdges(lampScene);}}
  // Hiding spots: a small badge on each tall cabinet. Hollow teal = free,
  // filled teal = an operative inside, amber = a body stowed inside.
  for(const h of s.hideSpots||[]){const x=(h.x+.3)*S,y=(h.y-.34)*S;gfx.fillStyle(0x0b141a,.85);gfx.fillCircle(x,y,6);if(h.body!=null){gfx.fillStyle(0xe6c578,.9);gfx.fillCircle(x,y,3.5);}else if(h.occupant!=null){gfx.fillStyle(0x8fd3c4,.95);gfx.fillCircle(x,y,3.5);}else{gfx.lineStyle(1.5,0x8fd3c4,.8);gfx.strokeCircle(x,y,3.5);}}

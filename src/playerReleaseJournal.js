@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'break-lamps',kind:'new',text:'Las lámparas se pueden romper a mano: el rincón queda a oscuras y agachados cuesta mucho más veros. Ojo, el cristal suena.'},
  {id:'gang-grudges',kind:'new',text:'Cargarle el muerto a una banda ya no sale gratis: sus amigos atan cabos, y alguno puede presentarse en mitad de un encargo.'},
  {id:'three-new-places',kind:'new',text:'Tres sitios nuevos: un tren parado de noche, una cala con fardos y un paso de montaña por el que cruzar la frontera. Y un topo al que delatar.'},
  {id:'six-more-nights',kind:'new',text:'Seis encargos distintos: un accidente, una caja fuerte a oído, una fiesta sin armas, un apagón, una carrera con otra cuadrilla y un seguimiento.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'one-bbs',kind:'improvement',text:'Todo lo que llega de lejos llega por la BBS: encargos, contactos y respuestas en un solo terminal, sin radio aparte.'},
  {id:'painted-sets-all',kind:'improvement',text:'Todos los escenarios estrenan decorado: suelos, muebles y luces propios, y cada sala amueblada con sentido. Un banco parece un banco.'},
  {id:'villa-set',kind:'improvement',text:'El chalé es ya una casa creíble: jardín con césped, cocina, comedor, garaje con coche y despacho. Más lugares en camino.'},
- {id:'hideout-halo',kind:'improvement',text:'En la guarida se ilumina el propio objeto que señaláis, sin puntitos. Rook estrena cara de pocos amigos.'},
 ]);

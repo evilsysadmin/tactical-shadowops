@@ -36,7 +36,7 @@ test('success opens better contracts, failure lowers reputation without pay',()=
  const s=storage();
  assert.equal(settle(s,deploy(s,rookie).id).accepted,true);
  assert.equal(readEconomy(s).mercenary.reputation,3);
- assert.deepEqual(sideJobOffers(readEconomy(s)).filter(j=>!j.odd).map(j=>j.id),[veteran.id]);
+ assert.deepEqual(sideJobOffers(readEconomy(s)).filter(j=>!j.odd).map(j=>j.id),[veteran.id,'rook-warehouse-mark','rook-club-locked'],'three ways to go on, and only one of them is a theft');
  assert.equal(deploy(s,rookie).accepted,false);
  const failed=settle(s,deploy(s,veteran).id,veteran,{success:false,funding:'salvage'});
  assert.equal(failed.payment.total,0);assert.equal(failed.record.mercenary.reputation,1);
@@ -164,7 +164,7 @@ test('medical stamp is stable across key ordering',()=>{
 test('the hideout pins story openers and rotates the last place',()=>{
  const at=(settled,extra={})=>featuredSideJobs({issued:settled,settled,mercenary:{reputation:25,...extra}}).map(j=>j.id);
  assert.deepEqual(at(0).slice(0,2),['iris-consulate','iris-warehouse-rescue']);assert.equal(new Set(at(0)).size,3);
- const last=new Set([0,1,2,3].map(n=>at(n)[2]));assert.equal(last.size,4);assert.ok([...last].some(id=>id.startsWith('mantis-war-')));
+ const last=new Set([0,1,2,3,4,5].map(n=>at(n)[2]));assert.equal(last.size,6);assert.ok([...last].some(id=>id.startsWith('mantis-war-')));
  const brute=featuredSideJobs({issued:5,settled:5,mercenary:{reputation:25,conduct:['loud','loud','loud']}});assert.ok(!brute[0].brute&&!brute[0].combat,'the way back comes first');assert.equal(brute.length,3);
  assert.deepEqual(featuredSideJobs({issued:0,settled:0}).map(j=>j.id),['rook-warehouse']);
 });

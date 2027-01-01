@@ -4,7 +4,8 @@ const devices=[
  ['terminals','terminal','Hackear terminal','Terminal de seguridad','Comprometido'],
  ['computers','computer','Descargar patrullas','Ordenador de patrullas','Descargado'],
  ['alarms','alarm','Desactivar alarma','Panel de alarma','Desactivado'],
- ['breakers','breaker','Cortar electricidad','Cuadro eléctrico','Desactivado']
+ ['breakers','breaker','Cortar electricidad','Cuadro eléctrico','Desactivado'],
+ ['charges','charge','Poner la carga','Sitio para la carga','Carga puesta']
 ];
 export function pickContextDevice(sim,x,y){
  return devices.flatMap(([group,kind,label,name,done])=>(sim.state.security[group]||[]).map(item=>({item,kind,label,name,done,d:Math.hypot(item.x-x,item.y-y)}))).filter(p=>p.d<.58).sort((a,b)=>a.d-b.d)[0]??null;

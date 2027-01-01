@@ -3,7 +3,7 @@ const CONTRACTS=Object.freeze([
  {id:'silent-extraction',name:'Sin disparos',detail:'Completa la extracción sin efectuar ningún disparo.',eligible:()=>true,fulfilled:(s,r)=>r.shots===0},
  {id:'standing-team',name:'Todos en pie',detail:'Completa la extracción con ambos operativos en pie.',eligible:()=>true,fulfilled:s=>s.agents.every(a=>a.hp>0&&!a.downed)},
  {id:'discreet-intel',name:'Inteligencia discreta',detail:'Asegura la inteligencia secundaria sin activar la alarma general.',eligible:s=>!!s.intel&&!!s.security?.alarms?.length,fulfilled:(s,r)=>r.intelSecured&&!r.alarm},
- {id:'pacifist',name:'Sin bajas',detail:'Completa la extracción sin disparar ni neutralizar vigilantes.',eligible:()=>true,fulfilled:(s,r)=>r.shots===0&&r.neutralized===0}
+ {id:'pacifist',name:'Sin bajas',detail:'Completa la extracción sin disparar ni neutralizar vigilantes.',eligible:s=>s?.plan?.kind!=='hunt',fulfilled:(s,r)=>r.shots===0&&r.neutralized===0}
 ].map(Object.freeze));
 export function missionContract(sim){
  const eligible=CONTRACTS.filter(c=>c.eligible(sim.state));

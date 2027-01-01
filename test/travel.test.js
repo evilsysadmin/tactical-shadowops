@@ -68,7 +68,7 @@ test('no buying in one town to sell in another at a profit',()=>{
    const rows=BROKERS.flatMap(x=>brokerSaleRows({...got.record,mercenary:{...got.record.mercenary}},x.id)).filter(r=>r.serial===serial).map(r=>r.refund);assert.ok(rows.every(r=>r<o.price),b.id+' '+o.model);}}
 });
 test('nobody waits for strangers: a town shows up with a contact or with work',()=>{
- let seen=false;for(let n=0;n<12&&!seen;n++){const s=storage({issued:n,settled:n,brokerTies:{},mercenary:{reputation:n*3}}),w=readEconomy(s),list=destinations(w);assert.ok(list.length<9);assert.ok(list.every(d=>d.job&&!d.broker));assert.equal(travelTo(s,'Dubái').reason,'unknown');
+ let seen=false;for(let n=0;n<30&&!seen;n++){const s=storage({issued:n,settled:n,brokerTies:{},mercenary:{reputation:n*3}}),w=readEconomy(s),list=destinations(w);assert.ok(list.length<9);assert.ok(list.every(d=>d.job&&!d.broker));assert.equal(travelTo(s,'Dubái').reason,'unknown');
   if(!list.some(d=>d.city==='Perpiñán'))continue;seen=true;assert.equal(brokerKnown(w,'colette'),false);assert.ok(travelTo(s,'Perpiñán').accepted);
   const o=brokerOffers(readEconomy(s),'colette').find(o=>o.price<=readEconomy(s).balance);assert.ok(tradeWithBroker(s,'buy','colette',o.id,o.price).accepted);travelHome(s);assert.ok(brokerKnown(readEconomy(s),'colette'),'she remembers');}
  assert.ok(seen);

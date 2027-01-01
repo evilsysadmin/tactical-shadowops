@@ -12,7 +12,7 @@ function finish(s,id,success=true){
  assert.equal(settleEconomyRun(s,run.id,{success,funding:'salvage'},null,j).accepted,true);
 }
 test('distinct real Rook contracts earn advance then counteroffer without grinding reputation',()=>{
- const s=storage(),first='rook-warehouse',second='rook-docks',third='rook-warehouse-audit';
+ const s=storage(),first='rook-warehouse',second='rook-docks',third='rook-club-locked';
  assert.equal(advanceQuote(readEconomy(s),first),null);
  finish(s,first);
  let w=readEconomy(s);
@@ -22,13 +22,13 @@ test('distinct real Rook contracts earn advance then counteroffer without grindi
  finish(s,second);
  w=readEconomy(s);
  assert.equal(w.mercenary.reputation,6);
- assert.equal(sideJobQuote(w,third,'negotiated').fee,384);
+ assert.equal(sideJobQuote(w,third,'negotiated').fee,480);
  assert.equal(sideJobQuote(w,first,'negotiated'),null);
  assert.equal(clientConcessionStatus(w,'Iris').advance,false);
  const run=beginEconomyRunWithStock(s,{},undefined,undefined,0,undefined,{...job(third),terms:'negotiated'});
  assert.equal(run.accepted,true);
- assert.equal(readEconomy(s).mercenary.active.fee,384);
- assert.equal(settleEconomyRun(s,run.id,{success:true,funding:'salvage',downloadedComputers:['computer-hall'],disabledBreakers:['breaker-east']},null,job(third)).payment.total,384);
+ assert.equal(readEconomy(s).mercenary.active.fee,480);
+ assert.equal(settleEconomyRun(s,run.id,{success:true,funding:'salvage',plan:'breakout'},null,job(third)).accepted,true);
 });
 test('failure suspends concessions but standard offers remain legal',()=>{
  const s=storage();

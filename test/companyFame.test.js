@@ -17,18 +17,18 @@ test('a tidy company has no record, three noisy jobs of five make a brute, and i
 });
 test('rough contracts are hidden from everyone else and are all a brute gets',()=>{
  const normal=sideJobOffers({issued:3,settled:3,mercenary:{reputation:100}});assert.ok(normal.length&&normal.every(j=>!j.brute));
- const offers=sideJobOffers(brute(3)).filter(j=>!j.odd);assert.ok(offers.length&&offers.every(j=>j.brute||j.combat));
+ const offers=sideJobOffers(brute(3)).filter(j=>!j.odd);assert.ok(offers.length&&offers.every(j=>j.brute||j.combat||j.plan));
  for(const j of offers.filter(j=>j.brute))assert.equal(fameNote(brute(3),j).kind,'loud');
  for(let n=0;n<6;n++){const rook=SIDE_JOBS.filter(j=>j.brute&&j.client==='Rook').map(j=>fameNote(brute(n),j).text);assert.equal(new Set(rook).size,rook.length);}
  assert.equal(fameNote({settled:3,mercenary:{reputation:100}},normal[0]),null);
 });
 test('every third operation offers exactly one way back, with its own note',()=>{
- assert.equal(redemptionDue(5),true);const record=brute(5),calm=sideJobOffers(record).filter(j=>!j.brute&&!j.combat&&!j.odd);
+ assert.equal(redemptionDue(5),true);const record=brute(5),calm=sideJobOffers(record).filter(j=>!j.brute&&!j.combat&&!j.plan&&!j.odd);
  assert.equal(calm.length,1);assert.ok(['redemption','gentle'].includes(fameNote(record,calm[0]).kind));
 });
 test('running out of rough work never leaves a brute without offers',()=>{
- const closed=Object.fromEntries(SIDE_JOBS.filter(j=>j.brute||j.combat).map((j,i)=>[j.id,{id:j.id,run:i+1,success:true,paid:1}]));
- const offers=sideJobOffers(brute(6,16,{closed})).filter(j=>!j.odd);assert.equal(offers.length,1);assert.ok(!offers[0].brute);
+ const closed=Object.fromEntries(SIDE_JOBS.filter(j=>j.brute||j.combat||j.plan).map((j,i)=>[j.id,{id:j.id,run:i+1,success:true,paid:1}]));
+ const offers=sideJobOffers(brute(Object.keys(closed).length,16,{closed})).filter(j=>!j.odd);assert.equal(offers.length,1);assert.ok(!offers[0].brute);
 });
 const play=(record,id,report)=>{const job=SIDE_JOBS.find(j=>j.id===id),run=record.issued+1,bound=bindSideJob(record,{id,scenario:job.scenario},run);assert.ok(bound.ok);
  return settleSideJob({...record,issued:run,mercenary:bound.state},run,report,{id,scenario:job.scenario});};

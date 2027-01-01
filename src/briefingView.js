@@ -1,3 +1,4 @@
+import {planBriefing,planPlaces,planRoute} from './missionPlan.js';
 import {betranMapMarkers,betranBriefingText} from './betranRecon.js';
 import {POLICE_GANG} from './police.js';
 import {intelHidden} from './intelWindow.js';
@@ -136,18 +137,18 @@ export function briefingRouteEstimate(sim){
  const cached=routeEstimates.get(sim);
  if(cached?.key===key)return cached.value;
  const valid=Number.isSafeInteger(sim.w)&&sim.w>0&&Number.isSafeInteger(sim.h)&&sim.h>0;
- const route=from&&to&&typeof sim.path==='function'?sim.path(from,to):null;
+ const route=sim.state?.plan?planRoute(sim):from&&to&&typeof sim.path==='function'?sim.path(from,to):null;
  const steps=Array.isArray(route)&&route.length?route.length-1:null;
  const value=Object.freeze({width:valid?sim.w:null,height:valid?sim.h:null,steps});
  routeEstimates.set(sim,{key,value});return value;
 }
 export function briefingRouteLabel(sim){
  const {width,height,steps}=briefingRouteEstimate(sim);
- return [width&&height?'Plano: '+width+' × '+height+' casillas':'',steps!==null?'Ruta mínima por casillas: '+steps+' (extracción–objetivo, puertas transitables)':''].filter(Boolean).join(' · ');
+ return [width&&height?'Plano: '+width+' × '+height+' casillas':'',steps!==null?'Ruta mínima por casillas: '+steps+' ('+(sim.state?.plan?.kind==='breakout'?'hasta la salida':'extracción–objetivo')+', puertas transitables)':''].filter(Boolean).join(' · ');
 }
 export function briefingSummary(sim,career={},contractRecord={}){
  const o=sim.operation,s=sim.state,threat=threatAssessment(s),contract=missionContract(sim),reserved=trustedContactIntel(s,contractRecord,contract.id);
- return {operation:o.label,scenario:sim.scenario||'black-envelope',objective:s.eliminateAll?'Zona de combate. Acabad con los '+s.guards.length+' rivales; nadie os pide discreción. En '+o.room+' guardan un alijo opcional.':s.rescueOnly?'Localiza y libera al '+(s.rescue?.name??'Informante').toLowerCase()+' retenido en '+o.room+'. No hay expediente que recuperar.':s.siege?'Llegad al equipo de '+o.room+' y transmitid: hay que aguantar '+s.siege.rounds+' turnos con alguien en la sala. Si salís todos, se para. En cuanto empiece vendrán '+s.siege.waves.length+' grupos por portones distintos.':'El expediente está en '+o.room+'. Traedlo.'+(sim.level?.requiresIntel?' La inteligencia de '+s.intel.room+' también es obligatoria.':'')+(s.raid?' Parte de la banda espera en '+sim.level.raid.room+': entra '+s.raid.rounds+' turnos después de que os descubran, o '+s.raid.afterGrab+' después de coger la caja en silencio.':''),extraction:s.eliminateAll?'Con la zona despejada, volved los dos a '+o.exitRoom+'.':s.rescueOnly?'Extrae al informante y a ambos operativos con vida desde '+o.exitRoom+'.':'Se sale por '+o.exitRoom+', los dos.',intel:(s.mode==='turns'?'Modo por turnos · AP por operativo y ronda':'Tiempo real · pausa táctica disponible')+(difficultyLabel(s.difficulty)?' · '+difficultyLabel(s.difficulty)+': '+difficultyDetail(s.difficulty,s.mode):'')+(briefingRouteLabel(sim)?' · '+briefingRouteLabel(sim):''),optional:s.intel?(intelHidden(s)?'Opcional: el ordenador de Archivo puede revelar una oportunidad adicional.':(sim.level?.requiresIntel?'Obligatorio: inteligencia secundaria en ':'Si os da tiempo: hay más papeles en ')+s.intel.room+'.'+(s.intel.roundsAfterPrimary&&!s.intel.expiresAtRound?' Al recuperar el expediente comenzará una ventana de '+s.intel.roundsAfterPrimary+' rondas para la inteligencia pendiente.':'')+(s.intel.expiresAtRound?' Disponible hasta el final de la ronda '+(s.intel.expiresAtRound-1)+'.'+(s.intel.extensionDevice&&!s.intel.extensionUsed?' El terminal de Seguridad puede ampliar el plazo 3 rondas una sola vez.':''):'') ):'',threat,betranRecon:betranBriefingText(sim),security:[threat.note,reserved,s.powerEvent?.trigger==='intel'?'Recuperar la inteligencia activa un evento eléctrico temporal en '+s.powerEvent.label+' durante '+s.powerEvent.durationRounds+' rondas.':s.powerEvent?'Posible interrupción eléctrica temporal durante la operación.':''].filter(Boolean).join(' '),advice:squadAdvice(s,threat),companionRecovery:briefingCompanionRecovery(s),companionRemark:companionBriefingRemark(s.agents,career),contract,difficultyName:difficultyLabel(s.difficulty)||'Estándar',contractHistory:contractRecordLabel(contractRecord,contract.id),contacts:contactNetworkSummary(contractRecord,contract.id),
+ return {operation:o.label,scenario:sim.scenario||'black-envelope',objective:s.plan?planBriefing(s,o.exitRoom).objective:s.eliminateAll?'Zona de combate. Acabad con los '+s.guards.length+' rivales; nadie os pide discreción. En '+o.room+' guardan un alijo opcional.':s.rescueOnly?'Localiza y libera al '+(s.rescue?.name??'Informante').toLowerCase()+' retenido en '+o.room+'. No hay expediente que recuperar.':s.siege?'Llegad al equipo de '+o.room+' y transmitid: hay que aguantar '+s.siege.rounds+' turnos con alguien en la sala. Si salís todos, se para. En cuanto empiece vendrán '+s.siege.waves.length+' grupos por portones distintos.':'El expediente está en '+o.room+'. Traedlo.'+(sim.level?.requiresIntel?' La inteligencia de '+s.intel.room+' también es obligatoria.':'')+(s.raid?' Parte de la banda espera en '+sim.level.raid.room+': entra '+s.raid.rounds+' turnos después de que os descubran, o '+s.raid.afterGrab+' después de coger la caja en silencio.':''),extraction:s.plan?planBriefing(s,o.exitRoom).extraction:s.eliminateAll?'Con la zona despejada, volved los dos a '+o.exitRoom+'.':s.rescueOnly?'Extrae al informante y a ambos operativos con vida desde '+o.exitRoom+'.':'Se sale por '+o.exitRoom+', los dos.',intel:(s.mode==='turns'?'Modo por turnos · AP por operativo y ronda':'Tiempo real · pausa táctica disponible')+(difficultyLabel(s.difficulty)?' · '+difficultyLabel(s.difficulty)+': '+difficultyDetail(s.difficulty,s.mode):'')+(!s.plan&&briefingRouteLabel(sim)?' · '+briefingRouteLabel(sim):''),optional:s.intel?(intelHidden(s)?'Opcional: el ordenador de Archivo puede revelar una oportunidad adicional.':(sim.level?.requiresIntel?'Obligatorio: inteligencia secundaria en ':'Si os da tiempo: hay más papeles en ')+s.intel.room+'.'+(s.intel.roundsAfterPrimary&&!s.intel.expiresAtRound?' Al recuperar el expediente comenzará una ventana de '+s.intel.roundsAfterPrimary+' rondas para la inteligencia pendiente.':'')+(s.intel.expiresAtRound?' Disponible hasta el final de la ronda '+(s.intel.expiresAtRound-1)+'.'+(s.intel.extensionDevice&&!s.intel.extensionUsed?' El terminal de Seguridad puede ampliar el plazo 3 rondas una sola vez.':''):'') ):'',threat,betranRecon:betranBriefingText(sim),security:[threat.note,reserved,s.powerEvent?.trigger==='intel'?'Recuperar la inteligencia activa un evento eléctrico temporal en '+s.powerEvent.label+' durante '+s.powerEvent.durationRounds+' rondas.':s.powerEvent?'Posible interrupción eléctrica temporal durante la operación.':''].filter(Boolean).join(' '),advice:squadAdvice(s,threat),companionRecovery:briefingCompanionRecovery(s),companionRemark:companionBriefingRemark(s.agents,career),contract,difficultyName:difficultyLabel(s.difficulty)||'Estándar',contractHistory:contractRecordLabel(contractRecord,contract.id),contacts:contactNetworkSummary(contractRecord,contract.id),
   service:s.agents.map(a=>serviceLine(a,career)),
   skills:s.agents.map(a=>{const on=operativeCareer(career,a).practised??[];return SKILLS.map(({id,name})=>({id,name,short:SKILL_SHORT[id],value:a.skills?.[id]??50,...(on.includes(id)?{fresh:true}:{})}));}),
   perks:s.agents.map(a=>PERKS.filter(p=>a.perks?.includes(p.id)).map(p=>({name:p.name,effect:p.effect}))),
@@ -249,7 +250,7 @@ function drawReconPlan(canvas,sim,record,ctx){
  }
  // Same geometry-only route as briefingRouteEstimate: no guards, locks,
  // observed contacts or hidden security determine this theoretical line.
- const route=typeof sim.path==='function'?sim.path(sim.exit,sim.objective):null;
+ const route=sim.state.plan?planRoute(sim):typeof sim.path==='function'?sim.path(sim.exit,sim.objective):null;
  if(Array.isArray(route)&&route.length>1){
   ctx.strokeStyle='#dec58eaa';ctx.lineWidth=Math.max(1.2,cell*.075);ctx.setLineDash([Math.max(3,cell*.24),Math.max(3,cell*.2)]);
   ctx.beginPath();route.forEach((p,i)=>{if(i===0)ctx.moveTo(p.x*cell,p.y*cell);else ctx.lineTo(p.x*cell,p.y*cell);});ctx.stroke();ctx.setLineDash([]);
@@ -275,7 +276,8 @@ function drawReconPlan(canvas,sim,record,ctx){
   ctx.fillStyle=color;ctx.fillText(label,lx,ly,bw-2*pad);
  };
  for(const p of briefingIntelMarkers(sim,record))mark(p,'#a6d9eb',p.label);
- mark(sim.objective,gold,sim.state.eliminateAll?'ALIJO':sim.state.rescueOnly?'ÚLTIMA UBICACIÓN':'OBJETIVO');
+ if(sim.state.plan)for(const p of planPlaces(sim))mark(p,gold,p.label);
+ else mark(sim.objective,gold,sim.state.eliminateAll?'ALIJO':sim.state.rescueOnly?'ÚLTIMA UBICACIÓN':'OBJETIVO');
  mark(sim.exit,exit,'EXTRACCIÓN');
  ctx.restore();
  // Small drafting marks occupy the sheet margins, not the playable geometry.
@@ -324,7 +326,8 @@ export function drawBriefingMap(canvas,sim,contractRecord={}, {live=false}={}){
  for(const p of briefingIntelMarkers(sim,contractRecord))mark(p,'#91d3ff',p.label);
  // The briefing shows the target; the live map follows the squad's dossier.
  const carrier=live&&!sim.state.rescueOnly?sim.state.agents[sim.state.carrier]:null;
- mark(carrier??sim.objective,KNOWN_MAP_COLORS.objective,sim.state.eliminateAll?'ALIJO':sim.state.rescueOnly?'ÚLTIMA UBICACIÓN':carrier?'EXPEDIENTE':'OBJETIVO');
+ if(sim.state.plan)for(const p of planPlaces(sim))mark(p,KNOWN_MAP_COLORS.objective,p.label);
+ else mark(carrier??sim.objective,KNOWN_MAP_COLORS.objective,sim.state.eliminateAll?'ALIJO':sim.state.rescueOnly?'ÚLTIMA UBICACIÓN':carrier?'EXPEDIENTE':'OBJETIVO');
  mark(sim.exit,KNOWN_MAP_COLORS.exit,'EXTRACCIÓN');
  if(live)for(const p of knownMapContacts(sim)){
   const x=p.x*cell,y=p.y*cell;

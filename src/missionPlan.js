@@ -1,0 +1,87 @@
+// What a contract asks for when it is not a folder on a desk. The same building
+// plays differently: charges in any order, a way out from the inside, or one
+// man who will not wait. A plan belongs to the contract, never to the map.
+export const PLAN_KINDS=Object.freeze(['sabotage','breakout','hunt']);
+const whole=(n,least)=>Number.isSafeInteger(n)&&n>=least,tile=p=>Array.isArray(p)&&p.length===2&&p.every(n=>whole(n,0));
+// He hears shooting: no more waiting than it takes to grab his coat.
+export const HUNT_PANIC=2,HUNT_PACE=Object.freeze({walk:1.7,run:2.5});
+export function validPlan(plan){
+ if(plan?.kind==='sabotage')return whole(plan.fuse,2)&&Array.isArray(plan.charges)&&plan.charges.length>1&&new Set(plan.charges.map(c=>c.id)).size===plan.charges.length&&plan.charges.every(c=>typeof c.id==='string'&&typeof c.room==='string'&&tile([c.x,c.y]));
+ if(plan?.kind==='breakout')return whole(plan.quiet,1)&&typeof plan.room==='string'&&Array.isArray(plan.starts)&&plan.starts.length===2&&plan.starts.every(tile);
+ return plan?.kind==='hunt'&&whole(plan.guard,0)&&whole(plan.leaves,2)&&typeof plan.name==='string'&&typeof plan.room==='string';
+}
+export const createCharges=plan=>plan.charges.map(c=>({id:c.id,x:c.x+.5,y:c.y+.5,room:c.room,hacked:false}));
+export function createPlan(plan){
+ if(plan.kind==='sabotage')return {kind:plan.kind,fuse:plan.fuse,left:null};
+ if(plan.kind==='breakout')return {kind:plan.kind,room:plan.room,left:plan.quiet,found:false};
+ return {kind:plan.kind,guard:plan.guard,name:plan.name,room:plan.room,left:plan.leaves,leaving:false};
+}
+// A saved mission keeps its own clock, but never another contract's plan.
+export function validPlanSnapshot(raw,expected){
+ if(!expected||!raw)return !expected&&!raw;
+ return raw.kind===expected.kind&&raw.guard===expected.guard&&(raw.left===null||whole(raw.left,0));
+}
+const chargesOf=state=>state?.security?.charges??[];
+export const chargesLeft=state=>chargesOf(state).filter(c=>!c.hacked).length;
+export const planMark=state=>state?.plan?.kind==='hunt'?state.guards[state.plan.guard]??null:null;
+export const planDone=state=>state.plan.kind==='sabotage'?chargesLeft(state)===0:state.plan.kind==='hunt'?!(planMark(state)?.hp>0):true;
+// Once per new round. Returns what has just happened, if anything.
+export function advancePlan(state){
+ const plan=state?.plan;if(!plan||plan.left===null||plan.left===0||plan.kind==='hunt'&&planDone(state))return null;
+ plan.left--;if(plan.left>0)return null;
+ return plan.kind==='sabotage'?'blast':plan.kind==='breakout'?'found':'leaves';
+}
+export function panicPlan(state){
+ const plan=state?.plan;if(plan?.kind!=='hunt'||!state.compromised||plan.panicked||planDone(state))return false;
+ plan.panicked=true;if(!plan.leaving)plan.left=Math.min(plan.left,HUNT_PANIC);return true;
+}
+const turns=n=>n+(n===1?' TURNO':' TURNOS');
+export function planCountdown(state){
+ const plan=state?.plan;if(!plan)return '';
+ if(plan.kind==='sabotage')return plan.left===null?'':'EXPLOSIÓN · '+turns(plan.left);
+ if(plan.kind==='breakout')return plan.found?'OS BUSCAN':'SIN DESCUBRIR · '+turns(plan.left);
+ return planDone(state)?'':plan.leaving?'SE MARCHA':'SE VA EN '+turns(plan.left);
+}
+export function planObjective(state){
+ const plan=state.plan,all=chargesOf(state).length;
+ if(plan.kind==='sabotage')return planDone(state)?'CARGAS PUESTAS · SALID':'CARGAS '+(all-chargesLeft(state))+'/'+all;
+ if(plan.kind==='breakout')return 'SALID DE AQUÍ';
+ return planDone(state)?'HECHO · VOLVED':'BUSCAD A '+plan.name.toUpperCase();
+}
+// Places the client has told the crew about. Never where anybody is now.
+export function planPlaces(sim){
+ const s=sim.state,plan=s.plan;
+ if(plan?.kind==='sabotage')return chargesOf(s).filter(c=>!c.hacked).map(c=>({id:'charge-'+c.id,x:c.x,y:c.y,label:'CARGA'}));
+ if(plan?.kind==='hunt'&&!planDone(s)){const [x,y]=planMark(s).points[0];return [{id:'mark',x:x+.5,y:y+.5,label:'SUELE ESTAR AQUÍ'}];}
+ return [];
+}
+// The line drawn on the briefing sheet: every charge by the nearest way, the
+// place where the marked man is usually found, or the way out.
+export function planRoute(sim){
+ if(typeof sim.path!=='function')return null;
+ const left=sim.state.plan.kind==='breakout'?[sim.state.agents[0]]:[...planPlaces(sim)],route=[];let at=sim.exit;
+ while(left.length){
+  const next=left.map(p=>({p,way:sim.path(at,p)})).filter(w=>w.way?.length).sort((a,b)=>a.way.length-b.way.length)[0];
+  if(!next)break;
+  route.push(...(route.length?next.way.slice(1):next.way));at=next.p;left.splice(left.indexOf(next.p),1);
+ }
+ return route.length?route:null;
+}
+const list=words=>words.length<2?words.join(''):words.slice(0,-1).join(', ')+' y '+words.at(-1);
+export function planBriefing(state,exitRoom){
+ const plan=state.plan;
+ if(plan.kind==='sabotage')return {objective:'Poned una carga en '+list(chargesOf(state).map(c=>c.room))+', en el orden que queráis. Con la última empieza la cuenta: '+plan.fuse+' turnos para estar fuera.',extraction:'Los dos en '+exitRoom+' antes de que todo salte.'};
+ if(plan.kind==='breakout')return {objective:'Empezáis dentro: '+plan.room+'. No hay nada que recoger. En '+plan.left+' turnos pasarán a veros y no estaréis.',extraction:'Salid los dos por '+exitRoom+'.'};
+ return {objective:plan.name+' suele estar en '+plan.room+'. Dejadlo fuera de combate, como queráis. Se marcha en '+plan.left+' turnos por '+exitRoom+'; si oye jaleo, antes.',extraction:'Cuando esté hecho, salid los dos por '+exitRoom+'.'};
+}
+export const planStart=state=>state.plan.kind==='sabotage'?'Colocad las '+chargesOf(state).length+' cargas y salid antes de que salten.':state.plan.kind==='breakout'?'Estáis dentro y aún no lo saben. Salid los dos.':'Encontrad a '+state.plan.name+' antes de que se marche.';
+export const planResult=(state,success)=>{
+ const plan=state.plan,all=chargesOf(state).length;
+ if(plan.kind==='sabotage')return ['Cargas',(all-chargesLeft(state))+' de '+all+(success?' · Todo por los aires':''),success];
+ if(plan.kind==='breakout')return ['Encerrona',success?'Fuera los dos':'No salisteis',success];
+ return [plan.name,plan.gone?'Se marchó':planDone(state)?'Fuera de combate':'Sigue en pie',planDone(state)];
+};
+export const PLAN_LABELS=Object.freeze({sabotage:'Sabotaje',breakout:'Salir de una encerrona',hunt:'Un hombre marcado'});
+export function planRequirement(plan){
+ return plan.kind==='sabotage'?'Colocar las '+plan.charges.length+' cargas y salir antes de la explosión':plan.kind==='breakout'?'Sacar a los dos operativos del edificio':'Dejar fuera de combate a '+plan.name+' antes de que se marche';
+}

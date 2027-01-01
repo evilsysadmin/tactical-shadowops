@@ -32,7 +32,17 @@ export const JOB_TALES=Object.freeze({
   T('La furgoneta del pan','Se llevaron una furgoneta de reparto con las facturas dentro. La furgoneta que se la queden. El panadero quiere las facturas.'),
   T('Mudanza rápida','Una mudanza salió un martes y no llegó nunca. En el almacén están el sofá, el piano y una carpeta. Con la carpeta me basta.'),
   T('Uniforme del colegio','Doscientos uniformes, un albarán y un director al borde del llanto. Traed el albarán. Que los críos vayan en chándal.'),
-  T('Televisores','Vendieron televisores que eran solo la caja. La lista de compradores está en el Archivo. Me interesa saber quién se lo creyó.')]
+  T('Televisores','Vendieron televisores que eran solo la caja. La lista de compradores está en el Archivo. Me interesa saber quién se lo creyó.')],
+ 'odd-lockin':[
+  T('Cerraron con vosotros dentro','Os mandé a mirar el muelle y han echado la llave con vosotros en el Taller. No hay que traer nada. Con que volváis los dos me doy por servido.'),
+  T('Inventario nocturno','Entrasteis a contar cajas y el encargado se fue a cenar con la llave. Los tres que vigilan no saben que estáis. Mejor que no lo sepan.'),
+  T('La siesta','Os quedasteis dormidos en el Taller. No voy a preguntar. Ahora hay tres tipos entre vosotros y la calle. Salid.'),
+  T('Puerta equivocada','Esa no era la puerta del baño. Ya está cerrada y dentro trabajan tres que no dan explicaciones. Volved enteros y nos reímos.')],
+ 'odd-loudmouth':[
+  T('El que habla de más','Uno cuenta en el bar cosas mías que no debería saber. Ponedlo a dormir antes de que se vaya a contarlo a otro bar. Dormir, he dicho.'),
+  T('Una ronda a mi nombre','Hay un tipo bebiendo a mi cuenta desde el martes. Que esta ronda sea la última. Sin funerales: todavía me tiene que pagar.'),
+  T('El árbitro','Pitó un penalti que no era y yo había apostado. Está en el bar, celebrándolo. Un susto y a dormir. El domingo vuelve a pitar.'),
+  T('Cuñado','El marido de mi hermana presume de conocerme. Que se eche una siesta en el suelo del bar y se le pase. Si se muere, me toca a mí contárselo a ella.')]
 });
 export const taleOf=(id,turn)=>{const list=Object.hasOwn(JOB_TALES,id??'')?JOB_TALES[id]:null;return list?list[(Number.isSafeInteger(turn)&&turn>0?turn:0)%list.length]:null;};
 // `settled` is how many operations were over when the errand was offered, so it

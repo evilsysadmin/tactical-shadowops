@@ -12,6 +12,7 @@ import {DOG} from './securityDog.js';
 import {openInfiltrationPlanner} from './infiltrationPlannerView.js';
 import {chooseEntry,entryOf,entryPoints,entryWord} from './entryPoints.js';
 import {renderEntryPicker} from './entryPicker.js';
+import {crewTalk,startTalk} from './crewTalk.js';
 import './entryPicker.css';
 import {infiltrationEntryClear,applyInfiltrationPlan,pendingPlanWaypoint} from './infiltrationPlan.js';
 import {assetUrl} from './assetUrl.js';
@@ -2241,8 +2242,19 @@ function lightTheNight(s,geometry){
   if(!reducedMotion.matches)drawBurst(glow,geometry,at,S,{power:quiet?power*.5:power,reach});
  }
 }
+// The two of them, under their breath. The line follows whoever says it.
+const crewTalks=new WeakMap(),murmurs=[];
+function murmur(s,observed){
+ if(!crewTalks.has(s))crewTalks.set(s,startTalk());
+ const line=crewTalk(crewTalks.get(s),sim,visualTime,{sees:g=>observed.has(g),entry:!!entryOf(sim)});
+ if(line){for(const m of murmurs)m.until=Math.min(m.until,visualTime+.3);murmurs.push({agent:line.agent,until:visualTime+line.seconds,text:premiumScene.add.text(0,0,line.text,{fontFamily:'monospace',fontSize:'11px',fontStyle:'italic',color:'#c9f3e2',backgroundColor:'#0e2a29e6',padding:{x:5,y:3}}).setOrigin(.5,1).setDepth(6)});}
+ for(let i=murmurs.length-1;i>=0;i--){const m=murmurs[i],left=m.until-visualTime;
+  if(left<=0||!s.agents.includes(m.agent)||m.agent.hp<=0||m.agent.downed){m.text.destroy();murmurs.splice(i,1);continue;}
+  m.text.setPosition(m.agent.x*S,m.agent.y*S-S*.62).setAlpha(Math.min(1,left/.5));}
+}
 function updateBarks(s,observed){
  if(!premiumScene)return;
+ if(!briefing)murmur(s,observed);
  s.guards.forEach((g,i)=>{const prev=barkModes.get(g);barkModes.set(g,g.mode);let line=g.dog?(prev!==g.mode&&g.mode==='combat'?'¡Guau!':null):barkFor(prev,g.mode,i*6+barkCount,g.profile?.id,{halt:!!g.haltWarning});if(!line&&g.dozing&&visualTime%6<.5&&!barks.some(b=>b.guard===g))line='Zzz…';if(!line)line=smallTalk(g,i);if(!line||!observed.has(g))return;
   if(!g.dog&&heardOfUs!==economyRun){const known=bossGunBark(g.profile?.id,g.mode,economyRun);if(known){heardOfUs=economyRun;const wallet=readEconomy(deploymentStorage());line=bossGunCarrier(wallet)?known:witnessBark(readLastNight(deploymentStorage(),wallet.settled),g.profile?.id,g.mode)??line;}}
   if(g.face&&g.mode==='combat'&&!facesHeard.has(g)){facesHeard.add(g);line=faceLine(g)??line;}

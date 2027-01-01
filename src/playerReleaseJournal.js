@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'crew-talk',kind:'new',text:'Vega y Echo se hablan en voz baja durante la misión: del frío, del perro, del susto. Cada cual a su manera.'},
  {id:'recruit-faces',kind:'improvement',text:'Los reclutas estrenan retrato, con la misma luz que Vega y Echo.'},
  {id:'other-ways-in',kind:'new',text:'En el plano del briefing se elige por dónde entrar: la puerta o una ventana. La salida no se mueve, así que pensad la vuelta.'},
  {id:'living-hideout',kind:'improvement',text:'La guarida respira: las lámparas parpadean, las pantallas se mueven, hay polvo en el aire y el café humea.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'first-screens-fit',kind:'improvement',text:'El briefing vuelve a caber entero en pantalla y cada encargo enseña bien la foto del sitio.'},
  {id:'prepare-the-job',kind:'new',text:'Antes de salir se puede preparar una cosa por encargo: un vigilante comprado, luces estropeadas, una tarjeta copiada u obras en la calle.'},
  {id:'question-the-held',kind:'new',text:'A un rival rendido se le puede preguntar por los suyos, por el dinero, o dejarlo marchar. Solo contesta una vez, y no todos hablan.'},
- {id:'break-lamps',kind:'new',text:'Las lámparas se pueden romper a mano: el rincón queda a oscuras y agachados cuesta mucho más veros. Ojo, el cristal suena.'},
 ]);

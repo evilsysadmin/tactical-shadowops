@@ -80,7 +80,7 @@ import {renderSquadStock} from './squadStockView.js';
 import {createNexoServices} from './nexoServices.js';
 import {jammerDeploymentPlan,jammerRecoveryEvidence,lootedJammerRecovery} from './gadgetStock.js';
 import {loadMarketBackdrop} from './art.js';
-import {discardAwayWeapons,homewardGuns,sceneGuns,leaveAtScene,choosePapers,tradeWithNexo,decideLooseEnd,settleRent,travelTo,travelHome,changeBlade,crewCraft,crewGunsmith,repairShopKnown,changeArmor,commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,lostContractRecoveryStatus,recoverLostContract,corruptContractRecoveryStatus,recoverCorruptContract,identifyEquipmentUnit,maintainEquipmentUnit,renameEquipmentUnit,changeMagazines,tagEquipmentUnit,upgradeEquipmentUnit,convertEquipmentCaliber,quoteMercenaryTreatment,treatMercenary,readMercenaryClinicPatients,quoteStoredCompanyHire,signStoredCompanyHire,readCompanyBriefing,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,tradeWithBroker,sellWeaponUnit,crossHome,raidFacts,settleRaid,recordCampaignTrust,layLowNight} from './economy.js';
+import {discardAwayWeapons,homewardGuns,sceneGuns,leaveAtScene,choosePapers,tradeWithNexo,decideLooseEnd,settleRent,travelTo,travelHome,changeBlade,changeSupply,crewCraft,crewGunsmith,repairShopKnown,changeArmor,commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,lostContractRecoveryStatus,recoverLostContract,corruptContractRecoveryStatus,recoverCorruptContract,identifyEquipmentUnit,maintainEquipmentUnit,renameEquipmentUnit,changeMagazines,tagEquipmentUnit,upgradeEquipmentUnit,convertEquipmentCaliber,quoteMercenaryTreatment,treatMercenary,readMercenaryClinicPatients,quoteStoredCompanyHire,signStoredCompanyHire,readCompanyBriefing,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,tradeWithBroker,sellWeaponUnit,crossHome,raidFacts,settleRaid,recordCampaignTrust,layLowNight} from './economy.js';
 import {readAudioPreferences,writeAudioPreferences,audioChannelEnabled} from './audioPreferences.js';
 import {planMagazines,changeSpares} from './magazines.js';
 import {deploymentRoundNeeds,applyDeploymentRounds,deploymentRoundSummary,unarmedOperatives,carriedRoundsEvidence} from './deploymentRounds.js';
@@ -244,6 +244,7 @@ import {coverLabel,drawCoverShield,bracedAngle} from './coverSpot.js';
 import {createBrokerMarket} from './brokerMarketView.js';
 import {BROKERS,brokerById,brokerIn,newBrokers} from './brokers.js';
 import {FACE_WORDS,faceById,faceLine,faceTonight,plantFace} from './oldFaces.js';
+import {SUPPLIES,SUPPLY_IDS,applySupplies,normalizeSupplies,suppliesLeft} from './fieldSupplies.js';
 import {gameNow,jobHours,startedAt,wallClock} from './gameClock.js';
 import {drawerCash,drawerValuables} from './rummage.js';
 import {DOZE_SIGHT,nightTonight,plantNight} from './nightEvents.js';
@@ -1255,6 +1256,7 @@ function renderJammerLogistics(wallet){
  const allowed=briefing&&sim.canConfigureArmory();
  const plan=jammerDeploymentPlan(wallet,sim.state.mode,selection);
  el('jammer-selection-status').textContent=plan.ok?plan.quantity+' asignados':'Existencias insuficientes para la selección.';
+ if(briefing&&campaignStage===null&&!followupId&&sim.canConfigureArmory())applySupplies(sim.state.agents,wallet.supplies);
  sim.state.agents.forEach((a,i)=>{if(briefing)a.jammers=turns&&plan.ok&&plan.allocation[i]?1:0;});
  return plan;
 }
@@ -1647,6 +1649,12 @@ const loadoutBoard=(()=>{
   figure:squadFigureUrl,turnTo:index=>{dossierIndex=index;updateDossier();},
   give:(serial,seat,key)=>done(open()?giveWeapon(sim,wallet(),seat,serial,key):sealed),stow:(seat,key)=>done(open()?stowWeapon(sim,wallet(),seat,key):sealed),
   wear:(id,seat)=>{const result=open()?changeArmor(deploymentStorage(),'wear',id,seat):{accepted:false,reason:'deployed'};if(result.accepted)renderEconomyBalance();tone(result.accepted?300:125);return result.accepted?'':ARMOR_REPLIES[result.reason]??'No disponible ahora.';},
+  draw:(id,seat)=>{const r=open()?changeBlade(deploymentStorage(),id,seat):{accepted:false};if(r.accepted)renderEconomyBalance();tone(r.accepted?300:125);return r.accepted?'':'No se puede cambiar ahora.';},
+  cupboard:seat=>{const w=wallet(),shares=normalizeSupplies(w.supplies),jammers=jammerSelection();return [...SUPPLY_IDS.map(id=>({id,name:SUPPLIES[id].name,held:shares[seat][id],left:suppliesLeft(w.supplies,id)})),...(w.gadgetStock?.jammers?[{id:'jammer',name:'Inhibidor',held:jammers[seat]?1:0,left:w.gadgetStock.jammers-jammers.filter(Boolean).length}]:[])];},
+  supply:(seat,id,delta)=>{
+   if(!open())return 'Con la operación en marcha ya no se cambia.';
+   if(id==='jammer'){const box=el(seat?'jammer-echo':'jammer-vega'),mate=el(seat?'jammer-vega':'jammer-echo');if(delta>0&&box.checked)return 'Con uno le basta.';box.checked=delta>0;if(box.checked&&mate.checked&&wallet().gadgetStock.jammers<2)mate.checked=false;keepJammers();renderEconomyBalance();sync();tone(300);return '';}
+   const r=changeSupply(deploymentStorage(),seat,id,delta);if(r.accepted){renderEconomyBalance();sync();}tone(r.accepted?300:125);return r.accepted?'':'No queda más.';},
   partPlan:(serial,id)=>mountPlan(sim,wallet(),serial,id),mount:(serial,id,off)=>done(open()?mountOnWeapon(sim,wallet(),serial,id,off):sealed),
   spare:(seat,key,delta)=>{const w=wallet();return done(open()?changeSpares(sim,w,carriedSerials(sim,w),seat,key,delta):sealed,{...GIVE_REPLIES,...SPARE_REPLIES});}});
 })();
@@ -1748,7 +1756,11 @@ const tellDay=day=>day?pressEdition(day,nightJob):null;
 function oldPapers(wallet){return papersHere(wallet).old;}
 function vanScene(scene,leaving){if(scene)void playVanScene(scene,{audio,output:audio&&effectsOn()?effectsOutput(audio):null,leaving,still:reducedMotion.matches});}
 el('deploy-squad').onclick=()=>deploySquad();
-for(const id of ['jammer-vega','jammer-echo'])el(id).onchange=()=>{if(briefing){renderEconomyBalance();sync();}};
+// Who carries the jammer is remembered like the rest of the gear.
+const JAMMER_SEATS='tactical-shadowops.jammer-seats.v1';
+const keepJammers=()=>{try{deploymentStorage().setItem(JAMMER_SEATS,JSON.stringify(jammerSelection()));}catch{}};
+try{const seats=JSON.parse(deploymentStorage().getItem(JAMMER_SEATS)??'null');if(Array.isArray(seats)&&seats.filter(v=>v===true).length<=readEconomy(deploymentStorage()).gadgetStock.jammers)['jammer-vega','jammer-echo'].forEach((id,i)=>{el(id).checked=seats[i]===true;});}catch{}
+for(const id of ['jammer-vega','jammer-echo'])el(id).onchange=()=>{if(briefing){keepJammers();renderEconomyBalance();sync();}};
 function confirmWithdrawal(){
  if(briefing||sim.state.phase!=='active')return true;
  const casualties=sim.state.agents.filter(a=>a.hp<=0).map(a=>a.name);

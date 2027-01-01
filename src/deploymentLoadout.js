@@ -15,10 +15,15 @@ export function prepareStarterDeployment(sim){
 }
 // Whatever is still theirs goes back on; a part that is gone leaves the rest.
 function refit(agent,key,fitted,owned,has){const parts=joinParts(fittedParts(fitted).filter(has));if(parts)configureAccessory(agent.loadout,key,parts,owned);}
+// Somebody sent out with nothing on purpose. Without the mark, empty hands are
+// bad luck and the next gun that turns up goes to them.
+export const bareSlot=()=>({weapon:null,magazine:0,reserve:0,bare:true});
+const goesBare=choice=>choice?.bare===true&&!choice.primary;
 export function captureDeployment(sim){
  return Object.fromEntries(sim.state.agents.map(a=>{
   const original=key=>a.loadout.slots[key].lootWeapon?.original??a.loadout.slots[key];
   const choices={primary:original('primary').weapon,secondary:original('secondary').weapon};
+  if(!choices.primary&&a.loadout.slots.primary.bare===true)choices.bare=true;
   for(const key of ['primary','secondary']){
    const slot=original(key);
    if(slot.weapon&&Number.isSafeInteger(slot.preferredSerial)&&slot.preferredSerial>0)choices[key+'Serial']=slot.preferredSerial;
@@ -70,8 +75,12 @@ export function restoreFiniteDeployment(sim,choices,wallet){
  const canAssign=(a,group,key,id)=>canAllocateEquipment(units,captureDeployment(sim),group,id,a.name,key);
  for(const a of sim.state.agents){
   const choice=Object.hasOwn(choices||{},a.name)?choices[a.name]:null;
+  if(goesBare(choice)){a.loadout.slots.primary=bareSlot();a.loadout.slots.secondary={weapon:null,magazine:0,reserve:0};a.loadout.activeSlot='primary';continue;}
   if(!choice||!weaponDefinition(choice.primary)||!canAssign(a,'weapons','primary',choice.primary))continue;
   configureWeapon(a.loadout,'primary',choice.primary);
+  // The starter pistol slides to the hip under a long gun; one put back on the
+  // shelf stays there.
+  if(choice.secondary===null)a.loadout.slots.secondary={weapon:null,magazine:0,reserve:0};
   if(weaponDefinition(choice.secondary)&&canAssign(a,'weapons','secondary',choice.secondary))configureWeapon(a.loadout,'secondary',choice.secondary);
   for(const key of ['primary','secondary']){
    const id=choice[key+'Accessory'];
@@ -175,7 +184,8 @@ function restoreReleasedStarterDeployment(sim,choices,units,ownedAccessories){
   remaining[id]--;return true;
  };
  for(const a of agents)assign(a,'primary',choices?.[a.name]?.primary);
- for(const a of agents)if(!a.loadout.slots.primary.weapon){
+ for(const a of agents)if(goesBare(choices?.[a.name]))a.loadout.slots.primary=bareSlot();
+ for(const a of agents)if(!a.loadout.slots.primary.weapon&&!a.loadout.slots.primary.bare){
   const fallback=[STARTER_WEAPON,...ARMORY].find(w=>remaining[w.id]>0);
   if(fallback)assign(a,'primary',fallback.id);
  }

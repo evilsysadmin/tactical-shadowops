@@ -8,7 +8,7 @@
  #operative-dossier[data-panel=armory] .dossier-tabs{margin-block:4px 8px;}
  .pack-board{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(440px,.86fr);gap:14px;height:100%;}
  .pack-board button{margin:0;min-height:0;}
- .pack-shelf{position:relative;display:grid;grid-template-rows:auto minmax(0,1fr);min-width:0;min-height:0;padding:10px;border:8px solid #3c2a18;border-radius:3px;background:repeating-linear-gradient(0deg,#0000 0 2px,#0000001c 2px 3px),linear-gradient(#5a4128,#38281a);box-shadow:inset 0 3px 14px #000b,0 6px 16px #0009;}
+ .pack-shelf{position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);min-width:0;min-height:0;padding:10px;border:8px solid #3c2a18;border-radius:3px;background:repeating-linear-gradient(0deg,#0000 0 2px,#0000001c 2px 3px),linear-gradient(#5a4128,#38281a);box-shadow:inset 0 3px 14px #000b,0 6px 16px #0009;}
  .pack-tabs{display:flex;gap:5px;margin-bottom:9px;padding-right:120px;}
  #operative-dossier .pack-tabs button,#operative-dossier .pack-who button{padding:4px 12px;border:0;border-radius:2px;background:#1b130bcc;color:#dcc89c;font:600 .84rem/1.4 system-ui,sans-serif;cursor:pointer;}
  #operative-dossier :is(.pack-tabs,.pack-who) button[aria-pressed=true]{background:#e2bd6d;color:#241a0b;}
@@ -55,8 +55,9 @@
  #operative-dossier .pack-board[data-holding=true] .pack-slot[data-fits=true]{border:2px solid #ffd257;background:#4b3a12d9;box-shadow:0 0 18px #ffc83d8c;opacity:1;}
  #operative-dossier .pack-board [data-item][aria-pressed=true]{outline:3px solid #ff9f3d;outline-offset:-1px;}
  .pack-supplies{grid-column:1/-1;display:flex;justify-content:center;gap:10px;}
- .pack-supplies>span{position:relative;width:52px;height:46px;border-radius:3px;background:#1a1810b8;}
- .pack-supplies img{width:100%;height:100%;object-fit:cover;border-radius:3px;}.pack-supplies b{position:absolute;right:2px;bottom:1px;padding:0 4px;border-radius:2px;background:#0f0d08cc;color:#f3c969;font-size:.74rem;}
+ #operative-dossier .pack-supplies .pack-slot{width:74px;height:66px;grid-template-rows:minmax(0,1fr) auto;padding:3px;overflow:hidden;}
+ .pack-supplies .pack-slot>strong{display:none;}.pack-supplies .pack-slot-label{order:2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.62rem;}
+ .pack-count{position:absolute;right:3px;top:2px;padding:0 4px;border-radius:2px;background:#0f0d08cc;color:#f3c969;font-size:.74rem;}
  .pack-status{position:absolute;left:50%;bottom:10px;z-index:3;margin:0;padding:6px 14px;border-radius:3px;background:#8b2d17;color:#fff0dc;transform:translateX(-50%);}.pack-status:empty{display:none;}
  .weapon-glance{position:absolute;z-index:6;box-sizing:border-box;width:232px;padding:10px 13px 11px;border-radius:2px;background:linear-gradient(168deg,#efe4c2,#d5c494);color:#33291a;box-shadow:0 1px 0 #fff6d8 inset,0 10px 26px #000d;pointer-events:none;}
  .weapon-glance[hidden]{display:none;}

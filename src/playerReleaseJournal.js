@@ -1,7 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
- {id:'gear-from-file',kind:'improvement',text:'Desde la guarida, la ficha de cada mercenario deja poner, soltar y cambiar armas y equipo, sin elegir antes una misión.'},
+ {id:'gear-from-file',kind:'improvement',text:'En la ficha de cada mercenario equipáis o soltáis todo sin elegir misión: armas, chaleco, cargadores, cuchillo, botiquines y material.'},
  {id:'paper-real-hour',kind:'fix',text:'Cada encargo consume unas horas, también en casa, y el periódico cuenta el golpe a la hora local a la que entrasteis.'},
  {id:'search-furniture',kind:'new',text:'Registrad escritorios, archivadores y cajas con el menú del botón derecho: dinero, tarjetas, rondas y notas que conviene leer.'},
  {id:'night-events',kind:'new',text:'Algunas noches pasa algo que nadie había previsto, y cambia lo que teníais pensado. No todos los trabajos salen igual.'},

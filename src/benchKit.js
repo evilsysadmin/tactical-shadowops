@@ -1,5 +1,5 @@
 import {weaponDefinition} from './loadout.js';
-import {captureDeployment} from './deploymentLoadout.js';
+import {bareSlot,captureDeployment} from './deploymentLoadout.js';
 import {planWeaponInstanceAssignments} from './weaponInstanceAssignment.js';
 import {finiteAccessoryPlan} from './accessoryAssignmentView.js';
 import {withPart,withoutPart} from './accessoryCatalog.js';
@@ -57,18 +57,21 @@ export function giveWeapon(sim,wallet,index,serial,want=null){
   const swapped=[...held].filter(s=>s!==serial&&!now.has(s)),spare=[...units.keys()].filter(s=>!held.has(s));
   giver.slots.secondary=own?{weapon:null,magazine:0,reserve:0}:giver.slots.secondary;giver.activeSlot='primary';
   const next=[...swapped,own,...spare].find(s=>s&&place(holder.index,'primary',s));
-  if(!next)return undo('last-weapon');
+  if(!next)giver.slots.primary=bareSlot();
   if(own&&next!==own&&long(giver.slots.primary.weapon)&&!place(holder.index,'secondary',own))return undo('slot');
  }
  if(!bindings(sim,wallet).ok)return undo('stock');
  return {ok:true,reason:null,key,previous:holder};
 }
-// Back on the shelf. Nobody goes out empty-handed, so only the second gun can.
+// Back on the shelf. The pistol on the hip takes the place of a long gun; with
+// nothing left, that one goes with bare hands and the deployment says so.
 export function stowWeapon(sim,wallet,index,key){
  const loadout=sim.state.agents[index]?.loadout;
  if(!sim.canConfigureArmory())return {ok:false,reason:'sealed'};
- if(key!=='secondary'||!loadout?.slots.secondary.weapon)return {ok:false,reason:'last-weapon'};
+ if(!SLOTS.includes(key)||!loadout?.slots[key].weapon)return {ok:false,reason:'unknown'};
  const before=bindings(sim,wallet);if(!before.ok)return {ok:false,reason:before.reason};
  for(const a of sim.state.agents)for(const k of SLOTS){const pinned=before.assignments[a.name]?.[k];if(a.loadout.slots[k].weapon&&pinned)a.loadout.slots[k].preferredSerial=pinned;}
- loadout.slots.secondary={weapon:null,magazine:0,reserve:0};loadout.activeSlot='primary';return {ok:true,reason:null};
+ const hip=loadout.slots.secondary;loadout.slots.secondary={weapon:null,magazine:0,reserve:0};loadout.activeSlot='primary';
+ if(key==='primary'){loadout.slots.primary=bareSlot();if(hip.weapon&&sim.armoryEquip(index,'primary',hip.weapon)){loadout.slots.primary.preferredSerial=hip.preferredSerial;if(hip.accessory)loadout.slots.primary.accessory=hip.accessory;}}
+ return {ok:true,reason:null};
 }

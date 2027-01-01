@@ -78,3 +78,9 @@ test('a visible barrel supplies a stable flash and tracer origin across frames',
  muzzle={x:70,y:44};flashes.length=0;
  drawCombatFx(g,[shot],48,.04,true,()=>muzzle);assert.deepEqual(flashes[0].slice(0,2),[65,40]);
 });
+
+test('a melee attack lunges towards the target without firearm recoil',()=>{
+ const shot={id:1,blow:true,hostile:true,sourceIndex:0,targetIndex:0,from:{x:1,y:1},to:{x:2,y:1},born:0};
+ const fx=actorCombatFrame([shot],0,true,.08);assert.ok(fx.attacking&&fx.dx>0);assert.equal(fx.shooting,false);assert.equal(fx.recoil,0);
+ const reduced=actorCombatFrame([shot],0,true,.08,true);assert.ok(reduced.attacking);assert.equal(reduced.dx,0);assert.equal(actorCombatFrame([shot],0,true,.3).attacking,false);
+});

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DOG,dogSees} from '../src/securityDog.js';
+import {dogMotionFrame} from '../src/securityDogArt.js';
 import {makeSim} from '../src/sim.js';
 import {levelById,makeLevel} from '../src/levels.js';
 import {guardInventory} from '../src/missionSalvage.js';
@@ -29,4 +30,12 @@ test('dogs cannot open a shut door or be intimidated into surrender',()=>{
  const g=s.state.guards[0],a=s.state.agents[0];Object.assign(a,{x:3.5,y:1.5});Object.assign(g,{lastSeen:{x:a.x,y:a.y},engaged:true,mode:'combat'});
  assert.equal(s.previewIntimidate(0).ok,false);assert.equal(s.previewAimedAttack(0,'torso'),null);
  pass(s);assert.equal(s.doorAt(4,1).open,false);
+});
+
+test('dogs have distinct directional alert, gait, sniff, attack and down frames',()=>{
+ for(let d=0;d<8;d++){const angle=d*Math.PI/4;assert.equal(dogMotionFrame(angle,0),d*8);
+  assert.deepEqual([.08,.26,.43,.61].map(n=>dogMotionFrame(angle,n,{moving:true})),[1,2,3,4].map(n=>d*8+n));
+  assert.equal(dogMotionFrame(angle,0,{sniffing:true}),d*8+5);assert.equal(dogMotionFrame(angle,0,{attacking:true}),d*8+6);assert.equal(dogMotionFrame(angle,0,{attacking:true,down:true}),d*8+7);
+ }
+ assert.equal(dogMotionFrame(0,.4,{moving:true,reduced:true}),1);
 });

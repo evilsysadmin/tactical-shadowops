@@ -3,7 +3,7 @@
 export const HOME=Object.freeze({city:'Barcelona',lon:2.17,lat:41.38});
 const at=(city,lon,lat)=>Object.freeze({city,lon,lat});
 const PLACES=Object.freeze({
- 'warehouse-v1':HOME,'garage-v1':HOME,'coast-road-v1':Object.freeze({...HOME,label:'Costa del Garraf',lon:1.86,lat:41.25}),'rail-yard-v1':at('Valencia',-.37,39.46),'docks-v1':at('Valencia',-.32,39.45),'biker-club-v1':at('Perpiñán',2.9,42.7),'biker-den-v1':at('Marsella',5.37,43.3),
+ 'warehouse-v1':HOME,'garage-v1':HOME,'night-train-v1':Object.freeze({...HOME,label:'Apeadero de Mora',lon:.64,lat:41.1}),'smugglers-cove-v1':Object.freeze({...HOME,label:'Cala de Begur',lon:3.22,lat:41.95}),'mountain-pass-v1':Object.freeze({...HOME,label:'Coll de Banyuls',lon:3.0,lat:42.45}),'coast-road-v1':Object.freeze({...HOME,label:'Costa del Garraf',lon:1.86,lat:41.25}),'rail-yard-v1':at('Valencia',-.37,39.46),'docks-v1':at('Valencia',-.32,39.45),'biker-club-v1':at('Perpiñán',2.9,42.7),'biker-den-v1':at('Marsella',5.37,43.3),
  'villa-v1':at('Marbella',-4.88,36.51),'bank-v1':at('Luxemburgo',6.13,49.61),'lab-v1':at('Basilea',7.59,47.56),
  'consulate-v1':at('Estambul',28.98,41.01),'radio-station-v1':at('Belgrado',20.46,44.8),'hotel-v1':at('Dubái',55.27,25.2),
  'mall-v1':at('Buenos Aires',-58.38,-34.6),'barracks-v1':at('Asunción',-57.6,-25.3),
@@ -11,7 +11,7 @@ const PLACES=Object.freeze({
 });
 // Small change is just down the road: same trip as home, its own name on the map.
 const near=(label,lon,lat)=>Object.freeze({...HOME,label,lon,lat});
-const JOBS=Object.freeze({'odd-papers':near('Badalona',2.25,41.45),'odd-docks':near('Zona Franca',2.13,41.34),'odd-locker':near('L’Hospitalet',2.1,41.36),'odd-stall':near('El Prat',2.09,41.32),'odd-bar':near('Sabadell',2.11,41.55),'odd-van':near('Cornellà',2.07,41.35),'odd-lockin':near('Mollet',2.21,41.54),'odd-loudmouth':near('Terrassa',2.01,41.56),'iris-warehouse-rescue':at('Nápoles',14.25,40.85),'cipher-lab-audit':at('Nápoles',14.25,40.85),
+const JOBS=Object.freeze({'rook-not-alone':HOME,'odd-papers':near('Badalona',2.25,41.45),'odd-docks':near('Zona Franca',2.13,41.34),'odd-locker':near('L’Hospitalet',2.1,41.36),'odd-stall':near('El Prat',2.09,41.32),'odd-bar':near('Sabadell',2.11,41.55),'odd-van':near('Cornellà',2.07,41.35),'odd-lockin':near('Mollet',2.21,41.54),'odd-loudmouth':near('Terrassa',2.01,41.56),'iris-warehouse-rescue':at('Nápoles',14.25,40.85),'cipher-lab-audit':at('Nápoles',14.25,40.85),
  'cipher-bank-intel':at('Londres',-.12,51.5),'cipher-hotel-recon':at('Bangkok',100.5,13.75),
  'mantis-brute-mall':HOME,'rook-again-gentle':HOME,'ferran-box':HOME,'ferran-folder':HOME,'ferran-package':HOME,'ferran-report':HOME,'ferran-last':HOME,'mantis-again-gentle':at('Nápoles',14.25,40.85),'iris-hotel-guest':at('Londres',-.12,51.5),'mantis-brute-villa':at('Nápoles',14.25,40.85),'mantis-bank-ledger':HOME,'iris-consulate-archive':at('Marsella',5.37,43.3)});
 const TOWNS=Object.freeze(Object.fromEntries([...Object.values(PLACES),...Object.values(JOBS),at('Madrid',-3.7,40.42)].map(s=>[s.city,s])));

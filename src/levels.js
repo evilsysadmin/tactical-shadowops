@@ -32,6 +32,9 @@ import desertTown from './maps/desert-town.json' with {type:'json'};
 import mountainFort from './maps/mountain-fort.json' with {type:'json'};
 import bikerDen from './maps/biker-den.json' with {type:'json'};
 import radioStation from './maps/radio-station.json' with {type:'json'};
+import nightTrain from './maps/night-train.json' with {type:'json'};
+import smugglersCove from './maps/smugglers-cove.json' with {type:'json'};
+import mountainPass from './maps/mountain-pass.json' with {type:'json'};
 import coastRoad from './maps/coast-road.json' with {type:'json'};
 import railYard from './maps/rail-yard.json' with {type:'json'};
 import garage from './maps/garage.json' with {type:'json'};
@@ -130,7 +133,7 @@ export function parseLevel(raw){
  });
 }
 
-export const LEVELS=Object.freeze([parseLevel(blackEnvelope),parseLevel(warehouse),parseLevel(lab),parseLevel(consulate),parseLevel(hotel),parseLevel(bank),parseLevel(docks),parseLevel(warehouseExpanded),parseLevel(bikerClub),parseLevel(bikerDen),parseLevel(mall),parseLevel(barracks),parseLevel(villa),parseLevel(desertTown),parseLevel(mountainFort),parseLevel(sahelMine),parseLevel(radioStation),parseLevel(railYard),parseLevel(garage),parseLevel(coastRoad)]);
+export const LEVELS=Object.freeze([parseLevel(blackEnvelope),parseLevel(warehouse),parseLevel(lab),parseLevel(consulate),parseLevel(hotel),parseLevel(bank),parseLevel(docks),parseLevel(warehouseExpanded),parseLevel(bikerClub),parseLevel(bikerDen),parseLevel(mall),parseLevel(barracks),parseLevel(villa),parseLevel(desertTown),parseLevel(mountainFort),parseLevel(sahelMine),parseLevel(radioStation),parseLevel(railYard),parseLevel(garage),parseLevel(coastRoad),parseLevel(nightTrain),parseLevel(smugglersCove),parseLevel(mountainPass)]);
 // Black Envelope is the default for callers that pass no scenario id.
 export const BLACK_ENVELOPE=LEVELS[0];
 export const levelById=id=>LEVELS.find(l=>l.id===id)||null;
@@ -155,6 +158,10 @@ export function makeLevel(level,makeSim,{mode='realtime',rescue=null,plan=null,c
  // The evidence walks: it is on a bystander, not on a desk.
  if(sim.state.intel&&sim.state.civilians?.some(c=>c.item==='intel'))sim.state.intel.carried=true;
  if(mode==='turns'&&!rescue&&level.powerEvent)sim.state.powerEvent={...level.powerEvent,zones:[...level.powerEvent.zones]};
+ // Every lamp can be put out by hand: more shadow, and a noise of glass.
+ if(mode==='turns')sim.state.security.lamps=level.lights.map((l,i)=>({id:'lamp-'+i,x:l.x,y:l.y,radius:l.radius,zone:l.zone,hacked:false})).filter(l=>zoneAt(level,Math.floor(l.x),Math.floor(l.y))===l.zone&&l.zone!=='sand'&&level.grid[Math.floor(l.y)]?.[Math.floor(l.x)]==='.');
+ // Somebody cut the whole block off: dark everywhere until the clock runs out.
+ if(plan?.haul==='blackout')sim.state.powerEvent={startRound:1,endRound:1+plan.leaves,label:'Todo el edificio',zones:[...new Set([level.floor,...level.zones.map(z=>z.kind)])]};
  sim.operation={code:0,label:level.name,room:level.objectiveRoom,openDoors:0,extraction:'standard',exitRoom:level.exitRoom,security:'standard',guardCount:sim.state.police?.from??sim.state.guards.length};
  return sim;
 }

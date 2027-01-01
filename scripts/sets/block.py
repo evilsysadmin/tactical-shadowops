@@ -285,12 +285,36 @@ def boulder():
     for x,y,s,z in((.42,.45,.3,.8),(.7,.62,.2,.6),(.34,.74,.15,.45)):
         for k in range(14):p.disc(x+r.uniform(-.06,.06),y+r.uniform(-.06,.06),s*r.uniform(.6,1),z*r.uniform(.8,1),[(128,122,112),(112,106,98),(140,134,122)][k%3],.05)
     return p
+def boat():
+    p=Plate(1344,576);C=(214,210,200)
+    for k in range(22):
+        t=k/21;h=.72*(1-max(0,(t-.55)/.45)**2.2)+.04;p.box(.03+t*.9,.5-h/2,.05,h,.5,C if k%7 else (150,60,44),.02)
+    for k in range(18):
+        t=k/17;h=.52*(1-max(0,(t-.6)/.42)**2.2)+.02;p.box(.07+t*.78,.5-h/2,.05,h,.24,(120,88,58),.0)
+    for x in(.26,.44,.62):p.box(x,.26,.05,.48,.46,(146,110,74),.01)
+    p.box(.0,.4,.09,.2,.7,(34,36,40),.03,.04);return p
+def bale():
+    p=Plate(832,832)
+    for x,y,r in((.08,.1,.05),(.5,.14,-.06),(.28,.48,.1)):
+        p.box(x,y,.4,.34,.6,(96,82,58),.04,.04,r);p.box(x+.12,y,.035,.34,.63,(52,48,40),.0,0,r);p.box(x+.25,y,.035,.34,.63,(52,48,40),.0,0,r)
+    return p
+def pine():
+    p=Plate(896,896);r=np.random.default_rng(31)
+    for k in range(260):
+        a=r.uniform(0,6.28);d=.44*r.uniform(0,1)**.6;L=.11;q=a+r.uniform(-.3,.3);z=.95-d*1.5
+        p.box(.5+d*np.cos(a)-L/2,.5+d*np.sin(a)-.014,L,.028,max(.12,z),[(38,62,40),(50,78,46),(30,50,36),(62,88,52)][k%4],.0,0,q)
+    return p
+def seats():
+    p=Plate(832,832);C=(70,92,118)
+    for y in(.06,.53):
+        p.box(.08,y,.84,.41,.35,C,.04,.05);p.box(.08,y,.2,.41,.75,(54,72,96),.04,.05);p.box(.1,y+.03,.1,.35,.85,(206,204,196),.02,.03);p.box(.3,y-.0,.55,.05,.6,(40,44,50),.02)
+    return p
 def strip(f,n):
     def g():return f()
     return g
 B=', seen directly from above, orthographic top down view, straight overhead, isolated on a plain grey background, soft light from the top left, photorealistic, sharp fine detail'
 N='perspective, side view, front view, three quarter view, horizon, people, text, watermark, cartoon, painting, blurry, plastic toy, lowres'
-ITEMS={'truck':(truck,'olive green canvas covered military cargo truck, seen exactly from above'),'suv':(suv,'dark grey armoured off-road SUV with roof rails'),'log':(log,'fallen tree trunk with broken branches'),'bush':(bush,'dry mediterranean bush shrub'),'boulder':(boulder,'group of grey limestone boulders'),'clothes':(clothes,'clothes rack in a fashion shop, row of hanging jackets and shirts'),'showcase':(showcase,'jewellery shop glass display case with gold rings and gems on dark blue velvet'),'bench':(bench,'wooden slatted public bench with steel legs'),'washer':(washer,'white front loading industrial washing machine with round glass door'),'planter':(planter,'leafy green potted plant in a square stone planter'),'sandbags':(sandbags,'stacked beige burlap sandbags wall'),'tyres':(tyres,'three black rubber car tyres'),'genset':(genset,'olive green diesel power generator with ventilation grille and exhaust'),'hotelbed':(hotelbed,'hotel double bed with white sheets, two white pillows and a dark red bedspread'),'reception':(reception,'hotel reception desk of dark wood and marble with two monitors, a brass bell and a plant'),'teller':(teller,'bank teller counter with glass screen, monitors, papers and office chairs'),'labbench':(labbench,'white laboratory bench with microscope, centrifuge, coloured test tubes and a laptop'),
+ITEMS={'boat':(boat,'old white wooden fishing motorboat with outboard motor'),'bale':(bale,'burlap wrapped smuggled bales tied with straps'),'pine':(pine,'dense green pine tree crown'),'seats':(seats,'two blue upholstered train seats with white headrest covers'),'truck':(truck,'olive green canvas covered military cargo truck, seen exactly from above'),'suv':(suv,'dark grey armoured off-road SUV with roof rails'),'log':(log,'fallen tree trunk with broken branches'),'bush':(bush,'dry mediterranean bush shrub'),'boulder':(boulder,'group of grey limestone boulders'),'clothes':(clothes,'clothes rack in a fashion shop, row of hanging jackets and shirts'),'showcase':(showcase,'jewellery shop glass display case with gold rings and gems on dark blue velvet'),'bench':(bench,'wooden slatted public bench with steel legs'),'washer':(washer,'white front loading industrial washing machine with round glass door'),'planter':(planter,'leafy green potted plant in a square stone planter'),'sandbags':(sandbags,'stacked beige burlap sandbags wall'),'tyres':(tyres,'three black rubber car tyres'),'genset':(genset,'olive green diesel power generator with ventilation grille and exhaust'),'hotelbed':(hotelbed,'hotel double bed with white sheets, two white pillows and a dark red bedspread'),'reception':(reception,'hotel reception desk of dark wood and marble with two monitors, a brass bell and a plant'),'teller':(teller,'bank teller counter with glass screen, monitors, papers and office chairs'),'labbench':(labbench,'white laboratory bench with microscope, centrifuge, coloured test tubes and a laptop'),
 'stallm':(stallm,'market stall canvas awning with cream and dark red stripes, dusty'),'shopshelf':(shopshelf,'supermarket gondola shelf full of colourful packaged products'),'ammo':(ammo,'olive green military ammunition boxes stacked'),'cot':(cot,'army folding cot with olive blanket and pillow'),'minecart':(minecart,'rusty mine cart full of ore rocks'),'conftable':(conftable,'dark wood conference table with black leather chairs and papers'),'rack':(rack,'blue and orange steel warehouse pallet rack full of cardboard boxes'),'pallet':(pallet,'wooden pallet stacked with taped cardboard boxes'),'crates':(crates,'four stacked wooden shipping crates with nailed planks'),'drums':(drums,'three steel oil drums, blue and rusty'),
 'forklift':(forklift,'yellow forklift truck with black overhead guard and two steel forks'),'jersey':(jersey,'concrete jersey traffic barrier with red and white stripes'),'workdesk':(workdesk,'cheap office desk with a computer monitor, keyboard, papers, coffee mug and a black office chair'),'serverbox':(serverbox,'black server cabinet top with ventilation slots'),'files':(files,'grey metal filing cabinet with folders and papers on top'),
 'pool':(pool,'pool billiard table with green cloth, coloured balls and a cue'),'bar':(bar,'wooden pub bar counter with bottles, beer taps, a row of red leather bar stools and a back shelf full of liquor bottles'),'juke':(juke,'vintage jukebox with glowing amber lights and chrome'),'chopper':(chopper,'black chopper motorcycle with orange flames on the tank, wide chrome handlebar, leather seat and exhaust pipes'),

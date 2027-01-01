@@ -1,0 +1,194 @@
+{
+ "id": "night-train-v1",
+ "name": "Tren nocturno",
+ "title": "TREN NOCTURNO",
+ "subtitle": "Tres vagones y un túnel",
+ "button": "select-night-train",
+ "bestKey": "tactical-shadowops.night-train.best.v1",
+ "objectiveRoom": "Vagón correo",
+ "exitRoom": "Plataforma de cola",
+ "intel": null,
+ "patrols": [
+  [
+   [
+    11,
+    3
+   ],
+   [
+    5,
+    3
+   ]
+  ],
+  [
+   [
+    16,
+    3
+   ],
+   [
+    20,
+    3
+   ]
+  ],
+  [
+   [
+    20,
+    4
+   ],
+   [
+    16,
+    4
+   ]
+  ],
+  [
+   [
+    24,
+    4
+   ],
+   [
+    30,
+    4
+   ]
+  ],
+  [
+   [
+    31,
+    5
+   ],
+   [
+    28,
+    3
+   ]
+  ]
+ ],
+ "security": {},
+ "floor": "concrete",
+ "zones": [
+  {
+   "x": 1,
+   "y": 1,
+   "w": 11,
+   "h": 6,
+   "kind": "office"
+  },
+  {
+   "x": 24,
+   "y": 1,
+   "w": 9,
+   "h": 6,
+   "kind": "archive"
+  }
+ ],
+ "rooms": [
+  {
+   "x": 2.4,
+   "y": 6.4,
+   "text": "Plataforma"
+  },
+  {
+   "x": 7,
+   "y": 3.9,
+   "text": "Vagón de viajeros"
+  },
+  {
+   "x": 17.5,
+   "y": 4.4,
+   "text": "Vagón de carga"
+  },
+  {
+   "x": 28,
+   "y": 5.3,
+   "text": "Vagón correo"
+  }
+ ],
+ "lights": [
+  {
+   "x": 7,
+   "y": 3.8,
+   "color": "#ffd9a0",
+   "radius": 3.6,
+   "strength": 0.4,
+   "zone": "concrete"
+  },
+  {
+   "x": 17.5,
+   "y": 3.8,
+   "color": "#dfe8ee",
+   "radius": 3.4,
+   "strength": 0.3,
+   "zone": "concrete"
+  },
+  {
+   "x": 28,
+   "y": 3.8,
+   "color": "#ffd9a0",
+   "radius": 3.4,
+   "strength": 0.4,
+   "zone": "concrete"
+  }
+ ],
+ "interior": {},
+ "vents": [
+  {
+   "id": "night-train-roof",
+   "a": [
+    11,
+    1
+   ],
+   "b": [
+    13,
+    2
+   ],
+   "rooms": [
+    "Vagón de viajeros",
+    "Vagón de carga"
+   ]
+  }
+ ],
+ "grid":[
+  "##################################",
+  "#...F.F.F.F.#.FF..F....#.FFF...D.#",
+  "#...F.F.F.F.#.....F....#.....F..F#",
+  "#E..........#.F........+.........#",
+  "#...........+..........#.........#",
+  "#...F.F.F.F.#..FF....F.#.........#",
+  "#...F.F.F.F.#......F.F.#.FF...F.F#",
+  "##################################"
+ ],
+ "furniture":[
+  {"x": 4, "y": 1, "frame": "sofa", "w": 0.9, "h": 0.85},
+  {"x": 4, "y": 2, "frame": "sofa", "w": 0.9, "h": 0.85},
+  {"x": 4, "y": 5, "frame": "sofa", "w": 0.9, "h": 0.85},
+  {"x": 4, "y": 6, "frame": "sofa", "w": 0.9, "h": 0.85},
+  {"x": 6, "y": 1, "frame": "sofa", "w": 0.9, "h": 0.85},
+  {"x": 6, "y": 2, "frame": "sofa", "w": 0.9, "h": 0.85},
+  {"x": 6, "y": 5, "frame": "sofa", "w": 0.9, "h": 0.85},
+  {"x": 6, "y": 6, "frame": "sofa", "w": 0.9, "h": 0.85},
+  {"x": 8, "y": 1, "frame": "sofa", "w": 0.9, "h": 0.85},
+  {"x": 8, "y": 2, "frame": "sofa", "w": 0.9, "h": 0.85},
+  {"x": 8, "y": 5, "frame": "sofa", "w": 0.9, "h": 0.85},
+  {"x": 8, "y": 6, "frame": "sofa", "w": 0.9, "h": 0.85},
+  {"x": 10, "y": 1, "frame": "sofa", "w": 0.9, "h": 0.85},
+  {"x": 10, "y": 2, "frame": "sofa", "w": 0.9, "h": 0.85},
+  {"x": 10, "y": 5, "frame": "sofa", "w": 0.9, "h": 0.85},
+  {"x": 10, "y": 6, "frame": "sofa", "w": 0.9, "h": 0.85},
+  {"x": 14, "y": 1, "frame": "crate", "w": 0.9, "h": 0.85},
+  {"x": 15, "y": 1, "frame": "crate", "w": 0.9, "h": 0.85},
+  {"x": 18, "y": 2, "frame": "pallets", "w": 0.9, "h": 0.85},
+  {"x": 18, "y": 1, "frame": "crate", "w": 0.9, "h": 0.85},
+  {"x": 21, "y": 5, "frame": "pallets", "w": 0.9, "h": 0.85},
+  {"x": 21, "y": 6, "frame": "crate", "w": 0.9, "h": 0.85},
+  {"x": 15, "y": 5, "frame": "crate", "w": 0.9, "h": 0.85},
+  {"x": 16, "y": 5, "frame": "crate", "w": 0.9, "h": 0.85},
+  {"x": 19, "y": 6, "frame": "pallets", "w": 0.9, "h": 0.85},
+  {"x": 14, "y": 3, "frame": "crate", "w": 0.9, "h": 0.85},
+  {"x": 25, "y": 1, "frame": "cabinet", "w": 0.9, "h": 0.85},
+  {"x": 26, "y": 1, "frame": "cabinet", "w": 0.9, "h": 0.85},
+  {"x": 27, "y": 1, "frame": "cabinet", "w": 0.9, "h": 0.85},
+  {"x": 29, "y": 2, "frame": "desk", "w": 0.9, "h": 0.85},
+  {"x": 25, "y": 6, "frame": "cabinet", "w": 0.9, "h": 0.85},
+  {"x": 26, "y": 6, "frame": "cabinet", "w": 0.9, "h": 0.85},
+  {"x": 30, "y": 6, "frame": "cabinet", "w": 0.9, "h": 0.85},
+  {"x": 32, "y": 2, "frame": "safe", "w": 0.9, "h": 0.85},
+  {"x": 32, "y": 6, "frame": "crate", "w": 0.9, "h": 0.85}
+ ]
+}

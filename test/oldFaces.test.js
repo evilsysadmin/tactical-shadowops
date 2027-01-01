@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {SIDE_JOBS,bindSideJob,normalizeMercenary,settleSideJob} from '../src/mercenarySideJobs.js';
-import {FACES,FACE_FROM,FACE_REST,HUNTED_AT,faceById,faceLine,faceOutcome,faceTonight,hunterDue,normalizeFaces,plantFace} from '../src/oldFaces.js';
+import {FACES,FACE_FROM,FACE_REST,HUNTED_AT,HUNTER_STARTS,faceById,faceLine,faceOutcome,faceTonight,hunterDue,normalizeFaces,plantFace} from '../src/oldFaces.js';
 import {encounterTier} from '../src/encounterTier.js';
 import {scenarioById} from '../src/scenarios.js';
 import {missionReport} from '../src/report.js';
@@ -49,4 +49,11 @@ test('how it ended is remembered, told once he is dead, and never said of somebo
  assert.ok(r.ok);assert.deepEqual(normalizeMercenary(JSON.parse(JSON.stringify(r.state)),1,1).faces,{lejia:{run:1,end:'dead'}});
  assert.match(pressStory(lastNight({...report,shots:3,neutralized:1},{scenario:street.scenario,job:street,run:1}),street).story.join(' '),/«Lejía»/);
  assert.deepEqual(normalizeFaces({lejia:{run:9,end:'dead'},otro:{run:1,end:'up'},nena:{run:1,end:'x'}},3),{});
+});
+test('a gang that went down for the crew sends one of its own, likelier each time, and nobody else does',()=>{
+ const from=(blamed,faces={})=>runs.map(r=>faceTonight(record(40,{blamed,faces},1),paid,r)).filter(m=>m&&faceById(m.id).side.startsWith('of-')).map(m=>m.id);
+ assert.equal(from({}).length,0);const once=from({bikers:1}),often=from({bikers:3});assert.ok(once.length>20&&often.length>once.length*1.7,once.length+' '+often.length);
+ assert.deepEqual([...new Set(often)],['tornillo']);assert.deepEqual([...new Set(from({east:2,street:2}))].sort(),['corto','tata']);
+ assert.equal(from({bikers:3},{tornillo:{run:1,end:'dead'}}).length,0,'the dead do not come back');
+ for(const id of ['tornillo','corto','tata']){const s=make(paid),g=plantFace(s.state,{id,last:null});assert.equal(g.face.hunter,true);assert.ok(hunterDue(g,HUNTER_STARTS));}
 });

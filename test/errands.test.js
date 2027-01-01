@@ -25,7 +25,7 @@ test('every deed can be done by hand, nobody leaves before, and then the way out
  for(const j of jobs.filter(j=>!j.plan.right)){
   const s=make(j);calm(s);leave(s);assert.equal(s.state.phase,'active',j.id);
   const spot=s.state.security.charges[0];assert.equal(pickContextDevice(s,spot.x,spot.y).label,deedOf(j.plan).act);
-  for(const c of s.state.security.charges)assert.ok(act(s,c.id),j.id+' '+c.id);
+  for(const c of s.state.security.charges)for(let k=0;k<(c.steps??1);k++)assert.ok(act(s,c.id),j.id+' '+c.id);
   assert.ok(planDone(s.state));assert.equal(planObjective(s.state),'HECHO · SALID SIN RUIDO');leave(s);assert.equal(s.state.phase,'won',j.id);
   const report=missionReport(s.state);assert.equal(report.deed,j.plan.deed);assert.equal(report.wrongCup,undefined);
  }

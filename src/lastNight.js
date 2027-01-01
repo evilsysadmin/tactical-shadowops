@@ -5,13 +5,13 @@ import {jobSite} from './worldMap.js';
 import {linkedTowns} from './linkedCases.js';
 import {ferranPrint} from './ferran.js';
 import {longShots} from './heat.js';
-import {dullNews,obituary} from './errands.js';
+import {dullNews,obituary,wreck} from './errands.js';
 import {faceById} from './oldFaces.js';
 import {forceOf} from './policeForce.js';
 // What the town reads the next morning. Papers, people and events are made up.
 export const LAST_NIGHT_KEY='tactical-shadowops.last-night.v1';
 const PAPERS=Object.freeze({'Barcelona':'El Correo del Besòs','Valencia':'Diario de la Albufera','Marbella':'La Voz del Estrecho','Perpiñán':'Le Petit Catalan du Matin','Marsella':'La Gazette du Vieux-Port','Basilea':'Rheinblatt am Morgen','Luxemburgo':'Le Quotidien des Remparts','Nápoles':'Il Mattino del Porto Vecchio','Belgrado':'Savski Glasnik','Estambul':'Haliç Postası','Londres':'The Thames Evening Mail','Bangkok':'Chao Phraya Herald','Dubái':'Creek Morning News','Buenos Aires':'El Matutino del Riachuelo','Asunción':'La Tarde Guaraní'});
-const PLACE=Object.freeze({'black-envelope':'unas oficinas','warehouse-v1':'un almacén','warehouse-expanded-v1':'un almacén','lab-v1':'un laboratorio','consulate-v1':'un consulado','hotel-v1':'un hotel','bank-v1':'un banco','docks-v1':'los muelles','coast-road-v1':'la carretera de la costa','biker-club-v1':'un club de moteros','biker-den-v1':'un local de moteros','mall-v1':'un centro comercial','barracks-v1':'un cuartel','villa-v1':'una villa','radio-station-v1':'una emisora','desert-town-v1':'un pueblo del desierto','mountain-fort-v1':'un fortín','sahel-mine-v1':'una mina','garage-v1':'un aparcamiento','rail-yard-v1':'un patio de trenes'});
+const PLACE=Object.freeze({'black-envelope':'unas oficinas','warehouse-v1':'un almacén','warehouse-expanded-v1':'un almacén','lab-v1':'un laboratorio','consulate-v1':'un consulado','hotel-v1':'un hotel','bank-v1':'un banco','docks-v1':'los muelles','night-train-v1':'un tren nocturno','smugglers-cove-v1':'una cala','mountain-pass-v1':'un paso de montaña','coast-road-v1':'la carretera de la costa','biker-club-v1':'un club de moteros','biker-den-v1':'un local de moteros','mall-v1':'un centro comercial','barracks-v1':'un cuartel','villa-v1':'una villa','radio-station-v1':'una emisora','desert-town-v1':'un pueblo del desierto','mountain-fort-v1':'un fortín','sahel-mine-v1':'una mina','garage-v1':'un aparcamiento','rail-yard-v1':'un patio de trenes'});
 const PLANS=Object.freeze(['sabotage','breakout','hunt','errand']);
 const DAY=/^\d{4}-\d\d-\d\d$/,HOUR=/^([01]\d|2[0-3]):[0-5]\d$/;
 export const clockTime=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
@@ -44,7 +44,7 @@ export function readLastNight(store,settled){
  try{const v=JSON.parse(store?.getItem(LAST_NIGHT_KEY)??'null');return v?.version===1&&v.run===settled&&typeof v.scenario==='string'?v:null;}catch{return null;}
 }
 export function keepLastNight(store,night){try{if(night){
- const earlier=filed(store).find(v=>v.run<night.run);if(earlier?.deed==='poison')night={...night,obit:{right:!earlier.wrongCup}};
+ const earlier=filed(store).find(v=>v.run<night.run);if(earlier?.deed==='poison')night={...night,obit:{right:!earlier.wrongCup}};else if(earlier?.deed==='accident')night={...night,obit:{right:true,wreck:true}};
  store?.setItem(LAST_NIGHT_KEY,JSON.stringify(night));fileEdition(store,night);}return !!night;}catch{return false;}}
 // Every front page is kept, newest first. A new game starts again from its
 // first night, so anything filed from there on belonged to somebody else.
@@ -137,7 +137,7 @@ function writeStory(raw,job=null){
  if(plan&&PLAN_NEWS[plan]&&!(night.ghost&&dead)){const told=PLAN_NEWS[plan](where,night);headline=pick(told.headlines,n);lead=told.lead+' '+(plan==='sabotage'&&!down&&!out?'No hubo heridos':hurt)+'.'+(night.police?' Las patrullas llegaron a tiempo de intercambiar disparos.':'');quote=pick(told.quotes,n);}
  const seen=whole(night.witnesses)>0||night.police===true;
  // A deed nobody noticed is not news. Whoever was seen or heard still is.
- const unseen=night.deed&&night.success&&night.ghost&&!down&&!out,obit=night.obit?[obituary(night.obit.right===true,n)]:[];
+ const unseen=night.deed&&night.success&&night.ghost&&!down&&!out,obit=night.obit?[night.obit.wreck===true?wreck(n):obituary(night.obit.right===true,n)]:[];
  if(unseen)return {kind:'nothing',city,paper:PAPERS[city]??'El Matinal',...dullNews(n),story:[pick(BRIEFS,n+2),pick(BRIEFS,n+7)],scenario:night.scenario,run:n,...editionDate(night.at),number:8120+n,weather:paperSky(city,night.at,n),note:null,faces:[],briefs:[...obit,CAT[(n-1)%CAT.length],pick(BRIEFS,n)]};
  return {kind,city,paper:PAPERS[city]??'El Matinal',headline,lead,quote,story:chronicle(night,{where,city,dead,down,out,shots,n}),scenario:night.scenario,run:n,...editionDate(night.at),number:8120+n,weather:paperSky(city,night.at,n),
   note:ferranPrint(job,night)??(night.blamed?arrestNote(forceOf(city).name,where,String(night.blamed).slice(0,40)):pressNote(kind,forceOf(city).name,where,down,n,seen,dead,out,typeof night.linked==='string'?night.linked.slice(0,24):'')),faces:seen&&!night.blamed?[pick(FACES,n),pick(FACES,n+1)]:[],briefs:[...obit,CAT[(n-1)%CAT.length],pick(BRIEFS,n),...(obit.length?[]:[pick(BRIEFS,n+5)])]};

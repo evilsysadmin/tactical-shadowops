@@ -4,7 +4,7 @@ from rival_compose import cellof, settle, finish, WHO
 
 SOURCE_CELL=192
 CELL=160
-LOOKS=('street_thug','street_thug_b','street_thug_c','street_soldier','street_soldier_b','street_lieutenant')
+LOOKS=('street_thug','street_thug_b','street_thug_c','street_soldier','street_soldier_b','street_lieutenant','private_guard','private_guard_b','bodyguard','bodyguard_b','police_mossos','police_urbana')
 
 def stance(who,d,c):
     with Image.open(f'../../public/art/enemies/{who}_motion.webp') as sheet:

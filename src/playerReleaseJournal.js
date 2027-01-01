@@ -6,6 +6,7 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'briefing-dossier-fill',kind:'improvement',text:'En el briefing, la tarjeta de objetivo se estira como una página de dossier y llena la columna: se acabó el hueco oscuro entre el objetivo y la escuadra.'},
  {id:'lay-low-night',kind:'new',text:'Pasar la noche de perfil bajo enfría el calor de todas las ciudades sin operar: una opción para esperar a que baje la presión antes del siguiente golpe.'},
  {id:'security-dog-motion',kind:'improvement',text:'Los perros de vigilancia trotan, persiguen, olfatean y atacan con nuevos sprites en ocho direcciones; las embestidas se leen mejor en combate.'},
+ {id:'security-guard-firing',kind:'improvement',text:'Vigilantes, escoltas, Mossos y Guardia Urbana estrenan posturas de apuntado y animaciones de disparo en ocho direcciones, también desde cobertura.'},
  {id:'street-rival-firing',kind:'improvement',text:'Los seis aspectos de las bandas callejeras ganan animaciones de disparo de pie y desde cobertura. Los fogonazos salen de la boca del arma.'},
  {id:'communications-desk',kind:'improvement',text:'Comunicaciones estrena una mesa de radio, un portátil BBS y una carpeta de expedientes con ilustraciones propias y avisos de mensajes nuevos.'},
  {id:'firing-animation',kind:'improvement',text:'Vega y Echo disparan con una secuencia de retroceso y recuperación en ocho direcciones; las armas de todos los combatientes acompañan el movimiento.'},
@@ -16,4 +17,5 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'campaign-five-chapters',kind:'improvement',text:'Black Ledger crece a cinco capítulos: tras el banco, el Consulado y la ruta de carga del ferrocarril alargan la investigación antes de Muelle 9.'},
  {id:'seamless-campaign-entry',kind:'improvement',text:'La campaña llega como un encargo más: con reputación, un trabajo anónimo en Helix; la copia de Biolab también tira del hilo. Black Ledger se destapa ya dentro.'},
  {id:'handoff-patron-trust',kind:'new',text:'A quién entregas las pruebas de Black Ledger importa: el destinatario gana confianza (anticipos y tarifas) y el rival se entera tarde y corta concesiones.'},
+ {id:'black-ledger-desenlace',kind:'improvement',text:'Black Ledger estrena desenlace: qué logró la investigación, a qué precio y qué contacto se gana tu confianza. Los expedientes guardan el cierre.'},
 ]);

@@ -27,12 +27,10 @@ test('taking a companion weapon swaps it for the one it replaces',()=>{
  assert.equal(giveWeapon(sim,wallet,0,serial('p226')).ok,true);
  assert.deepEqual(held(sim),[['p226',null],['usp',null]]);clean(sim,wallet);
 });
-test('nobody is ever left empty-handed',()=>{
+test('whoever gives the only gun away goes with bare hands',()=>{
  const {sim,wallet,serial}=setup({mp5:1,usp:1},{Vega:{primary:'usp'},Echo:{primary:'mp5'}});
- const before=JSON.stringify(captureDeployment(sim));
- // Vega would keep both guns, so the change is refused as a whole.
- assert.equal(giveWeapon(sim,wallet,0,serial('mp5')).reason,'last-weapon');
- assert.equal(JSON.stringify(captureDeployment(sim)),before);
+ assert.equal(giveWeapon(sim,wallet,0,serial('mp5')).ok,true);
+ assert.deepEqual(held(sim),[['mp5','usp'],[null,null]]);assert.equal(captureDeployment(sim).Echo.bare,true);
 });
 test('whoever hands over a long gun falls back on their own pistol',()=>{
  const {sim,wallet,serial}=setup({mp5:1,usp:1,p226:1},{Vega:{primary:'usp'},Echo:{primary:'mp5',secondary:'p226'}});
@@ -58,8 +56,16 @@ test('the place can be chosen: a pistol in front or at the hip, a long gun only 
  assert.equal(giveWeapon(sim,wallet,0,serial('usp'),'secondary').reason,'slot','one handgun each');
  assert.equal(giveWeapon(sim,wallet,0,serial('mp5'),'secondary').reason,'slot');assert.deepEqual(held(sim)[0],['glock17',null]);
 });
-test('only the second gun goes back on the shelf',()=>{
+test('any gun goes back on the shelf, and the pistol takes the place of the long one',()=>{
  const {sim,wallet,serial}=setup({mp5:1,usp:1,p226:1},{Vega:{primary:'mp5',secondary:'usp'},Echo:{primary:'p226'}});
- assert.equal(stowWeapon(sim,wallet,0,'primary').reason,'last-weapon');assert.equal(stowWeapon(sim,wallet,1,'secondary').reason,'last-weapon');
+ assert.equal(stowWeapon(sim,wallet,1,'secondary').reason,'unknown');
  assert.equal(stowWeapon(sim,wallet,0,'secondary').ok,true);assert.deepEqual(held(sim),[['mp5',null],['p226',null]]);assert.equal(weaponHolder(sim,wallet,serial('usp')),null);
+ assert.equal(giveWeapon(sim,wallet,0,serial('usp'),'secondary').ok,true);assert.equal(stowWeapon(sim,wallet,0,'primary').ok,true);assert.deepEqual(held(sim),[['usp',null],['p226',null]]);assert.equal(weaponHolder(sim,wallet,serial('usp')).key,'primary');
+ assert.equal(stowWeapon(sim,wallet,1,'primary').ok,true);assert.deepEqual(held(sim)[1],[null,null]);
+ const again=setup({mp5:1,usp:1,p226:1},captureDeployment(sim));assert.deepEqual(held(again.sim),[['usp',null],[null,null]],'bare hands on purpose stay bare');
+ assert.equal(giveWeapon(sim,wallet,1,serial('p226')).ok,true);assert.equal(captureDeployment(sim).Echo.bare,undefined);
+});
+test('a pistol left on the shelf does not come back by itself',()=>{
+ const sim=makeSim(MAP,{mode:'turns'});sim.standby?.();const weapons={kyonshang:2,ak47:1},wallet={issued:0,settled:0,ownedWeapons:Object.keys(weapons),ownedAccessories:[],equipmentUnits:{weapons,accessories:{}},weaponInstances:initializeWeaponInstances(weapons).ledger};
+ restoreFiniteDeployment(sim,{Vega:{primary:'ak47',secondary:null}},wallet);assert.deepEqual(held(sim)[0],['ak47',null]);
 });

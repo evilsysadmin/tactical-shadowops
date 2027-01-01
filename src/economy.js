@@ -1,4 +1,5 @@
-import {jobHours,normalizeClock,tripHours} from './gameClock.js';
+import {evenSupplies,moveSupply,normalizeSupplies} from './fieldSupplies.js';
+import {nightHours,normalizeClock,tripHours} from './gameClock.js';
 import {normalizeBallisticEvidence,missionBallisticRows,settleBallisticEvidence} from './ballisticEvidence.js';
 import {BETRAN_RECON_PRICE,betranReconJobs,normalizeBetranRecon,betranReconMatches} from './betranRecon.js';
 import {normalizeTemporaryHire,releaseTemporaryHire} from './temporaryHire.js';
@@ -106,7 +107,7 @@ export function sanitizeEconomy(value,legacyChoices={}){
  const away=instances.ok?normalizeAway(value?.away,instances.ledger,count(value?.settled)):null;
  const trips=count(value?.trips),done=Math.min(issued,count(value?.settled));
  const looseEnds=normalizeLooseEnds(value?.looseEnds),ballisticEvidence=normalizeBallisticEvidence(value?.ballisticEvidence,done);
- return {magazines,...(ballisticEvidence.length?{ballisticEvidence}:{}),...(Object.keys(looseEnds).length?{looseEnds}:{}),...(done>=MONTH?{rentPaid:normalizeRentPaid(value?.rentPaid,done)}:{}),...(trips?{trips}:{}),...(normalizeClock(value?.clock)?{clock:normalizeClock(value.clock)}:{}),...(away?{away}:{}),...(resale?{resale}:{}),...(armor.items.length?{armor}:{}),...(blades.items.length?{blades}:{}),...(papers.items.length?{papers}:{}),...(valuables.length?{valuables}:{}),...(brokerVisits?{brokerVisits}:{}),...(Object.keys(supplyRequests.active).length||supplyRequests.messages.length?{supplyRequests}:{}),...(Object.keys(brokerTies).length?{brokerTies}:{}),...recruitment,...temporaryHire,...personnelDeployment,...companyCheckpoint,...(Object.keys(mercenaryWounds).length?{mercenaryWounds}:{}),...(Object.keys(mercenaryInjuries).length?{mercenaryInjuries}:{}),...(value?.mercenaryFinance?{mercenaryFinance:normalizeAdvanceFinance(value.mercenaryFinance,issued,count(value?.settled))}:{}),...(value?.mercenary?{mercenary:normalizeMercenary(value.mercenary,issued,count(value?.settled))}:{}),...(jammerDeployment?{jammerDeployment}:{}),...roundDeployment,...(deployment?{weaponDeployment:deployment}:{}),weaponInstances:instances.ok?instances.ledger:null,...(recon?{recon}:{}),...(betranRecon?{betranRecon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)).filter(id=>Object.hasOwn(equipmentUnits.weapons,id)),...(starterUnitsSold(value?.starterUnitsSold)?{starterUnitsSold:starterUnitsSold(value.starterUnitsSold)}:{}),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),gadgetStock:normalizeGadgetStock(fresh?{jammers:0,vendorJammers:1}:value?.gadgetStock),ammoWarehouse:1,ammoStock,vendorStock:fresh?initialNexoStock():normalizeVendorStock(value?.vendorStock),nexoReputation,nexoSpecialOffer:normalizeSpecialOffer(value?.nexoSpecialOffer),equipmentUnits};
+ return {magazines,...(ballisticEvidence.length?{ballisticEvidence}:{}),...(Object.keys(looseEnds).length?{looseEnds}:{}),...(done>=MONTH?{rentPaid:normalizeRentPaid(value?.rentPaid,done)}:{}),...(value?.supplies&&!evenSupplies(value.supplies)?{supplies:normalizeSupplies(value.supplies)}:{}),...(trips?{trips}:{}),...(normalizeClock(value?.clock)?{clock:normalizeClock(value.clock)}:{}),...(away?{away}:{}),...(resale?{resale}:{}),...(armor.items.length?{armor}:{}),...(blades.items.length?{blades}:{}),...(papers.items.length?{papers}:{}),...(valuables.length?{valuables}:{}),...(brokerVisits?{brokerVisits}:{}),...(Object.keys(supplyRequests.active).length||supplyRequests.messages.length?{supplyRequests}:{}),...(Object.keys(brokerTies).length?{brokerTies}:{}),...recruitment,...temporaryHire,...personnelDeployment,...companyCheckpoint,...(Object.keys(mercenaryWounds).length?{mercenaryWounds}:{}),...(Object.keys(mercenaryInjuries).length?{mercenaryInjuries}:{}),...(value?.mercenaryFinance?{mercenaryFinance:normalizeAdvanceFinance(value.mercenaryFinance,issued,count(value?.settled))}:{}),...(value?.mercenary?{mercenary:normalizeMercenary(value.mercenary,issued,count(value?.settled))}:{}),...(jammerDeployment?{jammerDeployment}:{}),...roundDeployment,...(deployment?{weaponDeployment:deployment}:{}),weaponInstances:instances.ok?instances.ledger:null,...(recon?{recon}:{}),...(betranRecon?{betranRecon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)).filter(id=>Object.hasOwn(equipmentUnits.weapons,id)),...(starterUnitsSold(value?.starterUnitsSold)?{starterUnitsSold:starterUnitsSold(value.starterUnitsSold)}:{}),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),gadgetStock:normalizeGadgetStock(fresh?{jammers:0,vendorJammers:1}:value?.gadgetStock),ammoWarehouse:1,ammoStock,vendorStock:fresh?initialNexoStock():normalizeVendorStock(value?.vendorStock),nexoReputation,nexoSpecialOffer:normalizeSpecialOffer(value?.nexoSpecialOffer),equipmentUnits};
 }
 export function readEconomy(storage){
  const choices=readDeployment(storage);let data=null;
@@ -287,7 +288,7 @@ function settleRun(storage,id,report,contract,sideJobContext,personnelAgents,rec
  const rounds=recoverMissingSnapshot?{ok:true,stock:record.ammoStock,returned:0}:returnCarriedRounds(record.ammoStock,drawn,report.roundsCarried);
  if(!rounds.ok)return {accepted:false,record,payment:null};
  // There and back again: the road takes its hours whether the job went well or not.
- const road=2*jobHours(record,SIDE_JOBS.find(j=>j.id===record.mercenary?.active?.id));
+ const road=nightHours(record,SIDE_JOBS.find(j=>j.id===record.mercenary?.active?.id));
  const next={...record,...(road?{clock:normalizeClock(record.clock)+road}:{}),...delivery,nexoSpecialOffer:nextSpecialOffer(record,id,report,delivery.nexoReputation),equipmentUnits,weaponInstances:serviced,balance:record.balance+payment.total,settled:id,...(record.mercenaryFinance?{mercenaryFinance:finance.finance}:{}),...(record.mercenary||patron.talked?{mercenary:patron.state}:{}),ammoStock:rounds.stock};delete next.jammerDeployment;delete next.roundDeployment;
  delete next.personnelDeployment;
  // The investigation advances once per settled operation. Its casework retains
@@ -705,6 +706,11 @@ const FOUNDERS=[{name:'Vega'},{name:'Echo'}];
 export function decideLooseEnd(storage,id,choice){
  const made=settleLooseEnd(readEconomy(storage),id,choice);if(!made.accepted)return made;
  return writeEconomy(storage,made.record)?made:{accepted:false,reason:'storage',record:readEconomy(storage)};
+}
+export function changeSupply(storage,seat,id,delta){
+ const record=readEconomy(storage);if(record.issued>record.settled)return {accepted:false,reason:'deployed',record};
+ const supplies=moveSupply(record.supplies,seat,id,delta);if(!supplies)return {accepted:false,reason:'missing',record};
+ const next=sanitizeEconomy({...record,supplies});return writeEconomy(storage,next)?{accepted:true,record:next}:{accepted:false,reason:'storage',record};
 }
 export function changeBlade(storage,id,seat){
  const record=readEconomy(storage);if(record.issued>record.settled)return {accepted:false,reason:'deployed',record};

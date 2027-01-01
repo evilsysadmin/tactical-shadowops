@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {PACES,gameNow,hoursWords,jobHours,kilometres,normalizeClock,tripHours} from '../src/gameClock.js';
+import {PACES,gameNow,hoursWords,jobHours,kilometres,normalizeClock,tripHours,wallClock,startedAt,JOB_HOURS} from '../src/gameClock.js';
 import {cityRoute,cityRoutes} from '../src/jobExpenses.js';
 import {CONTACTS} from '../src/cityContacts.js';
 import {HOME,citySite} from '../src/worldMap.js';
@@ -21,7 +21,9 @@ test('the clock only goes forward: out, back, and with a job abroad',()=>{
  assert.ok(travelHome(s).accepted);assert.equal(readEconomy(s).clock,2*tripHours(city));
  const now=Date.UTC(2027,0,1,22);assert.equal(gameNow(readEconomy(s),0,now).getTime(),now+2*tripHours(city)*36e5);
  const job=SIDE_JOBS.find(j=>j.id==='rook-club-papers'),t=store(),run=beginEconomyRunWithStock(t,{},undefined,undefined,0,undefined,job);assert.ok(run.accepted);
- const done=settleEconomyRun(t,run.id,{success:false,funding:'salvage'},null,job);assert.ok(done.accepted);assert.equal(done.record.clock,2*tripHours('Perpiñán'));
+ const done=settleEconomyRun(t,run.id,{success:false,funding:'salvage'},null,job);assert.ok(done.accepted);assert.equal(done.record.clock,2*tripHours('Perpiñán')+JOB_HOURS);
+ assert.equal(startedAt(done.record,job,now).getTime(),now+tripHours('Perpiñán')*36e5,'they went in after the way there');
+ let u,out,near;for(near of SIDE_JOBS.filter(j=>jobHours({},j)===0)){u=store();out=beginEconomyRunWithStock(u,{},undefined,undefined,0,undefined,near);if(out.accepted)break;}assert.ok(out.accepted);const back=settleEconomyRun(u,out.id,{success:false,funding:'salvage'},null,near);assert.equal(back.record.clock,JOB_HOURS,'the night passes at home too');assert.equal(startedAt(back.record,near,now).getTime(),now);
  assert.equal(normalizeClock(-3),0);assert.equal(normalizeClock('x'),0);assert.equal(readEconomy(store({clock:-5})).clock,undefined);
  assert.equal(hoursWords(5),'5 h');assert.equal(hoursWords(24),'1 día');assert.equal(hoursWords(51),'2 días y 3 h');
 });
@@ -39,4 +41,8 @@ test('the trip is paid, timed and watched by the way chosen, both ways',()=>{
  assert.equal(travelTo(s,'Belgrado',[],null,{way:'Trineo'}).accepted,false);assert.equal(readEconomy(s).balance,before);
  const r=travelTo(s,'Belgrado',[],null,{way:'Vuelo'});assert.ok(r.accepted,r.reason);assert.equal(before-r.record.balance,travelQuote('Belgrado',[],50,'bribe','Vuelo').total);assert.equal(r.record.clock,tripHours('Belgrado','Vuelo'));
  assert.equal(travelHome(s,null,{way:'Trineo'}).accepted,false);const b=travelHome(s,null,{way:'Furgoneta'});assert.ok(b.accepted);assert.equal(b.cost,travelQuote('Belgrado',[],50,'bribe','Furgoneta').back);assert.equal(b.record.clock,tripHours('Belgrado','Vuelo')+tripHours('Belgrado','Furgoneta'));
+});
+test('the clock of a town is its own',()=>{
+ const at=new Date(Date.UTC(2027,0,1,17,43)),madrid=wallClock('Europe/Madrid',at),bangkok=wallClock('Asia/Bangkok',at);
+ assert.deepEqual([madrid.getDate(),madrid.getHours(),madrid.getMinutes()],[1,18,43]);assert.deepEqual([bangkok.getDate(),bangkok.getHours()],[2,0]);
 });

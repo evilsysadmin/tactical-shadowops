@@ -1,5 +1,5 @@
 from paint import *
-RIVALS=[k for k in WHO if k not in CREW]
+RIVALS=[k for k in WHO if k not in CREW and k not in STAFF]
 # Seed 7 loses the sleeves of these seven when they run left.
 BARE=('police_officer','street_soldier_b','biker','bodyguard','bodyguard_b','soldier_b','zealot')
 if __name__=='__main__':

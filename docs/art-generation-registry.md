@@ -264,3 +264,8 @@ Record the authored artistic brief **before** requesting generation. Record the 
 ### Security dog
 
 - Local ComfyUI, SDXL base 1.0, 768×768, 32 steps, DPM++ 2M Karras, CFG 6.5. German shepherd standing side and three-quarter views, seeds 82 and 69. Blue background keyed out while retaining dark fur, packed as two 256×256 frames in `security-dog.webp`. Mirrored headings reuse the same animal silhouettes.
+
+## Walking crew and Rook's face, 2027-01-01
+
+- `public/art/crew/*_walk_8x8.webp`: poses and depth rendered by `scripts/crew-rig`, painted with local ComfyUI, `sd_xl_base_1.0.safetensors` with `controlnet-union-sdxl-promax.safetensors` (depth, .7), image-to-image at denoise .74, seed 7.
+- `public/art/clients/rook-portrait.webp`: local ComfyUI, SDXL base, text-to-image at 1024×1024, 34 steps, CFG 6, seeds 11, 29 and 47, best of three (29), cropped and graded down to match the other contacts. Replaces a portrait that looked like Joaquim's.

@@ -1,7 +1,7 @@
 # The crew's painted sheets, cut like the rivals' but written in the crew's own
 # three files, 8 x 8 cells of 256 px.
 from rival_compose import *
-OUT=os.environ.get('CREW_OUT','../../public/art/crew/');NAME={'run':'run','pose':'stance','sneak':'sneak'}
+OUT=os.environ.get('CREW_OUT','../../public/art/crew/');NAME={'walk':'walk','run':'run','pose':'stance','sneak':'sneak'}
 def clean(f,al):
     # The rim still carries backdrop: it takes the colour of the cloth beside it.
     inner=cv2.erode((al>.97).astype('uint8'),EL(3)).astype('float32');w=cv2.GaussianBlur(inner,(0,0),2.5)[...,None]
@@ -20,7 +20,7 @@ def one(a):
 if __name__=='__main__':
     with Pool(int(os.environ.get('JOBS','2'))) as P:
         for who in(sys.argv[1:] or sorted(CREW,key=list(WHO).index)):
-            for act in NAME:
+            for act in os.environ.get('ACTS','walk run pose sneak').split():
                 o=Image.new('RGBA',(2048,2048))
                 for i,m in enumerate(P.map(one,[(who,act,d,c) for d in range(8) for c in range(8)])):o.paste(m,(i%8*256,i//8*256))
                 o.save(f'{OUT}{who}_{NAME[act]}_8x8.webp',quality=84,method=5,alpha_quality=85)

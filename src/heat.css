@@ -24,3 +24,17 @@
  #whereabouts .whereabouts-heat{max-width:100%;white-space:nowrap;}
  #whereabouts .whereabouts-heat .heat-mark em{display:none;}
 }
+
+/* The street outside: a car that passes, then one that stays. */
+#whereabouts{flex-wrap:wrap;}
+#whereabouts .raid-warning{flex:0 0 100%;max-width:25rem;margin:0;padding:5px 10px;border-left:3px solid #6fa8ff;background:#0a1420d9;color:#dbe8ff;font:italic .92rem/1.35 Georgia,serif;text-shadow:none;}
+#whereabouts .raid-warning[data-stage=parked]{border-left-color:#ff7a5c;color:#ffe2d6;}
+#hideout-scene[data-watch]::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,#0000 30%,#3f86ff66 48%,#9cc4ff55 52%,#0000 70%);background-size:300% 100%;background-position:120% 0;mix-blend-mode:screen;}
+#hideout-scene[data-watch=parked]::after{background:radial-gradient(55% 80% at 64% 12%,#3f86ff80,#1c4bd01f 60%,#0000);background-size:auto;}
+#raid .raid-guns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}#raid .raid-guns:empty{display:none;}
+#raid .raid-guns button{display:grid;grid-template-columns:76px auto;align-items:center;gap:0 8px;min-height:54px;padding:4px 12px 4px 6px;}
+#raid .raid-guns .depot-rack-sprite{grid-row:1/3;position:relative;inset:auto;width:74px;height:46px;overflow:hidden;transform:none;pointer-events:none;filter:brightness(1.35) drop-shadow(0 3px 3px #000);}
+#raid .raid-guns .depot-rack-sprite img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;}
+#raid .raid-guns button[aria-pressed=true]{border-color:#9fd8b4;background:#1d3a2ce6;}#raid .raid-guns button[aria-pressed=true] span:last-child{color:#b9efcb;}
+@media(prefers-reduced-motion:no-preference){#hideout-scene[data-watch=passing]::after{animation:headlights 14s linear infinite;}#hideout-scene[data-watch=parked]::after{animation:beacon-wash 2.6s linear infinite;}}
+@keyframes headlights{0%,72%{background-position:120% 0;}100%{background-position:-60% 0;}}

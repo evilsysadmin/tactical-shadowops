@@ -518,3 +518,5 @@ body[data-deployment=briefing] #predeployment-screen .briefing-actions #deploy-s
 
 #fixer-market .contract-fame{margin:4px 0;padding:4px 8px;border-left:2px solid #c98d4e;color:#e6cfa8;font-size:.88rem;line-height:1.4;font-style:italic}
 #fixer-market .contract-fame:is([data-fame="redemption"],[data-fame="gentle"]){border-color:#7fb8a4;color:#c4ddd2}
+.gun-advice{margin:8px 0;padding-left:10px;border-left:2px solid #a98a4e}
+.gun-advice p{margin:3px 0;line-height:1.4}

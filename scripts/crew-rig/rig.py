@@ -48,6 +48,13 @@ LOOK.update({
 'militia_c':D(skin=(170,120,94),hair=(32,26,26),torso=(74,98,134),sleeve=(76,102,138),hand=(170,120,94),pants=(178,154,116),boot=(116,74,48),belt=(66,88,122),hem=(74,98,134),wide=1.1,beard=True),
 'warlord':D(skin=(186,132,106),hair=(150,82,52),torso=(96,102,52),sleeve=(100,106,54),hand=(186,132,106),pants=(108,118,56),boot=(48,34,28),belt=(84,90,46),hem=(96,102,52),wide=1.14,hat=(168,30,36),coat=True),
 'zealot':D(skin=(174,124,82),hair=(44,44,48),torso=(56,56,60),sleeve=(58,58,62),hand=(60,46,38),hood=(48,48,52),pants=(82,76,70),boot=(94,56,42),belt=(82,48,34),hem=(56,56,60),wide=1.08,hat=(46,46,50),coat=True)})
+# People who work where the crew breaks in. They only ever walk or run.
+LOOK.update({
+'dock_worker':D(skin=(188,138,110),hair=(70,46,32),torso=(222,112,32),sleeve=(226,116,36),hand=(188,138,110),hood=(206,100,28),pants=(62,76,104),boot=(128,92,62),belt=(200,98,28),hem=(222,112,32),wide=1.36,beard=True,hat=(240,196,40)),
+'hotel_staff':D(skin=(204,156,130),hair=(66,44,32),torso=(140,28,42),sleeve=(144,30,44),hand=(204,156,130),pants=(44,44,50),boot=(28,26,28),belt=(134,26,40),hem=(140,28,42),wide=1.3,beard=True),
+'housekeeper':D(skin=(206,158,132),hair=(46,32,28),torso=(54,142,136),sleeve=(58,146,140),hand=(206,158,132),pants=(56,58,68),boot=(222,222,220),belt=(52,138,132),hem=(54,142,136),wide=1.34,long=True),
+'office_worker':D(skin=(206,158,132),hair=(74,50,36),torso=(152,184,214),sleeve=(156,188,218),hand=(206,158,132),pants=(112,102,92),boot=(104,64,40),belt=(84,62,44),hem=(152,184,214),wide=1.36,beard=True),
+'secretary':D(skin=(218,170,146),hair=(164,74,42),torso=(98,54,112),sleeve=(102,56,116),hand=(218,170,146),pants=(48,48,52),boot=(28,26,28),belt=(94,52,108),hem=(98,54,112),wide=1.24,long=True)})
 def curve(keys,p):  # periodic Catmull-Rom over 8 keys
     p%=8;i=int(p);t=p-i;a,b,c,d=(keys[(i+k)%8] for k in(-1,0,1,2))
     return .5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t**3)

@@ -11,9 +11,9 @@ export const CHARACTERS=Object.freeze({
  pocket:trait('pocket','De bolsillo','Sale al momento y va mejor a quemarropa · Mala de lejos',{draw:0,close:10,far:-8})
 });
 const OF=Object.freeze({
- keen:['mark-2','beretta-92fs-22','astra-cub','beretta-70','bersa-380','sw-10','taurus-82','aps','luger','p38','sidearm','glock17','p320','c96','p220','python-357','sw-29','five-seven'],
+ keen:['mark-2','beretta-92fs-22','astra-cub','beretta-70','bersa-380','sw-10','taurus-82','aps','luger','p38','glock17','p320','c96','p220','python-357','sw-29','five-seven'],
  stopper:['torque-38','webley','makarov','star-bm','usp','astra-600','cz52','m1911','ballester','sw-19','saa','deagle-44'],
- steady:['glock17-22','beretta-950','beretta-81','mab-d','beretta-84','star-s','llama-38','cz82','service','p226','cz75','hipower','glock21','hk45','gp100','redhawk','ruger-57','ucp'],
+ steady:['glock17-22','beretta-950','beretta-81','mab-d','beretta-84','star-s','llama-38','cz82','sidearm','service','p226','cz75','hipower','glock21','hk45','gp100','redhawk','ruger-57','ucp'],
  pocket:['cobre-9','p22','kyonshang','baby-25','ppk','zastava-70','mustang-380','fn1910','lcp-380','detective','sw-36','glock19','tt33']
 });
 const BY_MODEL=new Map(Object.entries(OF).flatMap(([id,models])=>models.map(m=>[m,CHARACTERS[id]])));

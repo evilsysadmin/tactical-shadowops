@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {isGhostly} from '../src/companyRate.js';
+import {STREET_ENEMY_PROFILES} from '../src/enemyProfiles.js';
 import {expectations,gunAdvice} from '../src/gunAdvice.js';
 import {AMMO_CALIBERS} from '../src/ammunitionCatalog.js';
 import {caliberNoise,gunNoise} from '../src/noise.js';
@@ -13,6 +15,12 @@ test('a light job gets something small and quiet, a war gets a rifle',()=>{
  assert.equal(ask({guards:guards(3)})[0].model,'glock17-22');
  assert.ok(ask({guards:guards(9,'vest'),eliminateAll:true}).some(a=>a.model==='ak47'));
  for(const a of ask({guards:guards(4)}))assert.equal(weaponDefinition(a.model).category,'pistols','in town, handguns');
+});
+test('a crew that never fires is told to carry more, just in case, and told why',()=>{
+ const mercenary={touch:['ghost','ghost','ghost','ghost','ghost']};assert.equal(isGhostly(mercenary),true);
+ const plain=ask({guards:guards(3)}),spare=ask({guards:guards(3)},2,{mercenary});
+ assert.ok(weaponDefinition(spare[0].model).damage>weaponDefinition(plain[0].model).damage+15);assert.match(spare[0].text,/los reducimos y ya/);assert.match(spare[1].text,/por si/);
+ for(const a of spare)assert.equal(weaponDefinition(a.model).category,'pistols');
 });
 test('armor is only taken into account once the dossier says who wears it',()=>{
  assert.equal(expectations({guards:guards(5,'vest')},1).armor,null);assert.equal(expectations({guards:guards(5,'vest')},2).armor.id,'vest');
@@ -31,4 +39,8 @@ test('the caliber can be heard',()=>{
  const n=id=>gunNoise(weaponDefinition(id));
  assert.ok(n('p22')<n('ppk')&&n('ppk')<n('makarov')&&n('makarov')<n('cz75')&&n('cz75')<n('tt33')&&n('tt33')<n('sw-29'));
  assert.equal(caliberNoise(weaponDefinition('ak47')),1);assert.ok(n('p22')<.6,'too little for the street to call anybody');
+});
+test('two street thugs do not call for a cannon: a .22 and nobody hears a thing',()=>{
+ const thugs=n=>guards(n).map(g=>({...g,profile:{id:STREET_ENEMY_PROFILES[0].id}})),said=ask({guards:thugs(2)},1);
+ assert.equal(weaponDefinition(said[0].model).caliber,'.22 LR');assert.ok(said.every(a=>['.22 LR','.25 ACP','.32 ACP','9 × 18 mm'].includes(weaponDefinition(a.model).caliber)),JSON.stringify(said));
 });

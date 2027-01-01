@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'search-furniture',kind:'new',text:'Registrad escritorios, archivadores y cajas con el menú del botón derecho: dinero, tarjetas, rondas y notas que conviene leer.'},
  {id:'night-events',kind:'new',text:'Algunas noches pasa algo que nadie había previsto, y cambia lo que teníais pensado. No todos los trabajos salen igual.'},
  {id:'travel-hours',kind:'new',text:'Viajar lleva horas según la distancia, y en los viajes largos eliges transporte: cada uno con su precio, su duración y su riesgo.'},
  {id:'old-faces',kind:'new',text:'En algunos encargos hay gente con nombre que nadie os anunció. Quien salga vivo se acordará. Si os buscan mucho, cuidado con quién cobra por ello.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'mercenary-firing',kind:'improvement',text:'Los seis mercenarios contratables reciben nuevas posturas de apuntado y animaciones de disparo en ocho direcciones, también agachados.'},
  {id:'furniture-variants',kind:'improvement',text:'Los escenarios ganan doce muebles propios: bancos de laboratorio, mesas de vigilancia, armarios, cajas de carga y equipos de radio y servidores.'},
  {id:'away-nightstand',kind:'improvement',text:'Fuera de casa el almacén es la mesita del motel: lámpara, un trapo y solo lo que llevas. Sin panorama ni taller de la guarida; reparas con tu stock.'},
- {id:'briefing-dossier-fill',kind:'improvement',text:'En el briefing, la tarjeta de objetivo se estira como una página de dossier y llena la columna: se acabó el hueco oscuro entre el objetivo y la escuadra.'},
 ]);

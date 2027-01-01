@@ -60,7 +60,8 @@ function blocked(reason='session-unclassified'){
 }
 function ready(managed=false){if(accessBlocked)return;document.body.style.visibility='';document.body.inert=false;document.documentElement.dataset.tacticalReady='true';mountMobilePresentation();mountHubGear();stopReleaseNotice=mountReleaseNotice(import.meta.env.VITE_SOURCE_SHA,document,window,{managed});}
 async function boot(){
- if(location.hostname!==STAGING_HOST){configureGameStorage(local(),null);await import('./main.js');ready();return;}
+ // `make db` lends the development server an account of its own.
+ if(location.hostname!==STAGING_HOST&&!(import.meta.env.DEV&&import.meta.env.VITE_LOCAL_ACCOUNT==='1')){configureGameStorage(local(),null);await import('./main.js');ready();return;}
  const client=createSessionClient({onExpiredRead:error=>recordDiagnostic(sessionErrorCode(error))});
  const now=()=>Math.floor(Date.now()/1000);
  let session=await retryInitialSession(async()=>{

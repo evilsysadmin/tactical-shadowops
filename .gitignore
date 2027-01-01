@@ -4,5 +4,6 @@ public/sprites/v1/
 artifacts/
 
 .env
+.try/
 .env.*
 !.env.example

@@ -7,6 +7,7 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'lay-low-night',kind:'new',text:'Pasar la noche de perfil bajo enfría el calor de todas las ciudades sin operar: una opción para esperar a que baje la presión antes del siguiente golpe.'},
  {id:'security-dog-motion',kind:'improvement',text:'Los perros de vigilancia trotan, persiguen, olfatean y atacan con nuevos sprites en ocho direcciones; las embestidas se leen mejor en combate.'},
  {id:'security-guard-firing',kind:'improvement',text:'Vigilantes, escoltas, Mossos y Guardia Urbana estrenan posturas de apuntado y animaciones de disparo en ocho direcciones, también desde cobertura.'},
+ {id:'mercenary-firing',kind:'improvement',text:'Los seis mercenarios contratables reciben nuevas posturas de apuntado y animaciones de disparo en ocho direcciones, también agachados.'},
  {id:'street-rival-firing',kind:'improvement',text:'Los seis aspectos de las bandas callejeras ganan animaciones de disparo de pie y desde cobertura. Los fogonazos salen de la boca del arma.'},
  {id:'communications-desk',kind:'improvement',text:'Comunicaciones estrena una mesa de radio, un portátil BBS y una carpeta de expedientes con ilustraciones propias y avisos de mensajes nuevos.'},
  {id:'firing-animation',kind:'improvement',text:'Vega y Echo disparan con una secuencia de retroceso y recuperación en ocho direcciones; las armas de todos los combatientes acompañan el movimiento.'},

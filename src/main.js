@@ -244,6 +244,7 @@ import {HEIST_LABELS,heistsAt,heistStatus,plantHeists} from './heist.js';
 import './heist.css';
 import './brokerMarket.css';
 import './jobDesk.css';
+import './commsDesk.css';
 import {mountFieldGuide,mountQuietHelp} from './quietHelp.js';
 import './quietHelp.css';
 import {guardRoomArt,guardFonts} from './artRetry.js';
@@ -1253,7 +1254,7 @@ function refreshMercenaryHub(wallet){
  const recommendation=recommendedSideJob(wallet);
  drawCall(el('hideout-recommendation-text'),{job:recommendation,advance});
  el('hideout-recommendation-action').hidden=!recommendation&&!advance;
- const bbsButton=el('hideout-bbs');if(bbsButton){const unread=requestMessages(wallet).filter(m=>!m.read).length;bbsButton.textContent='Portátil · BBS'+(unread?' · '+unread+' mensaje'+(unread===1?'':'s')+' nuevo'+(unread===1?'':'s'):'');const label=el('hub-open-comms').querySelector('.dock-text small');if(label)label.textContent=unread?'Radio y mensajes · '+unread+' nuevo'+(unread===1?'':'s'):'Radio y mensajes';}
+ const bbsButton=el('hideout-bbs');if(bbsButton){const unread=requestMessages(wallet).filter(m=>!m.read).length;const bbsStatus=bbsButton.querySelector('.comms-station-status');bbsStatus.textContent=unread?unread+' mensaje'+(unread===1?' nuevo':'s nuevos'):'Sin mensajes nuevos';bbsButton.toggleAttribute('data-unread',unread>0);const label=el('hub-open-comms').querySelector('.dock-text small');if(label)label.textContent=unread?'Radio y mensajes · '+unread+' nuevo'+(unread===1?'':'s'):'Radio y mensajes';}
  const chapter=el('hub-chapter'),chapterList=el('hub-chapter-progress');
  const label=board.kind==='main'?(board.cover?'ENCARGO ANÓNIMO':'CAPÍTULO '+String(board.stage+1).padStart(2,'0')+' / '+String(CAMPAIGN_STAGES.length).padStart(2,'0')+' · '+board.title):board.kind==='followup'?'EPÍLOGO · '+board.title:board.kind==='decision'?'DECISIÓN PENDIENTE':'EXPEDIENTE CERRADO';
  chapter.textContent=label;
@@ -1851,12 +1852,22 @@ el('open-contract-board').onclick=()=>openContracts();
  openStory=()=>showOperations(true);
  el('hideout-recommendation-action').onclick=()=>openContracts();
  const disposalButton=document.createElement('button');disposalButton.id='motel-dispose';disposalButton.type='button';disposalButton.textContent='Deshacerse de armas';disposalButton.onclick=()=>openAwayDisposal();el('hub-travel').after(disposalButton);
- const bbsButton=document.createElement('button');bbsButton.type='button';bbsButton.id='hideout-bbs';bbsButton.textContent='Portátil · BBS';
+ const station=(id,title,description,status='')=>{
+  const button=document.createElement('button');button.type='button';button.id=id;button.className='comms-station';
+  const art=document.createElement('span');art.className='comms-station-art';art.setAttribute('aria-hidden','true');
+  const copy=document.createElement('span');copy.className='comms-station-copy';
+  const name=document.createElement('strong');name.textContent=title;
+  const detail=document.createElement('span');detail.textContent=description;
+  copy.append(name,detail);
+  if(status){const badge=document.createElement('small');badge.className='comms-station-status';badge.textContent=status;copy.append(badge);}
+  button.append(art,copy);return button;
+ };
+ const bbsButton=station('hideout-bbs','Portátil · BBS','Mensajes, contactos y encargos de material','Sin mensajes nuevos');
  const bbs=createBrokerBbs({wallet:()=>readEconomy(deploymentStorage()),quote:(broker,kind,id,quantity)=>quoteSupplyRequest(deploymentStorage(),broker,kind,id,quantity),order:(broker,kind,id,expected)=>{const result=orderSupply(deploymentStorage(),broker,kind,id,expected);if(result.accepted)renderEconomyBalance();return result;},dismiss:broker=>{const result=dismissSupply(deploymentStorage(),broker);if(result.accepted)renderEconomyBalance();return result;},read:()=>{markSupplyMessagesRead(deploymentStorage());renderEconomyBalance();},openBroker:id=>brokerMarket.go(id),openCasebook:()=>casebook.open(),readCasebook:()=>campaignCasebook(readCampaign(deploymentStorage()),readEconomy(deploymentStorage())),focus:()=>{if(!document.querySelector('dialog[open]'))bbsButton.focus();}});
  bbsButton.onclick=()=>bbs.open();
- const casebookButton=document.createElement('button');casebookButton.type='button';casebookButton.id='hideout-casebook';casebookButton.textContent='Expedientes de la compañía';
+ const casebookButton=station('hideout-casebook','Expedientes de la compañía','Investigaciones, contratos y pruebas recuperadas');
  const casebook=createCampaignCasebookView({read:()=>({campaign:readCampaign(deploymentStorage()),wallet:readEconomy(deploymentStorage())}),launch:id=>openCaseJob(id),main:kind=>kind==='followup'?openCampaignFollowup():openCampaignStage(),decision:()=>showOperations(true,casebookButton),focus:()=>casebookButton.focus()});
- casebookButton.onclick=()=>casebook.open();el('story-dossier').append(casebookButton,bbsButton);
+ casebookButton.onclick=()=>casebook.open();document.querySelector('.comms-stations').append(bbsButton,casebookButton);
  el('hub-open-comms').hidden=false;
  const personnel=createPersonnelView(el,()=>({roster:readRoster(deploymentStorage()),career:readCareer(deploymentStorage()),wallet:readEconomy(deploymentStorage())}),{
   quote:id=>briefing&&!personnelResumeBlocked?quoteStoredCompanyHire(deploymentStorage(),id):{ok:false},
@@ -2296,7 +2307,7 @@ function premiumActor(p,hostile,fx){
  const idle=crewArt??(falling||p.downed?null:directionalIdlePose(key,pose,artAngle,idleSheets,hostile?p.profile?.id:undefined,family));
  const walk=falling||p.downed?null:directionalWalkPose(key,pose,artAngle,p.stride,walkSheets,family);
  const aim=falling||p.downed||hostile||!p.loadout||pose.frame!=='aim'?null:directionalAimPose(key,pose,artAngle,family,aimSheets);
- const squad=hostile?null:squadPose(squadArtKey(p),pose,artAngle,p.stride,squadSheets,{down:p.hp===0||!!p.downed,fall:falling?fx.fall:null,fx:{shooting:fx.shooting,recoil:fx.recoil,hit:fx.hit,dropping:postures(p,/^(crouch|sneak)/.test(pose.frame),visualTime,reducedMotion.matches)}});
+ const squad=hostile?null:squadPose(squadArtKey(p),pose,artAngle,p.stride,squadSheets,{down:p.hp===0||!!p.downed,fall:falling?fx.fall:null,fx:{shooting:fx.shooting,recoil:fx.recoil,reduced:reducedMotion.matches,hit:fx.hit,dropping:postures(p,/^(crouch|sneak)/.test(pose.frame),visualTime,reducedMotion.matches)}});
  const still=squad??aim??walk??idle;
  // Figures drawn only standing or crouching take their steps from that drawing.
  const step=motion.moving&&!motion.aiming&&!falling&&crewArt&&!crewArt.hand?gaits.pose(premiumScene,still.texture,still.frame,p.stride):null,directional=step?{...still,...step}:still;
@@ -2309,8 +2320,8 @@ function premiumActor(p,hostile,fx){
  if(fx.hit>0)sprite.setTint(0xffd0b6);else if(p.disguised)sprite.setTint(0xe8b98c);else sprite.clearTint();
  if(p.surrendered&&!p.stashed){gfx.lineStyle(2,0xf2efe2,.85);gfx.strokeCircle(p.x*S,p.y*S,20);}
  sprite.setDepth(p.hp===0&&!falling?.5:2);
- if(squad&&!falling){const held=squadWeapon(p,pose);if(held){heldWeapons.draw(p,{x:sprite.x,y:sprite.y,scale:held.pistol?.78:.95,angle,size:pose.size,held,hand:squad.hand,alpha:sprite.alpha,tint:fx.hit>0?0xffd0b6:null});}}
- if(crewArt&&!falling)heldWeapons.draw(p,{hand:crewArt.hand??null,...(crewArt.hand?heldInMotion(p,crewArt.raised):{}),x:sprite.x,y:sprite.y+(crewArt.low?.09*pose.size:0),angle,size:pose.size,tint:fx.hit>0?0xffd0b6:null});
+ if(squad&&!falling){const held=squadWeapon(p,pose);if(held){heldWeapons.draw(p,{x:sprite.x,y:sprite.y,scale:held.pistol?.78:.95,angle,size:pose.size,held,hand:squad.hand,recoil:reducedMotion.matches?0:fx.recoil,bodyRotation:sprite.rotation,alpha:sprite.alpha,tint:fx.hit>0?0xffd0b6:null});}}
+ if(crewArt&&!falling)heldWeapons.draw(p,{hand:crewArt.hand??null,recoil:reducedMotion.matches?0:fx.recoil,bodyRotation:sprite.rotation,...(crewArt.hand?heldInMotion(p,crewArt.raised):{}),x:sprite.x,y:sprite.y+(crewArt.low?.09*pose.size:0),angle,size:pose.size,tint:fx.hit>0?0xffd0b6:null});
  return true;
 }
 function premiumProp(id,frame,x,y,size,visible=true,bounds=null){

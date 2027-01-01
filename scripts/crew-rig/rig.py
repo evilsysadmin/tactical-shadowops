@@ -53,6 +53,10 @@ def curve(keys,p):  # periodic Catmull-Rom over 8 keys
     return .5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t**3)
 HIP=[32,14,-8,-26,-16,16,46,46];KNEE=[18,38,26,14,74,104,88,42];FOOT=[8,0,0,-34,-40,-20,0,12]
 def pose(name,p=0):
+    if name in ('firecycle','crouchfirecycle'):
+        prefix='crouch' if name.startswith('crouch') else ''
+        a,b=pose(prefix+'aim'),pose(prefix+'fire')
+        return {key:a[key]+(b[key]-a[key])*p for key in a}
     d=dict(lean=4,twist=0,hipL=6,kneeL=8,footL=0,hipR=-6,kneeR=6,footR=0,outL=7,outR=7,shL=-4,elL=22,abL=12,inL=0,shR=8,elR=48,abR=10,inR=18,head=0,air=0,roll=0,neck=0)
     if name=='run':
         q=p+4
@@ -143,7 +147,7 @@ def build(who,name,p=0):
         sh=up(.0,s*.165*w,.44);a=rd(d['sh'+k]);e=a+rd(d['el'+k]);ab=rd(d['ab'+k]);inn=rd(d['in'+k])
         ln2=ln*.0;E=sh+.27*np.array([sin(a),s*sin(ab)*abs(cos(a))+s*.02,-cos(a)*cos(ab)]);H=E+.25*np.array([sin(e)*cos(inn),-s*sin(inn),-cos(e)])
         if 'aim' in name or 'fire' in name:
-            back=.07 if 'fire' in name else 0;T=sh*0+up(0,0,.44)+np.array([.47-back,-.05,-.03+back*.9])+(np.array([.09,.03,-.035]) if k=='L' else 0)
+            back=.07*(p if name.endswith('firecycle') else 1) if 'fire' in name else 0;T=sh*0+up(0,0,.44)+np.array([.47-back,-.05,-.03+back*.9])+(np.array([.09,.03,-.035]) if k=='L' else 0)
             D=T-sh;q=min(np.linalg.norm(D),.518);D=D/np.linalg.norm(D);x=(.27**2-.25**2+q*q)/(2*q);hh=np.sqrt(max(0,.27**2-x*x));bend=np.array([0,s*.45,-1.]);bend-=D*bend.dot(D);bend/=np.linalg.norm(bend);E=sh+D*x+bend*hh;H=sh+D*q
         ball(sh,.075*w,L['sleeve']);cap(sh,E,.066*w,.054*w,L['sleeve']);cap(E,E+(H-E)*.86,.054*w,.043*w,L['sleeve']);ball(H,.044,L['hand']);ball(H+(H-E)*.14,.036,L['hand']);hand[k]=H+(H-E)*.12
     A=np.array(S);A[:,2]+=hz;return A,{k:v+[0,0,hz] for k,v in hand.items()}

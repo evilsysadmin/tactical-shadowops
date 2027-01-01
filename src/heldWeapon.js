@@ -38,10 +38,10 @@ export function heldInMotion(guard,raised){
 }
 // Where it goes for a figure of `size` facing `angle`. The field is seen from
 // above at a slant, so pointing up or down the screen foreshortens the weapon.
-export function heldPose(angle,size,raised){
+export function heldPose(angle,size,raised,recoil=0){
  const c=Math.cos(angle),s=Math.sin(angle),vx=c*(raised?1:.8),vy=s*.62+(raised?0:.5);
  const flip=c<-1e-6,scale=size/256*1.15;
- return {x:c*size*.09-s*size*.045,y:size*(-.05+s*.03+(raised?0:.03)),rotation:Math.atan2(vy,vx),flip,
+ return {x:c*size*.09-s*size*.045,y:size*(-.05+s*.03+(raised?0:.03)),rotation:Math.atan2(vy,vx)-(raised?c*recoil:0),flip,
   scaleX:scale*Math.max(.55,Math.min(1,Math.hypot(vx,vy))),scaleY:scale,behind:s<-.35,
   originX:HELD_CELL.gripX/HELD_CELL.w,originY:flip?1-HELD_CELL.gripY/HELD_CELL.h:HELD_CELL.gripY/HELD_CELL.h};
 }
@@ -54,12 +54,14 @@ export function createHeldWeapons(){
   },
   // Called once per frame before the figures: whoever is not drawn stays hidden.
   begin(){for(const sprite of sprites.values())sprite.setVisible(false);},
-  draw(guard,{x,y,angle,size,tint=null,held=heldWeapon(guard),alpha=1,scale=1,hand=null}){
+  draw(guard,{x,y,angle,size,tint=null,held=heldWeapon(guard),alpha=1,scale=1,hand=null,recoil=0,bodyRotation=0}){
    const sheet=held?.steel?'steel':'weapons';if(!held||!scene||!loaded.has(sheet))return;
    let sprite=sprites.get(guard);
    if(!sprite){sprite=scene.add.image(0,0,'premium-held-'+sheet,held.frame);sprites.set(guard,sprite);}
-   const p=heldPose(angle,size,held.raised);
-   sprite.setTexture('premium-held-'+sheet,held.frame).setOrigin(p.originX,p.originY).setFlipY(p.flip).setPosition(x+(hand?hand.x*size:p.x),y+(hand?hand.y*size:p.y)).setRotation(p.rotation).setScale(p.scaleX*scale,p.scaleY*scale).setDepth(p.behind?1.99:2.01).setAlpha(alpha).setVisible(true);
+   const p=heldPose(angle,size,held.raised,held.steel?0:recoil*(scale<.9?.20:.10));
+   const cos=Math.cos(bodyRotation),sin=Math.sin(bodyRotation);
+   const grip=hand?{x:(hand.x*cos-hand.y*sin)*size,y:(hand.x*sin+hand.y*cos)*size}:p;
+   sprite.setTexture('premium-held-'+sheet,held.frame).setOrigin(p.originX,p.originY).setFlipY(p.flip).setPosition(x+grip.x,y+grip.y).setRotation(p.rotation).setScale(p.scaleX*scale,p.scaleY*scale).setDepth(p.behind?1.99:2.01).setAlpha(alpha).setVisible(true);
    if(tint!==null)sprite.setTint(tint);else sprite.clearTint();
   },
   clear(){for(const sprite of sprites.values())sprite.destroy();sprites.clear();}

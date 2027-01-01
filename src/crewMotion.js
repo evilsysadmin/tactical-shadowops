@@ -1,5 +1,8 @@
 import {IDLE_DIRECTIONS,idleDirection} from './directionalIdle.js';
 import {CREW_HANDS} from './crewHands.js';
+import {FIRE_HANDS} from './fireHands.js';
+export const FIRE_SHEET='_fire_8x8';
+export const FIRE_CREW=Object.freeze(Object.keys(FIRE_HANDS));
 // The crew in motion: a full running cycle, sneaking steps and the stances
 // of a fight, all drawn from one articulated body so nobody changes shape
 // between them. Presentation only. Each sheet is eight headings by eight cells.
@@ -27,12 +30,15 @@ export function motionCell(pose,stride,{shooting=false,recoil=0,hit=0,dropping=f
 }
 // Where the right hand is, as a fraction of the figure's size from its centre.
 export function motionHand(key,cell,angle){
- const at=CREW_HANDS[key]?.[cell.sheet]?.[IDLE_DIRECTIONS.indexOf(idleDirection(angle))]?.[cell.col];
+ const hands=cell.sheet==='fire'?FIRE_HANDS[key]:CREW_HANDS[key]?.[cell.sheet];
+ const at=hands?.[IDLE_DIRECTIONS.indexOf(idleDirection(angle))]?.[cell.col];
  return at?{x:at[0]/1000,y:at[1]/1000}:null;
 }
 export function motionPose(key,pose,angle,stride,loaded,fx){
  if(!CREW_HANDS[key]||!Object.keys(MOTION_SHEETS).every(name=>loaded.has(key+'-'+name)))return null;
- const cell=motionCell(pose,stride,fx);
+ const low=/^(crouch|sneak)/.test(pose.frame);
+ const cycle=fx?.shooting&&!fx.reduced&&loaded.has(key+'-fire')&&FIRE_HANDS[key];
+ const cell=cycle?{sheet:'fire',col:(low?4:0)+Math.min(3,Math.max(0,Math.round((1-(fx.recoil??0))*3)))}:motionCell(pose,stride,fx);
  return {texture:'premium-crew-'+key+'-'+cell.sheet,frame:idleDirection(angle)+'-'+cell.col,rotation:0,crouched:/^(crouch|sneak)/.test(pose.frame),hand:motionHand(key,cell,angle)};
 }
 // Remembers when each one last went down or got up, in drawing time.

@@ -2,7 +2,7 @@ import {assetUrl} from './assetUrl.js';
 import {createDirectionalArtLoader} from './directionalArtLoading.js';
 import {activeWeapon} from './loadout.js';
 import {heldFrame} from './heldWeapon.js';
-import {MOTION_SHEETS,motionFrames,motionPose} from './crewMotion.js';
+import {MOTION_SHEETS,FIRE_CREW,FIRE_SHEET,motionFrames,motionPose} from './crewMotion.js';
 import {recruitmentContacts} from './mercenaryRecruitment.js';
 import {campaignServiceIdentity} from './campaignIdentity.js';
 // The crew as their portraits show them, in worn field clothes. The hands
@@ -20,10 +20,10 @@ export function squadArtKey(agent){
 export const portraitUrl=(key,root=(import.meta.env?.BASE_URL||'/')+'art/crew')=>!SQUAD_ART.includes(key)||FOUNDERS.includes(key)?null:assetUrl(root+'/'+key+'_portrait.webp');
 const SHEETS=Object.freeze({...MOTION_SHEETS,down:'_down'});
 export function squadArtTargets(root=(import.meta.env?.BASE_URL||'/')+'art/crew'){
- return SQUAD_ART.flatMap(key=>Object.entries(SHEETS).map(([pose,file])=>({key:key+'-'+pose,url:root+'/'+key+file+'.webp'})));
+ return SQUAD_ART.flatMap(key=>Object.entries(FIRE_CREW.includes(key)?{...SHEETS,fire:FIRE_SHEET}:SHEETS).map(([pose,file])=>({key:key+'-'+pose,url:root+'/'+key+file+'.webp'})));
 }
 export const squadFrames=(w,h)=>w===512&&h===512?[{name:'down',x:0,y:0,w,h}]:motionFrames(w,h);
-export const squadKeys=agents=>new Set((agents??[]).map(squadArtKey).flatMap(key=>Object.keys(SHEETS).map(pose=>key+'-'+pose)));
+export const squadKeys=agents=>new Set((agents??[]).map(squadArtKey).flatMap(key=>[...Object.keys(SHEETS),...(FIRE_CREW.includes(key)?['fire']:[])].map(pose=>key+'-'+pose)));
 export function loadSquadArt(scene,loaded,agents=[],ImageClass=globalThis.Image){
  return createDirectionalArtLoader(scene,{targets:squadArtTargets(),loaded,prefix:'premium-crew-',framesFor:squadFrames,keysForSquad:squadKeys,agents,ImageClass});
 }

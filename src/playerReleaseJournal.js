@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'balaclavas',kind:'new',text:'Pasamontañas en los mostradores: las cámaras que os graban la cara calientan la ciudad; con él, no. Si os para la policía con uno encima, mal asunto.'},
  {id:'gear-from-file',kind:'improvement',text:'En la ficha de cada mercenario equipáis o soltáis todo sin elegir misión: armas, chaleco, cargadores, cuchillo, botiquines y material.'},
  {id:'paper-real-hour',kind:'fix',text:'Cada encargo consume unas horas, también en casa, y el periódico cuenta el golpe a la hora local a la que entrasteis.'},
  {id:'search-furniture',kind:'new',text:'Registrad escritorios, archivadores y cajas con el menú del botón derecho: dinero, tarjetas, rondas y notas que conviene leer.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'one-paper-a-day',kind:'improvement',text:'Un periódico al día en cada ciudad, con crónicas más largas, y solo se lee allí. Desde las seis de la mañana, sale en el del día siguiente.'},
  {id:'site-floor-art',kind:'improvement',text:'Ocho materiales de suelo dan más identidad a aparcamientos, almacenes, hoteles, consulados, laboratorios, cuarteles y terrenos desérticos.'},
  {id:'security-guard-firing',kind:'improvement',text:'Vigilantes, escoltas, Mossos y Guardia Urbana estrenan posturas de apuntado y animaciones de disparo en ocho direcciones, también desde cobertura.'},
- {id:'mercenary-firing',kind:'improvement',text:'Los seis mercenarios contratables reciben nuevas posturas de apuntado y animaciones de disparo en ocho direcciones, también agachados.'},
 ]);

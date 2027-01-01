@@ -1,3 +1,4 @@
+import {masksWorn} from './balaclava.js';
 import {FERRAN,FERRAN_JOBS,ferranHeat,ferranOffered} from './ferran.js';
 import {told} from './jobTales.js';
 import {planFee} from './missionPlan.js';
@@ -380,7 +381,7 @@ export function bindSideJob(record,request,run,guns=[]){
  const job=sideJobOffers(record).find(j=>j.id===request?.id&&j.scenario===request?.scenario);
  const quote=job?sideJobQuote(record,job.id,request.terms??'standard'):null;
  const away=record.away?.city??null;
- const stop=quote&&!away?borderStop(job,guns,run,{fee:quote.fee,wit:request.border?.wit,craft:request.craft,heat:heatIn(state,job),cover:papersWorn(record)}):null;
+ const stop=quote&&!away?borderStop(job,guns,run,{fee:quote.fee,wit:request.border?.wit,craft:request.craft,heat:heatIn(state,job),cover:papersWorn(record),masks:masksWorn(record)}):null;
  const costs=quote?normalizeExpenses({...jobExpenses(job,guns,{...quote,away,wallet:record}),stop:stopCost(stop,request.border?.choice)},quote.fee):null;
  return quote?{ok:true,burn:!away&&jobRoute(job)?.watch>0?crossingBurn(stop,!!stop&&request.border?.choice==='talk'&&!stop.talked):0,state:{...history,...(job.conflictGroup?{commitments:{...history.commitments,[job.conflictGroup]:{id:job.id,run}}}:{}),active:{id:job.id,run,fee:quote.fee,...(quote.terms!=='standard'?{terms:quote.terms}:{}),...(costs?{costs}:{})}}}:{ok:false};
 }

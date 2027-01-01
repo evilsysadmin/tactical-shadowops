@@ -1,3 +1,4 @@
+import {MASK_PICTURE} from './balaclava.js';
 import {assetUrl} from './assetUrl.js';
 import {weaponDefinition} from './loadout.js';
 import {isWeaponIdentified} from './weaponInstances.js';
@@ -26,7 +27,7 @@ export function pocketsFor(item,carried){
  // One handgun each: at the hip beside a long gun, or in front on its own.
  return pistol(item.model)&&carried.primary&&!pistol(carried.primary)?['primary','secondary']:['primary'];
 }
-const gearPicture=id=>assetUrl((import.meta.env?.BASE_URL||'/')+'art/gear/'+(id==='jammer'?'phone':id)+'.webp');
+const gearPicture=id=>id==='mask'?MASK_PICTURE:assetUrl((import.meta.env?.BASE_URL||'/')+'art/gear/'+(id==='jammer'?'phone':id)+'.webp');
 export const magazinePicture=id=>assetUrl((import.meta.env?.BASE_URL||'/')+'art/gear/mag-'+magazineKind(id)+'.webp');
 const TABS=[['all','Todo'],['weapon','Armas'],['vest','Protección'],['magazine','Cargadores'],['accessory','Accesorios'],['kit','Material']];
 export function createLoadoutBoard({host,getSim,getIndex,getNames,getWallet,getChoices,getAssignments,figure,turnTo,give,stow,wear,partPlan,mount,spare,draw,supply,cupboard,doc=globalThis.document}){
@@ -127,7 +128,7 @@ export function createLoadoutBoard({host,getSim,getIndex,getNames,getWallet,getC
   const blade=blades.find(b=>b.id===belt.blade);
   // Small things along the belt. Each one is picked up, dropped and put back like a gun.
   supplies.append(slot('blade','Cuchillo',blade&&image(armorPicture(blade.kind)),blade?.name,null,blade&&{type:'blade',id:blade.id,from:'blade'}),
-   ...stores.map(s=>{const n=slot('supply-'+s.id,s.name,s.held?image(gearPicture(s.id)):null,s.held?s.name:undefined,s.held?node('b','pack-count','×'+s.held):null,s.held?{type:'supply',id:s.id,from:'supply-'+s.id}:undefined);n.title=s.name+' ×'+s.held;return n;}));
+   ...stores.map(s=>{const n=slot('supply-'+s.id,s.name,s.held?image(gearPicture(s.id)):null,s.held?s.name:undefined,s.held?node('b','pack-count','×'+s.held):null,s.held?{type:'supply',id:s.id,from:'supply-'+s.id}:undefined);n.title=s.note??s.name+' ×'+s.held;return n;}));
   const strips=['primary','secondary'].map(loops).filter(Boolean);
   person.replaceChildren(who,body,...strips,gun('primary','Arma principal'),parts3('primary'),gun('secondary','Al cinto'),parts3('secondary'),slot('vest','Protección',vest&&image(armorPicture(vest.kind)),vest?.name,vest&&node('span','pack-facts',vest.state),vest&&{type:'vest',id:vest.id,from:'vest'}),supplies);
   person.setAttribute('aria-label','Lo que lleva '+names[seat]);

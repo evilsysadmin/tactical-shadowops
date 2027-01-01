@@ -275,3 +275,8 @@ Record the authored artistic brief **before** requesting generation. Record the 
 - Context: `art/sets/villa.webp`, 1600×1200, 80 px a tile: floors, furniture over its own tiles, contact shadows and lamps; walls and doors transparent.
 - Generator: local ComfyUI, `sd_xl_base_1.0.safetensors`. Floors text-to-image, seed 11. Furniture image-to-image at denoise .55–.68 over top-down shapes drawn by `scripts/sets/block.py`; the plan is put together by `scripts/sets/villa.py`.
 - Context: `art/clients/rook-portrait.webp`, 384×384. SDXL base, text-to-image, seed 5; prompt "an intimidating 55 year old gangster, bald, short dark grey goatee, tattoo creeping above the collar…".
+
+## 2027-01-01 — The staff walk and run
+
+- Context: `art/enemies/<who>_gait.webp`, 1280×2560, eight by sixteen cells of 160 px, for dock_worker, hotel_staff, housekeeper, office_worker and secretary: eight headings of walk, then eight of run.
+- Generator: local ComfyUI, `sd_xl_base_1.0.safetensors`, image-to-image over the crew rig (`scripts/crew-rig/staff_batch.py`, `staff_compose.py`), seed 7.

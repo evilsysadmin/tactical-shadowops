@@ -4,6 +4,7 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'six-painted-sets',kind:'improvement',text:'Once escenarios más estrenan decorado: banco, hotel, muelles, garaje, centro comercial, laboratorio… Cada sala, amueblada con sentido.'},
  {id:'villa-set',kind:'improvement',text:'El chalé es ya una casa creíble: jardín con césped, cocina, comedor, garaje con coche y despacho. Más lugares en camino.'},
  {id:'hideout-halo',kind:'improvement',text:'En la guarida se ilumina el propio objeto que señaláis, sin puntitos. Rook estrena cara de pocos amigos.'},
+ {id:'staff-walk',kind:'improvement',text:'Camareros, limpiadoras, oficinistas y estibadores andan de verdad, y corren cuando huyen.'},
  {id:'thin-gloves',kind:'new',text:'Guantes finos por 3 €: sin ellos dejáis huellas en lo que tocáis. Con calor, la policía se fija en ellos.'},
  {id:'local-weather',kind:'new',text:'Cada ciudad tiene su fecha, su estación y su tiempo. La lluvia tapa ruido, la niebla frena a la policía y las tormentas retrasan vuelos.'},
  {id:'case-board',kind:'improvement',text:'Los expedientes son ahora un corcho con fotos y notas a mano: solo lo que tu equipo ha vivido.'},

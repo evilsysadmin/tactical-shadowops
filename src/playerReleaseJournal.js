@@ -4,7 +4,7 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'furniture-variants',kind:'improvement',text:'Los escenarios ganan doce muebles propios: bancos de laboratorio, mesas de vigilancia, armarios, cajas de carga y equipos de radio y servidores.'},
  {id:'away-nightstand',kind:'improvement',text:'Fuera de casa el almacén es la mesita del motel: lámpara, un trapo y solo lo que llevas. Sin panorama ni taller de la guarida; reparas con tu stock.'},
  {id:'briefing-dossier-fill',kind:'improvement',text:'En el briefing, la tarjeta de objetivo se estira como una página de dossier y llena la columna: se acabó el hueco oscuro entre el objetivo y la escuadra.'},
- {id:'lay-low-night',kind:'new',text:'Pasar la noche de perfil bajo enfría el calor de todas las ciudades sin operar: una opción para esperar a que baje la presión antes del siguiente golpe.'},
+ {id:'lay-low-night',kind:'new',text:'Pasar la noche de perfil bajo enfría el calor de todas las ciudades sin operar, pagando: más cuanto más os buscan. Una opción para esperar a que baje la presión antes del siguiente golpe.'},
  {id:'security-dog-motion',kind:'improvement',text:'Los perros de vigilancia trotan, persiguen, olfatean y atacan con nuevos sprites en ocho direcciones; las embestidas se leen mejor en combate.'},
  {id:'security-guard-firing',kind:'improvement',text:'Vigilantes, escoltas, Mossos y Guardia Urbana estrenan posturas de apuntado y animaciones de disparo en ocho direcciones, también desde cobertura.'},
  {id:'mercenary-firing',kind:'improvement',text:'Los seis mercenarios contratables reciben nuevas posturas de apuntado y animaciones de disparo en ocho direcciones, también agachados.'},

@@ -35,7 +35,7 @@ import {FRAME_SLIP,NAME_PRICE,frameHolds,gunOwner,ownerWords,sceneAfter} from '.
 import {gunHot,gunRecord,gunTale} from './gunPast.js';
 import {copAnswers,lookupsLeft,roadFile,LOOKUPS,CHECK_PRICE,TIP_PRICE,ROAD_PRICE,LAWYER,RAID_FLED,RAID_PAID,raidDue,raidLeaves,raidPrice,TRACED_HEAT,TRACED_REPUTATION,HEAT_MOST,crossing,heatGain,homewardAfter} from './heat.js';
 import {SIDE_JOBS,sideJobOffers,normalizeMercenary,bindSideJob,settleSideJob,grantCampaignTrust} from './mercenarySideJobs.js';
-import {layLowHeat,layLowLine} from './layLow.js';
+import {layLowHeat,layLowLine,layLowPrice} from './layLow.js';
 import {normalizeGadgetStock,tradeJammers,reserveJammers,normalizeJammerDeployment,recoverJammers} from './gadgetStock.js';
 import {planIdentification} from './equipmentIdentification.js';
 import {planWeaponNickname,planWeaponTag} from './equipmentNickname.js';
@@ -123,8 +123,10 @@ export function layLowNight(storage){
  const before=mercenary?.heat??{};
  if(!Object.keys(before).length)return {accepted:false,line:'Nada que enfriar. La noche pasa tranquila.'};
  const after=layLowHeat(before);
- const ok=writeEconomy(storage,{...record,mercenary:{...mercenary,heat:after}});
- return {accepted:ok,line:ok?layLowLine(before,after):'No se pudo guardar la noche.'};
+ const cost=layLowPrice(before);
+ if(record.balance<cost)return {accepted:false,line:'Esconderse cuesta '+cost+' € esta noche y en la caja no los hay.'};
+ const ok=writeEconomy(storage,{...record,balance:record.balance-cost,mercenary:{...mercenary,heat:after}});
+ return {accepted:ok,cost,line:ok?layLowLine(before,after)+' Gastados '+cost+' €.':'No se pudo guardar la noche.'};
 }
 // Dossier choices are committed through the existing account wallet transaction.
 export function commitHelixChoice(storage,expectedRun,choice){

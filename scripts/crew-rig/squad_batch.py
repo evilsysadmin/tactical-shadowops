@@ -1,5 +1,5 @@
 from rival_batch import *
-ACTS=('run','pose','sneak')
+ACTS=('walk','run','pose','sneak')
 # Seed 7 undresses, dyes or turns these round: painted again closer to the body.
 AGAIN={'vega':'run4 run5 sneak1','brick':'run1 run4 run5 pose1 sneak1 sneak2','lince':'run0 sneak0 sneak4','marea':'run1 sneak0 sneak7','sable':'sneak0 sneak2 sneak7'}
 SAY={'vega':('muted ochre scarf, dark olive tactical vest over a beige khaki long sleeve shirt','olive scarf, dark olive tactical vest over a pale khaki long sleeve shirt'),'brick':('black canvas vest over a grey knit sweater','black canvas vest over a thick grey wool sweater with full sleeves covering both arms'),
@@ -10,7 +10,7 @@ if __name__=='__main__':
     with Pool(2) as P:
         for who in(sys.argv[1:] or sorted(CREW,key=list(WHO).index)):
             J=[]
-            for act in ACTS:
+            for act in os.environ.get('ACTS',' '.join(ACTS)).split():
                 for d in range(8):
                     f=f'out/{who}_{act}_{d}.png'
                     if os.path.exists(f):continue

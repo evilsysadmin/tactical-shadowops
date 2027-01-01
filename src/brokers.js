@@ -108,7 +108,7 @@ export function brokerOffers(wallet,id){
  const requested=requestedOffer(wallet,id);if(requested)offers.unshift(requested);
  // Cold steel, off a chance of its own so the rest of the counter does not move.
  (broker.blades??[]).forEach((kind,n)=>{if(nexoDeliveryDraw(settled+1,900+BROKERS.indexOf(broker)*5+n)<.65)offers.push({id:broker.id+':b'+n+':0',kind:'blade',blade:kind,label:bladeDefinition(kind).name,price:price(bladeDefinition(kind).price*broker.markup)});});
- if(broker.masks)for(let n=normalizeMasks(wallet?.masks).owned;n<MASK.most;n++)offers.push({id:broker.id+':m0:'+n,kind:'mask',label:MASK.name,price:price(MASK.price*broker.markup)});
+ if(broker.masks&&normalizeMasks(wallet?.masks).owned<MASK.most)offers.push({id:broker.id+':m0:0',kind:'mask',label:MASK.name,price:price(MASK.price*broker.markup)});
  // Other people's names, for whoever deals in them. One at a time, and never a pair the crew already has.
  if(broker.papers){
   const held=normalizePapers(wallet?.papers).items.map(i=>i.kind),free=Object.keys(PEOPLE).filter(k=>!held.includes(k)),round=Math.floor(settled/PAPER_ROUND)+1,at=k=>nexoDeliveryDraw(round,980+BROKERS.indexOf(broker)*5+k);
@@ -161,7 +161,7 @@ export function buyFromBroker(wallet,id,offerId,expectedPrice){
  if(offer.price!==expectedPrice)return reject(wallet,'stale');
  if(!(wallet.balance>=offer.price))return reject(wallet,'funds');
  if(offer.request||offer.kind==='magazine')return buyMarketSupply(wallet,brokerById(id),offer,expectedPrice);
- const settled=settledOf(wallet),next={...wallet,balance:wallet.balance-offer.price,...(offer.yours?{resale:takeFromResale(wallet,offer.yours.id).resale}:{brokerVisits:{settled,taken:[...(normalizeBrokerVisits(wallet.brokerVisits,settled)?.taken??[]),offer.id]}}),brokerTies:tiesAfterTrade(wallet,id,settled)};
+ const settled=settledOf(wallet),next={...wallet,balance:wallet.balance-offer.price,...(offer.yours?{resale:takeFromResale(wallet,offer.yours.id).resale}:{brokerVisits:{settled,taken:[...(normalizeBrokerVisits(wallet.brokerVisits,settled)?.taken??[]),...(offer.kind==='mask'?[]:[offer.id])]}}),brokerTies:tiesAfterTrade(wallet,id,settled)};
  if(offer.kind==='ammo')next.ammoStock=mergeAmmoStock(wallet.ammoStock,{[offer.lot]:AMMO_BOX_ROUNDS});
  else if(offer.kind==='blade'){const blades=addBlade(wallet.blades,offer.blade);if(!blades)return reject(wallet,'armor-full');next.blades=blades;}
  else if(offer.kind==='mask'){const masks=addMask(wallet.masks);if(!masks)return reject(wallet,'armor-full');next.masks=masks;}

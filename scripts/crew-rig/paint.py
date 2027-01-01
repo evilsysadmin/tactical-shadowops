@@ -54,6 +54,12 @@ WHO.update({
 'militia_c':'militia fighter, bearded man with black hair, denim jacket, tan trousers, brown boots',
 'warlord':'warlord, man with a red beret, olive military coat, olive trousers, black boots',
 'zealot':'hooded cultist fighter, man with a black head wrap, long black coat, grey trousers, brown boots, brown gloves'})
+STAFF={'dock_worker':'dock worker, heavyset bearded man, yellow safety helmet, bright orange work jacket, blue jeans, brown work boots',
+'hotel_staff':'hotel bellboy, heavyset man with short brown hair and a short beard, dark red knitted cardigan over a white shirt, black bow tie, dark grey trousers, polished black shoes',
+'housekeeper':'hotel housekeeper, heavyset woman with dark hair in a low bun, teal green long sleeve tunic, dark grey leggings, white sneakers',
+'office_worker':'office worker, heavyset man with short brown hair, glasses and a short beard, light blue shirt with a beige tie, grey brown trousers, brown leather shoes',
+'secretary':'office secretary, heavyset woman with shoulder length red hair, purple blazer, dark grey trousers, black shoes'}
+WHO.update(STAFF)
 CREW={'vega','echo','brick','bruma','lince','lumen','marea','sable'}
 def view(who,d):return VIEW[d] if who in CREW else VIEW[d].replace(', backpack visible','')
 ACT={'walk':'walking calmly, walk animation cycle','run':'running fast, sprint animation cycle','sneak':'sneaking crouched, stealth walk animation cycle','pose':'combat stances, standing, aiming with both hands, kneeling on one knee'}

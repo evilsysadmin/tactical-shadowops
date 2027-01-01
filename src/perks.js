@@ -21,4 +21,4 @@ export const weaponRange=a=>Math.round(activeWeapon(a.loadout).range*roundEffect
 export const costsAsCrouched=a=>!!a.crouch&&!has(a,'ghost');
 
 // Canonical AP movement stance; carrying and dragging override all benefits.
-export const movementStanceFor=a=>a.dragging!=null||a.carrying!=null?'drag':costsAsCrouched(a)?stealthMovementStance(a.skills):false;
+export const movementStanceFor=a=>a.dragging!=null||a.carrying!=null?'drag':costsAsCrouched(a)?stealthMovementStance(a.skills):!a.crouch&&a.gait==='walk'?'walk':false;

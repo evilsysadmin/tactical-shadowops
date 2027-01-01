@@ -184,7 +184,8 @@ export function drawEnvironment(g,sim,S,{materials=false}={}){
   if(materials){
    // Retain a little of the room palette under the texture and preserve
    // all authored lighting and collision overlays.
-   g.material(floorMaterial(kind,x,y,cell(x,y)==='+'),bx,by,S,S,.72);
+   const door=cell(x,y)==='+';
+   if(door||!g.siteMaterial?.(scenario?.id,kind,bx,by,S,S,.72))g.material(floorMaterial(kind,x,y,door),bx,by,S,S,.72);
   }
   g.fillStyle(detail,tileNoise(x,y)*.08);g.fillRect(bx,by,S,S);
   for(const {rect:[u,v,mw,mh],color,alpha} of surfaceWear(kind,x,y,S)){g.fillStyle(color,alpha);g.fillRect(bx+u,by+v,mw,mh);}

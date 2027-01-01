@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'lighter-hideout',kind:'improvement',text:'La guarida y el briefing van mucho más ligeros: el ordenador trabaja menos y se calienta menos.'},
  {id:'wide-map-view',kind:'fix',text:'En los mapas anchos la cámara abre más cerca y os sigue: las fichas ya no tapan a la escuadra al empezar.'},
  {id:'crew-talk',kind:'new',text:'Vega y Echo se hablan en voz baja durante la misión: del frío, del perro, del susto. Cada cual a su manera.'},
  {id:'recruit-faces',kind:'improvement',text:'Los reclutas estrenan retrato, con la misma luz que Vega y Echo.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'raised-view',kind:'improvement',text:'Los escenarios ganan relieve: muros, puertas y muebles se levantan del suelo en todos los mapas. El primero estrena además decorado.'},
  {id:'two-days-off',kind:'new',text:'En la enfermería se puede descansar dos días: cura heridas y enfría el heat, pero los encargos con prisa no esperan.'},
  {id:'big-night',kind:'new',text:'Rook prepara una noche grande en un banco. Los recados previos son opcionales, pero cómo salgan se nota. Y quien dejáis marchar puede volver.'},
- {id:'first-screens-fit',kind:'improvement',text:'El briefing vuelve a caber entero en pantalla y cada encargo enseña bien la foto del sitio.'},
 ]);

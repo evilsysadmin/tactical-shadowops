@@ -143,7 +143,7 @@ import {mountSitePhotos,sitePhoto} from './siteArt.js';
 import {renderNewFaces} from './newFaces.js';
 import {arrivalScene,getawayScene} from './vanScenes.js';
 import {playVanScene} from './vanSceneView.js';
-import {blame,readEditions,today,pressDay,foldPaper,papersIn,keepLastNight,lastNight,readLastNight,streetWitnesses,witnessBark,dailyEditions,pressEdition} from './lastNight.js';
+import {blame,clockTime,readEditions,today,pressDay,foldPaper,papersIn,keepLastNight,lastNight,readLastNight,streetWitnesses,witnessBark,dailyEditions,pressEdition} from './lastNight.js';
 import {openNewspaper,openPressDrawer} from './newspaper.js';
 import './debriefSheet.css';
 import {renderServiceFile} from './serviceFile.js';
@@ -160,7 +160,7 @@ import {gunOwner} from './framing.js';
 import {openRaid} from './raidDialog.js';
 import {openTravel,openedCrate} from './travelDialog.js';
 import {renderWhereabouts} from './whereabouts.js';
-import {MOTELS} from './travel.js';
+import {HOME_ZONE,MOTELS,ZONES} from './travel.js';
 import {assetUrl as artUrl} from './assetUrl.js';
 import {patrolsLate} from './ferran.js';
 import {looseEnd} from './looseEnds.js';
@@ -244,7 +244,7 @@ import {coverLabel,drawCoverShield,bracedAngle} from './coverSpot.js';
 import {createBrokerMarket} from './brokerMarketView.js';
 import {BROKERS,brokerById,brokerIn,newBrokers} from './brokers.js';
 import {FACE_WORDS,faceById,faceLine,faceTonight,plantFace} from './oldFaces.js';
-import {gameNow,jobHours} from './gameClock.js';
+import {gameNow,jobHours,startedAt,wallClock} from './gameClock.js';
 import {drawerCash,drawerValuables} from './rummage.js';
 import {DOZE_SIGHT,nightTonight,plantNight} from './nightEvents.js';
 import {HEIST_LABELS,heistsAt,heistStatus,plantHeists} from './heist.js';
@@ -1601,7 +1601,9 @@ function showReport(){
  renderFieldOverview(report);
  debrief.hidden=false;
  vanScene(getawayScene(report,scenario.id,economyRun),true);
- if(committed.result.accepted)keepLastNight(deploymentStorage(),lastNight(report,{scenario:scenario.id,job:sideJob,run:committed.result.record.settled,police:!!sim.state.police?.arrived,witnesses:streetWitnesses(sim.state.guards),at:pressDay(gameNow(committed.result.record,-jobHours(committed.result.record,sideJob))),trail:committed.result.record.mercenary?.trail}));
+ // The hour the crew went in, by the clock of that town.
+ const began=wallClock(ZONES[jobSite(sideJob)?.city]??HOME_ZONE,startedAt(committed.result.record,sideJob,sim.state.startedAt??Date.now()));
+ if(committed.result.accepted)keepLastNight(deploymentStorage(),lastNight(report,{scenario:scenario.id,job:sideJob,run:committed.result.record.settled,police:!!sim.state.police?.arrived,witnesses:streetWitnesses(sim.state.guards),at:pressDay(began),time:clockTime(began),trail:committed.result.record.mercenary?.trail}));
  setReportBackground(debrief,true);
  debrief.querySelector('.report-body').scrollTop=0;
  // Announce the result before the next action. A repeated Enter after
@@ -1736,7 +1738,7 @@ function goPlaces(city=null){
 }
 function deploySquad(unarmedAccepted=false,border=null){if(comeHome())return;if(!briefing||selectingMission||el('mission-briefing').dataset.preparationStep!=='equipment')return;if(legacyRealtimeBlocked){window.alert('No se pudo archivar la misión antigua. No se sobrescribirá.');return;}if(!deploymentRosterReady()||!deploymentStockStatus(readEconomy(deploymentStorage()).equipmentUnits,captureDeployment(sim)).ok){renderEconomyBalance();return;}const infiltration=infiltrationPlans.get(sim);if(infiltration&&(!sim.canConfigureArmory()||!infiltrationEntryClear(sim,infiltration))){window.alert('El plan de infiltración no puede aplicarse. Revisa las posiciones de entrada.');return;}const wallet=readEconomy(deploymentStorage()),gadgetPlan=jammerDeploymentPlan(wallet,sim.state.mode,jammerSelection());if(!gadgetPlan.ok||!sideJobAllowed(wallet)||currentScenarioLock(wallet)){renderEconomyBalance();return;}if(sideJob&&!mercenaryMedicalMatches(wallet,sim.state.agents)){refreshChangedContractHealth(wallet);return;}const warning=sideJob&&sideJobConflictWarning(sideJob.id);if(warning&&unarmedAccepted!==true&&!window.confirm(warning+' ¿Confirmar despliegue?'))return;const roundNeeds=drawsWarehouseRounds()?deploymentRoundNeeds(sim.state.agents,sim.state.difficulty,planMagazines(sim.state.agents,wallet,carriedSerials(sim,wallet)).plan):[],roundPlan=planLoads(wallet.ammoStock,roundNeeds,chosenLoads(roundNeeds),rememberedLoads(roundNeeds));const unarmed=unarmedOperatives(roundNeeds,roundPlan.allocated,drawsWarehouseRounds()?sim.state.agents:[]);if(unarmed.length&&unarmedAccepted!==true){confirmUnarmed(unarmed,()=>deploySquad(true));return;}
  const wit=crewWit(),craft=crewCraft(deploymentStorage()),stop=sideJob&&!border&&!wallet.away?borderStop(sideJob,carriedGuns(captureDeployment(sim)),wallet.issued+1,{fee:sideJobQuote(wallet,sideJob.id,sideTerms).fee,wit,craft,heat:heatIn(wallet.mercenary,sideJob),cover:papersWorn(wallet)}):null;if(stop){if(!document.getElementById('border-stop'))meetPatrol(stop,choice=>{if(choice==='talk')markPractised(deploymentStorage(),sim.state.agents,'talk',{next:true});if(carriedGuns(captureDeployment(sim)).length)markPractised(deploymentStorage(),sim.state.agents,'smuggle',{next:true});deploySquad(true,choice);});return;}
- chosenMagazineLoads.clear();const launch=beginEconomyRunWithStock(deploymentStorage(),roundPlan.selection,wallet.issued,captureDeployment(sim),gadgetPlan.quantity,gadgetPlan.allocation,sideJob?{id:sideJob.id,scenario:sideJob.scenario,terms:sideTerms,craft,...(border?{border:{choice:border,wit}}:{})}:undefined,sideJob?mercenaryMedicalStamp(wallet):undefined,companyDeploymentRequest()||undefined);if(!launch.accepted){if(launch.reason==='medical-stale'){refreshChangedContractHealth(launch.record);return;}window.alert('No se pudo reservar el equipo para la operación. Revisa el almacén y el guardado.');return;}if(infiltration)applyInfiltrationPlan(sim,infiltration);sim.state.agents.forEach((a,i)=>{a.jammers=gadgetPlan.allocation[i]?1:0;});applyReservedIdentification(sim,launch.record);applySquadArmor(sim.state.agents,launch.record.armor);applyBlades(sim.state.agents,launch.record.blades);briefing=false;economyRun=launch.id;fieldWeaponIdentities=captureFieldWeaponIdentities(launch.record,economyRun);plantHeists(sim.state,missionHeists(launch.record));if(campaignStage===null&&!followupId)plantFace(sim.state,faceTonight(launch.record,sideJob,launch.record.issued));if(sideJob)plantNight(sim.state,nightTonight(sideJob,launch.record.issued));stampDeploymentTraits(sim,launch.record,economyRun);sim.sealDeployment();applyDeploymentRounds(sim.state.agents,roundNeeds,roundPlan.loads);if(reliableAmmoForAutomation()){sim.state.reliableAmmo=true;sim.state.combatRollSeed=11848;}applyCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents,campaignMedkitRecipient);clearPreview();frameClock.reset(performance.now());lastStatus='';sync();writeSave();focusGame();vanScene(arrivalScene(sideJob,scenario.id,economyRun,gameNow(launch.record,jobHours(launch.record,sideJob))),false);}
+ chosenMagazineLoads.clear();const launch=beginEconomyRunWithStock(deploymentStorage(),roundPlan.selection,wallet.issued,captureDeployment(sim),gadgetPlan.quantity,gadgetPlan.allocation,sideJob?{id:sideJob.id,scenario:sideJob.scenario,terms:sideTerms,craft,...(border?{border:{choice:border,wit}}:{})}:undefined,sideJob?mercenaryMedicalStamp(wallet):undefined,companyDeploymentRequest()||undefined);if(!launch.accepted){if(launch.reason==='medical-stale'){refreshChangedContractHealth(launch.record);return;}window.alert('No se pudo reservar el equipo para la operación. Revisa el almacén y el guardado.');return;}if(infiltration)applyInfiltrationPlan(sim,infiltration);sim.state.agents.forEach((a,i)=>{a.jammers=gadgetPlan.allocation[i]?1:0;});applyReservedIdentification(sim,launch.record);applySquadArmor(sim.state.agents,launch.record.armor);applyBlades(sim.state.agents,launch.record.blades);briefing=false;economyRun=launch.id;fieldWeaponIdentities=captureFieldWeaponIdentities(launch.record,economyRun);plantHeists(sim.state,missionHeists(launch.record));if(campaignStage===null&&!followupId)plantFace(sim.state,faceTonight(launch.record,sideJob,launch.record.issued));sim.state.startedAt=Date.now();if(sideJob)plantNight(sim.state,nightTonight(sideJob,launch.record.issued));stampDeploymentTraits(sim,launch.record,economyRun);sim.sealDeployment();applyDeploymentRounds(sim.state.agents,roundNeeds,roundPlan.loads);if(reliableAmmoForAutomation()){sim.state.reliableAmmo=true;sim.state.combatRollSeed=11848;}applyCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents,campaignMedkitRecipient);clearPreview();frameClock.reset(performance.now());lastStatus='';sync();writeSave();focusGame();vanScene(arrivalScene(sideJob,scenario.id,economyRun,gameNow(launch.record,jobHours(launch.record,sideJob))),false);}
 const papersHere=(wallet=readEconomy(deploymentStorage()))=>papersIn(pressDays(wallet),wallet.away?.city??HOME.city);
 function morningPaper(wallet){return tellDay(papersHere(wallet).fresh);}
 // Today's paper goes to the drawer once it has been read.

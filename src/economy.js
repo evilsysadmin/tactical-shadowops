@@ -1,4 +1,4 @@
-import {jobHours,normalizeClock,tripHours} from './gameClock.js';
+import {nightHours,normalizeClock,tripHours} from './gameClock.js';
 import {normalizeBallisticEvidence,missionBallisticRows,settleBallisticEvidence} from './ballisticEvidence.js';
 import {BETRAN_RECON_PRICE,betranReconJobs,normalizeBetranRecon,betranReconMatches} from './betranRecon.js';
 import {normalizeTemporaryHire,releaseTemporaryHire} from './temporaryHire.js';
@@ -287,7 +287,7 @@ function settleRun(storage,id,report,contract,sideJobContext,personnelAgents,rec
  const rounds=recoverMissingSnapshot?{ok:true,stock:record.ammoStock,returned:0}:returnCarriedRounds(record.ammoStock,drawn,report.roundsCarried);
  if(!rounds.ok)return {accepted:false,record,payment:null};
  // There and back again: the road takes its hours whether the job went well or not.
- const road=2*jobHours(record,SIDE_JOBS.find(j=>j.id===record.mercenary?.active?.id));
+ const road=nightHours(record,SIDE_JOBS.find(j=>j.id===record.mercenary?.active?.id));
  const next={...record,...(road?{clock:normalizeClock(record.clock)+road}:{}),...delivery,nexoSpecialOffer:nextSpecialOffer(record,id,report,delivery.nexoReputation),equipmentUnits,weaponInstances:serviced,balance:record.balance+payment.total,settled:id,...(record.mercenaryFinance?{mercenaryFinance:finance.finance}:{}),...(record.mercenary||patron.talked?{mercenary:patron.state}:{}),ammoStock:rounds.stock};delete next.jammerDeployment;delete next.roundDeployment;
  delete next.personnelDeployment;
  // The investigation advances once per settled operation. Its casework retains

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {SIDE_JOBS} from '../src/mercenarySideJobs.js';
-import {readEditions,MOST_EDITIONS,foldPaper,keepLastNight,lastNight,pressStory,readLastNight,streetWitnesses,witnessBark,dailyEditions,papersIn,pressDay,pressEdition} from '../src/lastNight.js';
+import {readEditions,MOST_EDITIONS,foldPaper,keepLastNight,lastNight,pressStory,readLastNight,streetWitnesses,witnessBark,dailyEditions,dayPart,papersIn,pressDay,pressEdition} from '../src/lastNight.js';
 const store=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)};};
 const night=(facts,more={})=>lastNight({success:true,shots:0,neutralized:0,...facts},{scenario:'warehouse-v1',run:3,...more});
 test('the front page matches what happened',()=>{
@@ -86,4 +86,13 @@ test('a paper is read only in the town where it happened, and waits there unread
  assert.equal(at(2,'Barcelona').fresh,null);assert.equal(at(2,'Barcelona').old.length,1);assert.equal(readLastNight(s,2).read,undefined,'the other one has not been read');
  assert.equal(at(2,'Valencia').fresh.front.run,2);foldPaper(s,2,at(2,'Valencia').fresh);assert.equal(at(2,'Valencia').fresh,null);
  on(3,'hotel-v1');const again=at(3,'Barcelona').fresh;assert.deepEqual([again.front.run,...again.inside.map(n=>n.run)],[1,3],'another job the same day: a second look at the same paper');
+});
+test('the paper tells the hour the crew went in, and calls the day by its name',()=>{
+ const all=s=>[s.headline,s.lead,s.quote,s.note?.text,...s.story].join(' ');
+ for(const extra of [{},{alarm:true},{police:true},{ghost:true},{alarm:true,success:false}])for(let run=1;run<8;run++){
+  const tell=time=>all(pressStory(night({shots:extra.ghost?0:9,...extra},{run,time})));
+  const day=tell('18:43');assert.ok(day.includes('18:43'),day);assert.doesNotMatch(day,/madrugada|anoche|nocturno|noche de sirenas|toda la noche|hasta el amanecer/,day);
+  assert.ok(tell('01:05').includes('Era la 1:05'));assert.doesNotMatch(tell('01:05'),/anoche/);assert.doesNotMatch(tell('23:10'),/madrugada/);
+ }
+ assert.equal(dayPart('05:59'),'dawn');assert.equal(dayPart('06:00'),'morning');assert.equal(dayPart('99:00'),null);assert.ok(all(pressStory(night({shots:9},{run:3}))).includes('Era tarde'));
 });

@@ -100,7 +100,7 @@ import {policeCountdown,policeOutcome} from './police.js';
 import {planCountdown,planObjective,planMark,planHaul,planResult} from './missionPlan.js';
 import {siegeDone,siegeHolder,siegeLabel} from './siege.js';
 import {intimidateLabel} from './intimidate.js';
-import {isHeld} from './heldRival.js';
+import {ASKS,isHeld} from './heldRival.js';
 import {normalizeDifficulty,difficultyRecordSuffix,difficultyLabel,extractionCountdown} from './difficulty.js';
 import {contractOutcome,readContractRecord,writeContractRecord,recordContractOutcome,contractRecordLabel,contractContactDebrief} from './contracts.js';
 import Phaser from 'phaser';
@@ -761,6 +761,7 @@ function contextActions(index,wx,wy){
  else if(body>=0&&dragPlan&&(!isHeld(s.guards[body])||planHaul(s)&&s.guards[body]===planMark(s))){const mine=dragPlan.guard===body;out.push({id:'drag',label:planHaul(s)&&s.guards[body]===planMark(s)?'Llevarse a '+s.plan.name:'Arrastrar cuerpo',detail:detail(mine?dragPlan:out_of_reach(dragPlan),'Agachado y más lento'),ok:dragPlan.ok&&mine,run:commit(()=>sim.drag(index))});}
  const awake=body>=0&&isHeld(s.guards[body])?sim.previewKnockout(index,body):null;
  if(awake)out.push({id:'knockout',label:'Dejarlo inconsciente',detail:detail(awake,'Sigue despierto'),ok:awake.ok,run:commit(()=>sim.knockout(index,body))});
+ if(awake&&!s.guards[body].asked)for(const [what,words] of Object.entries(ASKS)){const q=sim.previewAsk(index,body,what);if(q&&q.reason!=='already')out.push({id:'ask-'+what,label:words.label,detail:detail(q,words.note),ok:q.ok,run:commit(()=>sim.ask(index,body,what))});}
  const last=body>=0?sim.previewFinish?.(index,body):null;
  if(last&&canBeFinished(s.guards[body]))out.push({id:'finish',label:'Rematar',detail:detail(last,last.with==='blade'?'En silencio, con '+last.blade:last.with?'Un tiro. Se oirá':''),ok:last.ok,run:commit(()=>sim.finish(index,body))});
  const searchFor=dragPlan?.action==='drop'?dragPlan.guard:body;
@@ -2318,7 +2319,7 @@ function drawSecurity(s,geometry){
  // filled teal = an operative inside, amber = a body stowed inside.
  for(const h of s.hideSpots||[]){const x=(h.x+.3)*S,y=(h.y-.34)*S;gfx.fillStyle(0x0b141a,.85);gfx.fillCircle(x,y,6);if(h.body!=null){gfx.fillStyle(0xe6c578,.9);gfx.fillCircle(x,y,3.5);}else if(h.occupant!=null){gfx.fillStyle(0x8fd3c4,.95);gfx.fillCircle(x,y,3.5);}else{gfx.lineStyle(1.5,0x8fd3c4,.8);gfx.strokeCircle(x,y,3.5);}}
  // A mark on whatever can still be gone through, once somebody is close to it.
- if(s.phase==='active')for(const d of s.drawers||[]){if(d.open||!s.agents.some(a=>a.hp>0&&Math.hypot(a.x-d.x,a.y-d.y)<=2.6))continue;const x=(d.x-.3)*S,y=(d.y-.34)*S;gfx.fillStyle(0x0b141a,.85);gfx.fillCircle(x,y,6);gfx.lineStyle(1.5,0xf3c873,.9);gfx.strokeRect(x-3,y-2.5,6,5);gfx.lineBetween(x-1,y,x+1,y);}
+ if(s.phase==='active')for(const d of s.drawers||[]){if(d.open||!d.told&&!s.agents.some(a=>a.hp>0&&Math.hypot(a.x-d.x,a.y-d.y)<=2.6))continue;const x=(d.x-.3)*S,y=(d.y-.34)*S;gfx.fillStyle(0x0b141a,.85);gfx.fillCircle(x,y,6);gfx.lineStyle(1.5,0xf3c873,.9);gfx.strokeRect(x-3,y-2.5,6,5);gfx.lineBetween(x-1,y,x+1,y);}
  for(const d of sim.doors.values())if(d.locked)drawSecurityHardware(gfx,'lock',{x:d.x+.5,y:d.y+.5},S);
  // Downloaded patrol data: each living guard's loop as a thin dashed route.
  if(s.security.patrolsRevealed)for(const g of s.guards){if(g.hp<=0||g.outside)continue;const pts=g.points.map(([px,py])=>({x:(px+.5)*S,y:(py+.5)*S}));for(let i=0;i<pts.length;i++){const p=pts[i],q=pts[(i+1)%pts.length];if(pts.length===2&&i===1)break;const len=Math.hypot(q.x-p.x,q.y-p.y),n=Math.max(1,Math.floor(len/10));gfx.lineStyle(1.5,0xff9a75,.55);for(let k=0;k<n;k+=2){const t0=k/n,t1=Math.min(1,(k+1)/n);gfx.lineBetween(p.x+(q.x-p.x)*t0,p.y+(q.y-p.y)*t0,p.x+(q.x-p.x)*t1,p.y+(q.y-p.y)*t1);}}}

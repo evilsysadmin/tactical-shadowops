@@ -15,7 +15,7 @@ test('the Biolab copy opens Black Ledger from a routine contract, no reputation 
 test('a fresh account without the copy still waits for reputation and announces no plot',()=>{
  assert.deepEqual(campaignLocked(fresh,{mercenary:{reputation:3}}),{reputation:3,required:CAMPAIGN_REPUTATION});
  assert.doesNotMatch(campaignThread(fresh,{mercenary:{reputation:3}}),/Biolab|Black Ledger/);
- assert.equal(campaignCasebook(null,{issued:0,settled:0,mercenary:{reputation:3}}).main.title,'Canal pendiente');
+ assert.deepEqual(campaignCasebook(null,{issued:0,settled:0,mercenary:{reputation:3}}).main.rows,[]);
 });
 test('street reputation brings an anonymous contact that looks like just another job',()=>{
  assert.equal(campaignLocked(fresh,namedWallet),null);

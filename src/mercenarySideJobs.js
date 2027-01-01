@@ -1,4 +1,6 @@
+import {jobSite} from './worldMap.js';
 import {masksWorn} from './balaclava.js';
+import {glovesOdd} from './gloves.js';
 import {FERRAN,FERRAN_JOBS,ferranHeat,ferranOffered} from './ferran.js';
 import {told} from './jobTales.js';
 import {planFee} from './missionPlan.js';
@@ -6,6 +8,7 @@ import {normalizeFaces,rememberFaces} from './oldFaces.js';
 import {finishItem,isGhostly,normalizeTouch,priced,recordTouch} from './companyRate.js';
 import {crossingBurn,papersWorn} from './passports.js';
 import {borderStop,stopCost} from './borderStop.js';
+import {wasTaken,withRush} from './rushJobs.js';
 import {normalizeBlamed,normalizeFramed,normalizeNamed,normalizeScene} from './framing.js';
 import {heatIn,normalizeHeat,normalizeHomeward,normalizeChecked,normalizeTraced,settleHeat,trailFor,normalizeLookups} from './heat.js';
 import {normalizeTrail} from './linkedCases.js';
@@ -276,7 +279,12 @@ export function normalizeMercenary(raw,issued,settled){
 // Away from home, only the work of that town, and nobody pays for a trip.
 export const jobIsHere=(record,job)=>!record?.away||jobRoute(job)?.city===record.away.city;
 // What is on offer already carries the price the company can ask for.
-export function sideJobOffers(record){const state=normalizeMercenary(record?.mercenary,record?.issued,record?.settled);return [...allOffers(record),...oddJobs(record)].filter(j=>jobIsHere(record,j)).map(j=>priced(state,j));}
+export function sideJobOffers(record){const state=normalizeMercenary(record?.mercenary,record?.issued,record?.settled);return [...allOffers(record),...oddJobs(record)].filter(j=>jobIsHere(record,j)).map(j=>withRush(record,priced(state,j)));}
+// Work that can be lost without cutting a story short.
+export function rushable(record){
+ const funded=record?.mercenaryFinance?.advance?.id;
+ return sideJobOffers(record).filter(j=>!j.odd&&!j.branch&&!j.encore&&!j.storyCase&&!j.conflictGroup&&!j.message&&j.client!==FERRAN&&j.id!==funded&&!opensMore(j)&&(record?.mercenary?.reputation??0)>=j.minReputation);
+}
 // One at a time, and another one after every operation. An advance keeps its own.
 const ODD=SIDE_JOBS.filter(j=>j.odd);
 // Each time an errand comes round it is another story.
@@ -287,7 +295,7 @@ export function oddJobs(record){
 function allOffers(record){
  const state=normalizeMercenary(record?.mercenary,record?.issued,record?.settled);
  const brute=isBrute(state.conduct),ghosts=!brute&&isGhostly(state),funded=record?.mercenaryFinance?.advance?.id;
- const remaining=SIDE_JOBS.filter(j=>!j.odd&&(j.encore?state.encore?.kind===j.encore&&state.encore.client===j.client||j.id===funded:true)&&(!!j.encore||brute||!(j.brute||j.gentle)||j.id===funded)&&(ghosts||!j.message||j.id===funded)&&(!state.closed?.[j.id]||j.retryable&&!state.closed[j.id].success)&&!(j.conflictGroup&&state.commitments?.[j.conflictGroup])&&helixFollowupAvailable(state.story,j)&&ferranOffered(j,record)&&(!j.requiresCompletedJob||state.closed?.[j.requiresCompletedJob]?.success===true)&&(!j.requiresPredecessorIntel||state.closed?.[j.requiresCompletedJob]?.intelSecured===true));
+ const remaining=SIDE_JOBS.filter(j=>!j.odd&&(j.id===funded||!wasTaken(record,j.id))&&(j.encore?state.encore?.kind===j.encore&&state.encore.client===j.client||j.id===funded:true)&&(!!j.encore||brute||!(j.brute||j.gentle)||j.id===funded)&&(ghosts||!j.message||j.id===funded)&&(!state.closed?.[j.id]||j.retryable&&!state.closed[j.id].success)&&!(j.conflictGroup&&state.commitments?.[j.conflictGroup])&&helixFollowupAvailable(state.story,j)&&ferranOffered(j,record)&&(!j.requiresCompletedJob||state.closed?.[j.requiresCompletedJob]?.success===true)&&(!j.requiresPredecessorIntel||state.closed?.[j.requiresCompletedJob]?.intelSecured===true));
  // Typecast: a brute is called for rough work. Now and then, or when there is
  // none left, one ordinary contract turns up as a chance to be seen otherwise.
  if(brute){
@@ -337,7 +345,7 @@ export function recommendedSideJob(record){
 export const deskSize=reputation=>3+Math.floor(Math.max(0,Math.min(100,reputation||0))/15);
 export function deskJobs(record){
  const all=sideJobOffers(record),room=deskSize(record?.mercenary?.reputation),funded=record?.mercenaryFinance?.advance?.id,active=record?.mercenary?.active?.id;
- const chosen=new Set([...featuredSideJobs(record),recommendedSideJob(record),...all.filter(j=>j.branch||j.id===funded||j.id===active)].filter(Boolean).map(j=>j.id));
+ const chosen=new Set([...featuredSideJobs(record),recommendedSideJob(record),...all.filter(j=>j.branch||Number.isFinite(j.rush)||j.id===funded||j.id===active)].filter(Boolean).map(j=>j.id));
  const rivals=all.filter(j=>j.conflictGroup),pool=all.filter(j=>!j.conflictGroup&&!j.odd&&j.client!==FERRAN);
  // Two patrons after the same file are always read side by side.
  for(const group of new Set(rivals.map(j=>j.conflictGroup))){const pair=rivals.filter(j=>j.conflictGroup===group);if(pair.some(j=>chosen.has(j.id))||chosen.size+pair.length<=room)for(const j of pair)chosen.add(j.id);}
@@ -381,7 +389,7 @@ export function bindSideJob(record,request,run,guns=[]){
  const job=sideJobOffers(record).find(j=>j.id===request?.id&&j.scenario===request?.scenario);
  const quote=job?sideJobQuote(record,job.id,request.terms??'standard'):null;
  const away=record.away?.city??null;
- const stop=quote&&!away?borderStop(job,guns,run,{fee:quote.fee,wit:request.border?.wit,craft:request.craft,heat:heatIn(state,job),cover:papersWorn(record),masks:masksWorn(record)}):null;
+ const stop=quote&&!away?borderStop(job,guns,run,{fee:quote.fee,wit:request.border?.wit,craft:request.craft,heat:heatIn(state,job),cover:papersWorn(record),masks:masksWorn(record),gloves:glovesOdd(record,jobSite(job)?.city)}):null;
  const costs=quote?normalizeExpenses({...jobExpenses(job,guns,{...quote,away,wallet:record}),stop:stopCost(stop,request.border?.choice)},quote.fee):null;
  return quote?{ok:true,burn:!away&&jobRoute(job)?.watch>0?crossingBurn(stop,!!stop&&request.border?.choice==='talk'&&!stop.talked):0,state:{...history,...(job.conflictGroup?{commitments:{...history.commitments,[job.conflictGroup]:{id:job.id,run}}}:{}),active:{id:job.id,run,fee:quote.fee,...(quote.terms!=='standard'?{terms:quote.terms}:{}),...(costs?{costs}:{})}}}:{ok:false};
 }

@@ -1178,6 +1178,13 @@ body[data-deployment=selection] #mission-selection .hideout-dock button:is(:hove
 @media(prefers-reduced-motion:no-preference){
  body[data-deployment=selection] #mission-selection .hideout-dock button,body[data-deployment=selection] #mission-selection .hideout-dock button::after,body[data-deployment=selection] #mission-selection .hideout-dock .dock-icon{transition:background .16s,opacity .16s,transform .2s ease,stroke .16s,filter .16s}
 }
+/* Rooms and crew share one line, spread over the whole bar. */
+@media(min-width:1100px){
+ body[data-deployment=selection] #mission-selection .hideout-dock{flex-wrap:nowrap;justify-content:space-between;gap:4px}
+ body[data-deployment=selection] #mission-selection .hideout-dock .dock-rooms{flex:1 1 auto;flex-wrap:nowrap;justify-content:space-between;min-width:0}
+ body[data-deployment=selection] #mission-selection .hideout-dock .dock-crew{flex:none;flex-wrap:nowrap}
+ body[data-deployment=selection] #mission-selection .hideout-dock button{padding-inline:clamp(4px,.6vw,14px);gap:8px;white-space:nowrap}
+}
 @media(max-width:1279px){body[data-deployment=selection] #mission-selection .hideout-dock .dock-crew .dock-text{display:none}body[data-deployment=selection] #mission-selection .hideout-dock .dock-crew button{padding:6px}}
 @media(max-width:1099px){body[data-deployment=selection] #mission-selection .hideout-dock .dock-rooms .dock-text small{display:none}}
 /* The scene answers the dock: the object glows and names itself. */

@@ -161,6 +161,7 @@ function chronicle(night,{where,city,dead,down,out,shots,n}){
 const HOT=Object.freeze(['Bangkok','Dubái','Buenos Aires','Asunción','Sahel']);
 const FACES=Object.freeze(['moustache','fringe','bald','curls']);
 function arrestNote(name,where,who){
+ if(/^los /.test(who))return {from:'Última hora',text:name+(/^Los /.test(name)?' apuntan':' apunta')+' a '+who+' por lo ocurrido en '+where+'. Los casquillos coinciden con los de otros ajustes de cuentas. En su local nadie ha querido hablar.',call:null};
  return {from:'Última hora',text:name+(/^Los /.test(name)?' han detenido':' ha detenido')+' a '+who+' como presunto autor de lo ocurrido en '+where+'. Un arma hallada en el lugar lo relaciona con otros casos. Él lo niega todo.',call:null};
 }
 function pressNote(kind,name,where,down,n,seen,dead=0,out=0,linked=''){

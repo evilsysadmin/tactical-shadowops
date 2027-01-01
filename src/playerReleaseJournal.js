@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'blame-a-gang',kind:'new',text:'Los casquillos también acusan: con el calibre adecuado, una noche ruidosa puede acabar en la cuenta de una banda.'},
  {id:'raid-signs',kind:'improvement',text:'La redada se ve venir: coches en la calle, el riesgo en la guarida y las armas que os quitarían. Si salís por detrás, podéis salvar una.'},
  {id:'balaclavas',kind:'new',text:'Pasamontañas en los mostradores: las cámaras que os graban la cara calientan la ciudad; con él, no. Si os para la policía con uno encima, mal asunto.'},
  {id:'gear-from-file',kind:'improvement',text:'En la ficha de cada mercenario equipáis o soltáis todo sin elegir misión: armas, chaleco, cargadores, cuchillo, botiquines y material.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'dead-or-alive',kind:'new',text:'Encargos de captura: vivo, hay que arrastrarlo hasta la salida; muerto, basta una foto. En Europa un muerto vale mucho menos.'},
  {id:'mission-plans',kind:'new',text:'Diez encargos distintos: volar un sitio y salir a tiempo, escapar de una encerrona y dar con un hombre antes de que se marche.'},
  {id:'one-paper-a-day',kind:'improvement',text:'Un periódico al día en cada ciudad, con crónicas más largas, y solo se lee allí. Desde las seis de la mañana, sale en el del día siguiente.'},
- {id:'site-floor-art',kind:'improvement',text:'Ocho materiales de suelo dan más identidad a aparcamientos, almacenes, hoteles, consulados, laboratorios, cuarteles y terrenos desérticos.'},
 ]);

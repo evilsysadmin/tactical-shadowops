@@ -34,7 +34,8 @@ import {knownCarriers,parcelLost,parcelQuote} from './courier.js';
 import {travelPasses,MAX_BAGS,awayFrom,normalizeAway,packBags,travelQuote,unpackBags} from './travel.js';
 import {CONTACTS,contactIn,contactPrice} from './cityContacts.js';
 import {MONTH,normalizeRentPaid,payRent,lightsOut} from './upkeep.js';
-import {FRAME_SLIP,NAME_PRICE,frameHolds,gunOwner,ownerWords,sceneAfter} from './framing.js';
+import {encounterTier} from './encounterTier.js';
+import {FRAME_SLIP,GANG_COOLS,GANG_SLIP,NAME_PRICE,gangHolds,hitGang,frameHolds,gunOwner,ownerWords,sceneAfter} from './framing.js';
 import {gunHot,gunRecord,gunTale} from './gunPast.js';
 import {copAnswers,lookupsLeft,roadFile,LOOKUPS,CHECK_PRICE,TIP_PRICE,ROAD_PRICE,LAWYER,RAID_FLED,RAID_PAID,raidDue,raidLeaves,raidPrice,TRACED_HEAT,TRACED_REPUTATION,HEAT_MOST,crossing,heatGain,homewardAfter} from './heat.js';
 import {SIDE_JOBS,sideJobOffers,normalizeMercenary,bindSideJob,settleSideJob,grantCampaignTrust} from './mercenarySideJobs.js';
@@ -307,7 +308,7 @@ function settleRun(storage,id,report,contract,sideJobContext,personnelAgents,rec
   const before=new Set((record.weaponInstances?.items??[]).map(i=>i.serial)),sent=binding?deploymentSerials(binding):[];
   const fired=[...new Set([...evidence.legacy,...evidence.rows.map(row=>row.serial)])];
   next.mercenary={...next.mercenary,...homewardAfter(site,next.mercenary,id,{fired:[],carried:[...sent,...(serviced?.items??[]).map(i=>i.serial).filter(s=>!before.has(s))]})};
-  const scene=sceneAfter({run:id,city,heat:heatGain(site,report),items:serviced?.items??[],fired,report,mercenary:next.mercenary});if(scene)next.mercenary.scene=scene;
+  const scene=sceneAfter({run:id,city,heat:heatGain(site,report),items:serviced?.items??[],fired,report,mercenary:next.mercenary,hit:hitGang(encounterTier({sideJob:site,reputation:record.mercenary?.reputation??0,scenario:site.scenario}))});if(scene)next.mercenary.scene=scene;
   if(jobRoute(site)?.watch>0)next.papers=usePapers(record.papers,nightBurn(heatGain(site,report)));
   if(staying)delete next.mercenary.homeward;
  }
@@ -621,6 +622,16 @@ export function leaveAtScene(storage,run,serial){
  const road=homeward&&!(held&&homeward.city===scene.city)&&bags.length?{...homeward,serials:bags,...(homeward.city===scene.city?{heat:Math.min(HEAT_MOST,homeward.heat+FRAME_SLIP)}:{})}:null;
  const mercenary={...rest,...(past.length?{trail:past}:{}),...(Object.keys(warm).length?{heat:warm}:{}),...(marks.length?{traced:marks}:{}),...(held||framed.length?{framed:held?[...framed,gunOwner(gun).id]:framed}:{}),...(road?{homeward:road}:{})};
  return save({...withoutGuns(record,new Set([serial])),mercenary},{gun,held});
+}
+// Nobody's gun, only cases of the right kind and a word in the right bar. If it
+// holds the night goes to that gang, cases and all; if not, they look harder.
+export function blameGang(storage,run){
+ const record=readEconomy(storage),reject=reason=>({accepted:false,reason,record}),old=record.mercenary?.scene;if(!old?.gang||old.run!==run)return reject('stale');
+ const {scene,heat={},blamed={},...rest}=record.mercenary,held=gangHolds(scene,blamed),warm={...heat},now=Math.max(0,Math.min(HEAT_MOST,(warm[scene.city]??0)+(held?-GANG_COOLS:GANG_SLIP)));
+ if(now)warm[scene.city]=now;else delete warm[scene.city];
+ const mercenary={...rest,...(Object.keys(warm).length?{heat:warm}:{}),blamed:{...blamed,[scene.gang]:(blamed[scene.gang]??0)+1}},evidence=held?(record.ballisticEvidence??[]).filter(row=>row.run!==run||row.city!==scene.city):record.ballisticEvidence;
+ const clean=sanitizeEconomy({...record,mercenary,ballisticEvidence:evidence});
+ return clean.weaponInstances&&writeEconomy(storage,clean)?{accepted:true,record:clean,held,gang:scene.gang}:reject('storage');
 }
 export function crossHome(storage,run,dumped=[],handed=[]){
  const record=readEconomy(storage),home=record.mercenary?.homeward,reject=reason=>({accepted:false,reason,record});

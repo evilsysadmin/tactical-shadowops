@@ -80,7 +80,7 @@ import {renderSquadStock} from './squadStockView.js';
 import {createNexoServices} from './nexoServices.js';
 import {jammerDeploymentPlan,jammerRecoveryEvidence,lootedJammerRecovery} from './gadgetStock.js';
 import {loadMarketBackdrop} from './art.js';
-import {discardAwayWeapons,homewardGuns,sceneGuns,leaveAtScene,choosePapers,tradeWithNexo,decideLooseEnd,settleRent,travelTo,travelHome,changeBlade,changeMask,changeSupply,crewCraft,crewGunsmith,repairShopKnown,changeArmor,commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,lostContractRecoveryStatus,recoverLostContract,corruptContractRecoveryStatus,recoverCorruptContract,identifyEquipmentUnit,maintainEquipmentUnit,renameEquipmentUnit,changeMagazines,tagEquipmentUnit,upgradeEquipmentUnit,convertEquipmentCaliber,quoteMercenaryTreatment,treatMercenary,readMercenaryClinicPatients,quoteStoredCompanyHire,signStoredCompanyHire,readCompanyBriefing,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,tradeWithBroker,sellWeaponUnit,crossHome,raidFacts,settleRaid,recordCampaignTrust,layLowNight} from './economy.js';
+import {discardAwayWeapons,homewardGuns,sceneGuns,leaveAtScene,blameGang,choosePapers,tradeWithNexo,decideLooseEnd,settleRent,travelTo,travelHome,changeBlade,changeMask,changeSupply,crewCraft,crewGunsmith,repairShopKnown,changeArmor,commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,lostContractRecoveryStatus,recoverLostContract,corruptContractRecoveryStatus,recoverCorruptContract,identifyEquipmentUnit,maintainEquipmentUnit,renameEquipmentUnit,changeMagazines,tagEquipmentUnit,upgradeEquipmentUnit,convertEquipmentCaliber,quoteMercenaryTreatment,treatMercenary,readMercenaryClinicPatients,quoteStoredCompanyHire,signStoredCompanyHire,readCompanyBriefing,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,tradeWithBroker,sellWeaponUnit,crossHome,raidFacts,settleRaid,recordCampaignTrust,layLowNight} from './economy.js';
 import {readAudioPreferences,writeAudioPreferences,audioChannelEnabled} from './audioPreferences.js';
 import {planMagazines,changeSpares} from './magazines.js';
 import {deploymentRoundNeeds,applyDeploymentRounds,deploymentRoundSummary,unarmedOperatives,carriedRoundsEvidence} from './deploymentRounds.js';
@@ -156,7 +156,7 @@ import {papersWorn} from './passports.js';
 import {heatIn} from './heat.js';
 import {rideHome} from './homewardDialog.js';
 import {openFrameScene} from './frameDialog.js';
-import {gunOwner} from './framing.js';
+import {GANGS,gunOwner} from './framing.js';
 import {openRaid} from './raidDialog.js';
 import {openTravel,openedCrate} from './travelDialog.js';
 import {renderWhereabouts} from './whereabouts.js';
@@ -1732,7 +1732,7 @@ function openAwayDisposal(){
 function comeHome(then=()=>{}){
  const record=readEconomy(deploymentStorage());if(!briefing||['homeward','raid','frame-scene'].some(id=>document.getElementById(id)))return false;
  const scene=record.mercenary?.scene,left=scene?sceneGuns(record):[];
- if(left.length){openFrameScene({scene,guns:left,leave:serial=>{const r=leaveAtScene(deploymentStorage(),scene.run,serial);if(r.accepted&&r.held)blame(deploymentStorage(),scene.run,gunOwner(r.gun).name);tone(r.accepted?300:125);return r;},done:()=>{restoreFiniteDeployment(sim,readDeployment(deploymentStorage()),readEconomy(deploymentStorage()));writeDeployment(deploymentStorage(),sim);lastStatus='';sync();if(!comeHome(then))then();}});return true;}
+ if(left.length||scene?.gang){openFrameScene({scene,guns:left,blamed:record.mercenary.blamed,gang:()=>{const r=blameGang(deploymentStorage(),scene.run);if(r.accepted&&r.held)blame(deploymentStorage(),scene.run,GANGS[r.gang].name);tone(r.accepted?300:125);return r;},leave:serial=>{const r=leaveAtScene(deploymentStorage(),scene.run,serial);if(r.accepted&&r.held)blame(deploymentStorage(),scene.run,gunOwner(r.gun).name);tone(r.accepted?300:125);return r;},done:()=>{restoreFiniteDeployment(sim,readDeployment(deploymentStorage()),readEconomy(deploymentStorage()));writeDeployment(deploymentStorage(),sim);lastStatus='';sync();if(!comeHome(then))then();}});return true;}
  if(!record.mercenary?.homeward)return policeAtTheDoor(record,then);
  rideHome(record,{craft:crewCraft(deploymentStorage()),papers:id=>choosePapers(deploymentStorage(),id),cross:(dumped,sold)=>{const guns=homewardGuns(readEconomy(deploymentStorage())).filter(g=>!dumped.includes(g.serial)&&!sold?.includes(g.serial)).length,r=crossHome(deploymentStorage(),record.mercenary.homeward.run,dumped,sold);if(r.accepted&&!r.caught&&guns&&markPractised(deploymentStorage(),sim.state.agents,'smuggle'))career=readCareer(deploymentStorage());return r;},done:()=>{restoreFiniteDeployment(sim,readDeployment(deploymentStorage()),readEconomy(deploymentStorage()));writeDeployment(deploymentStorage(),sim);renderEconomyBalance();lastStatus='';sync();then();}});return true;
 }

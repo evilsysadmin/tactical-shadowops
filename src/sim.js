@@ -24,6 +24,7 @@ import {intelAvailable,intelWindowNotice,extendIntelWindow,startIntelWindowOnPri
 import {activePowerEvent,powerEventNotice,startPowerEventOnIntel} from './ambientEvent.js';
 import {RUMMAGE_REACH,createDrawers,drawerPiece,findName,noteText,validDrawers} from './rummage.js';
 import {DOZE_SIGHT,advanceNight,dozes,nightHush} from './nightEvents.js';
+import {advanceBreaks,breakHearing,breakSight,onBreak} from './guardBreaks.js';
 import {skyHush} from './weather.js';
 import {leavePrint} from './gloves.js';
 import {geometryFromMap} from './geometry.js';
@@ -396,7 +397,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   for(const g of state.guards){
    if(g.hp>0&&alertedByNoise(kind)&&heardAt(radius,dist(g,p),geometry.soundPath(g,p)))g.alerted=true;
    if(g===skip||g.hp<=0||g.outside||g.engaged||g.mode==='combat'||g.mode==='suspect')continue;
-   const d=dist(g,p);if(!heardAt(radius,d,geometry.soundPath(g,p)))continue;
+   const d=dist(g,p);if(!heardAt(radius*breakHearing(g),d,geometry.soundPath(g,p)))continue;
    // Close protection answers gunfire by going to what it guards.
    const post=turnMode&&!state.eliminateAll&&!state.rescueOnly&&!state.plan&&alertedByNoise(kind)&&guardsObjective(g,state.carrier)&&path(g,objective)?.length?{...objective}:p;
    g.mode='investigate';g.lastSeen=post;g.searchTime=Math.max(g.searchTime||0,NOISE_SEARCH);g.route=path(g,post)||[];g.heard=state.noiseCount;
@@ -1329,7 +1330,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   notify(a.name+': uniforme puesto. Solo te descubren de cerca.');return true;
  }
  function blowCover(a,why){if(!a.disguised)return;a.disguised=false;notify(a.name+': '+why);}
- function sees(g,a){if(g.dog)return dogSees(g,a,{sight,clearSight});if(g.hp===0||a.hp===0||a.hidden!=null)return false;const d=dist(g,a),ang=Math.atan2(a.y-g.y,a.x-g.x);if(passes(a,d)||g.dozing&&d>DOZE_SIGHT)return false;return d<=detectRange(a,g)&&Math.abs(Math.atan2(Math.sin(ang-g.angle),Math.cos(ang-g.angle)))<.62&&clearSight(g,a);}
+ function sees(g,a){if(g.dog)return dogSees(g,a,{sight,clearSight});if(g.hp===0||a.hp===0||a.hidden!=null)return false;const d=dist(g,a),ang=Math.atan2(a.y-g.y,a.x-g.x);if(passes(a,d)||g.dozing&&d>DOZE_SIGHT||d>breakSight(g))return false;return d<=detectRange(a,g)&&Math.abs(Math.atan2(Math.sin(ang-g.angle),Math.cos(ang-g.angle)))<.62&&clearSight(g,a);}
  // Read-only snapshot of current sight lines. This uses the same guard and
  // camera eligibility as detection, including smoke, disguises and power.
  function currentWatch(){
@@ -1823,6 +1824,8 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   huntSquad([g]);
  }
  // What nobody planned for tonight.
+ // Nobody stops for a cigarette in a doorway, nor right next to one.
+ const breakRound=()=>advanceBreaks(state,{fits:g=>![...doors.values()].some(d=>dist(g,center(d.x,d.y))<1.3),sight});
  const nightRound=()=>advanceNight(state,{exit,reach:(g,p)=>!!path(g,p)?.length,zones:((api?.level??api?.scenario)?.zones??[]).map(z=>z.kind)});
  function planRound(){
   const step=advancePlan(state),plan=state.plan;if(!step)return;
@@ -2161,6 +2164,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
     if(g.searchTime>0){g.angle+=dt*1.8;continue;}
     g.mode="patrol";g.route=[];g.lastSeen=null;g.checked=null;
    }
+   if(turnMode&&onBreak(g)){g.route=[];const mate=state.guards[g.break.with];if(mate)g.angle=Math.atan2(mate.y-g.y,mate.x-g.x);continue;}
    if(!g.route.length){g.route=path(g,center(...g.points[g.index]))||[];g.index=(g.index+1)%g.points.length;}
    move(g,(state.lockdown?LOCKDOWN.patrolSpeed:1.15)*paceFactor(g),dt);
   }
@@ -2182,7 +2186,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(turnMode&&state.phase==='active'){
    state.turn.remaining=Math.max(0,state.turn.remaining-dt);
    if(state.turn.stage==='action'&&!state.agents.some(a=>a.route.length)&&state.turn.remaining<=1e-8){state.turn.stage='player';resolveStrikes();}
-   if(state.turn.stage==='enemy'&&state.turn.remaining<=1e-8&&!(state.turn.order&&beginBlock(state.turn.slot+1))){makeRoom();state.turn.stage='player';state.turn.round++;pressSquad();raidRound();siegeRound();policeRound();planRound();tailRound();if(state.phase!=='active')return;hunterRound();heldRound();for(const camera of state.security.sensors)if(camera.jamRounds>0)camera.jamRounds--;if(expireExtraction())return;for(const g of state.guards){expireGuardDisruption(g,state.turn.round);if(g.tacticalStep){g.route=[];g.tacticalStep=null;}}bleedRound();const order=initiativeOrder(state.agents,state.guards);if(order){state.turn.order=order;state.turn.slot=0;for(const a of state.agents)a.ap=0;}else{delete state.turn.order;delete state.turn.slot;for(const a of state.agents){a.ap=roundActionPoints(a);a.overwatch=false;}}const wounded=state.agents.filter(a=>woundApPenalty(a)).map(a=>a.name);notify('Turno '+state.turn.round+(order?': se actúa por velocidad.':': AP restaurados.')+(wounded.length?' Heridas graves (-1 AP): '+wounded.join(', ')+'.':''));if(--state.radio.next<=0){state.radio.next=RADIO.rounds;radioCheck();}const intelNotice=intelWindowNotice(state);if(intelNotice)notify(intelNotice);const powerNotice=powerEventNotice(state);if(powerNotice&&!state.night?.some(e=>e.id==='blackout'&&e.began===state.turn.round))notify(powerNotice);for(const line of nightRound())notify(line);for(const c of state.smokes)c.left--;state.smokes=state.smokes.filter(c=>c.left>0);for(const a of state.agents)if(a.downed&&state.phase==='active'&&--a.bleed<=0)bleedOut(a);if(order&&state.phase==='active')beginBlock(0);}
+   if(state.turn.stage==='enemy'&&state.turn.remaining<=1e-8&&!(state.turn.order&&beginBlock(state.turn.slot+1))){makeRoom();state.turn.stage='player';state.turn.round++;pressSquad();breakRound();raidRound();siegeRound();policeRound();planRound();tailRound();if(state.phase!=='active')return;hunterRound();heldRound();for(const camera of state.security.sensors)if(camera.jamRounds>0)camera.jamRounds--;if(expireExtraction())return;for(const g of state.guards){expireGuardDisruption(g,state.turn.round);if(g.tacticalStep){g.route=[];g.tacticalStep=null;}}bleedRound();const order=initiativeOrder(state.agents,state.guards);if(order){state.turn.order=order;state.turn.slot=0;for(const a of state.agents)a.ap=0;}else{delete state.turn.order;delete state.turn.slot;for(const a of state.agents){a.ap=roundActionPoints(a);a.overwatch=false;}}const wounded=state.agents.filter(a=>woundApPenalty(a)).map(a=>a.name);notify('Turno '+state.turn.round+(order?': se actúa por velocidad.':': AP restaurados.')+(wounded.length?' Heridas graves (-1 AP): '+wounded.join(', ')+'.':''));if(--state.radio.next<=0){state.radio.next=RADIO.rounds;radioCheck();}const intelNotice=intelWindowNotice(state);if(intelNotice)notify(intelNotice);const powerNotice=powerEventNotice(state);if(powerNotice&&!state.night?.some(e=>e.id==='blackout'&&e.began===state.turn.round))notify(powerNotice);for(const line of nightRound())notify(line);for(const c of state.smokes)c.left--;state.smokes=state.smokes.filter(c=>c.left>0);for(const a of state.agents)if(a.downed&&state.phase==='active'&&--a.bleed<=0)bleedOut(a);if(order&&state.phase==='active')beginBlock(0);}
   }
  }
  function abortMission(){

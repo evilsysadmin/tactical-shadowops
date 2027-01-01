@@ -5,7 +5,7 @@ import {jobSite} from './worldMap.js';
 import {linkedTowns} from './linkedCases.js';
 import {ferranPrint} from './ferran.js';
 import {longShots} from './heat.js';
-import {dullNews,obituary} from './errands.js';
+import {dullNews,obituary,wreck} from './errands.js';
 import {faceById} from './oldFaces.js';
 import {forceOf} from './policeForce.js';
 // What the town reads the next morning. Papers, people and events are made up.
@@ -44,7 +44,7 @@ export function readLastNight(store,settled){
  try{const v=JSON.parse(store?.getItem(LAST_NIGHT_KEY)??'null');return v?.version===1&&v.run===settled&&typeof v.scenario==='string'?v:null;}catch{return null;}
 }
 export function keepLastNight(store,night){try{if(night){
- const earlier=filed(store).find(v=>v.run<night.run);if(earlier?.deed==='poison')night={...night,obit:{right:!earlier.wrongCup}};
+ const earlier=filed(store).find(v=>v.run<night.run);if(earlier?.deed==='poison')night={...night,obit:{right:!earlier.wrongCup}};else if(earlier?.deed==='accident')night={...night,obit:{right:true,wreck:true}};
  store?.setItem(LAST_NIGHT_KEY,JSON.stringify(night));fileEdition(store,night);}return !!night;}catch{return false;}}
 // Every front page is kept, newest first. A new game starts again from its
 // first night, so anything filed from there on belonged to somebody else.
@@ -137,7 +137,7 @@ function writeStory(raw,job=null){
  if(plan&&PLAN_NEWS[plan]&&!(night.ghost&&dead)){const told=PLAN_NEWS[plan](where,night);headline=pick(told.headlines,n);lead=told.lead+' '+(plan==='sabotage'&&!down&&!out?'No hubo heridos':hurt)+'.'+(night.police?' Las patrullas llegaron a tiempo de intercambiar disparos.':'');quote=pick(told.quotes,n);}
  const seen=whole(night.witnesses)>0||night.police===true;
  // A deed nobody noticed is not news. Whoever was seen or heard still is.
- const unseen=night.deed&&night.success&&night.ghost&&!down&&!out,obit=night.obit?[obituary(night.obit.right===true,n)]:[];
+ const unseen=night.deed&&night.success&&night.ghost&&!down&&!out,obit=night.obit?[night.obit.wreck===true?wreck(n):obituary(night.obit.right===true,n)]:[];
  if(unseen)return {kind:'nothing',city,paper:PAPERS[city]??'El Matinal',...dullNews(n),story:[pick(BRIEFS,n+2),pick(BRIEFS,n+7)],scenario:night.scenario,run:n,...editionDate(night.at),number:8120+n,weather:paperSky(city,night.at,n),note:null,faces:[],briefs:[...obit,CAT[(n-1)%CAT.length],pick(BRIEFS,n)]};
  return {kind,city,paper:PAPERS[city]??'El Matinal',headline,lead,quote,story:chronicle(night,{where,city,dead,down,out,shots,n}),scenario:night.scenario,run:n,...editionDate(night.at),number:8120+n,weather:paperSky(city,night.at,n),
   note:ferranPrint(job,night)??(night.blamed?arrestNote(forceOf(city).name,where,String(night.blamed).slice(0,40)):pressNote(kind,forceOf(city).name,where,down,n,seen,dead,out,typeof night.linked==='string'?night.linked.slice(0,24):'')),faces:seen&&!night.blamed?[pick(FACES,n),pick(FACES,n+1)]:[],briefs:[...obit,CAT[(n-1)%CAT.length],pick(BRIEFS,n),...(obit.length?[]:[pick(BRIEFS,n+5)])]};

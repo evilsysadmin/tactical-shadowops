@@ -6,7 +6,7 @@ import {missionReport} from '../src/report.js';
 import {SWOOPS,handsOn,planBriefing,planCountdown,planDone,planObjective,planPlaces,planResult,validPlan} from '../src/missionPlan.js';
 import {contractFulfilled,contractRequirements} from '../src/mercenaryContractRequirements.js';
 import {pickContextDevice} from '../src/contextTarget.js';
-const jobs=SIDE_JOBS.filter(j=>j.plan?.kind==='swoop');
+const jobs=SIDE_JOBS.filter(j=>['convoy','exchange'].includes(j.plan?.haul));
 const make=j=>scenarioById(j.scenario).make({mode:'turns',plan:j.plan,encounterTier:'private',encounterSeed:7});
 const at=(a,p)=>Object.assign(a,{x:p.x,y:p.y,route:[]});
 const calm=s=>s.state.guards.forEach(g=>{g.hp=0;g.mode='down';g.discovered=true;g.missed=true;});
@@ -14,7 +14,7 @@ const grab=(s,id)=>{const a=s.state.agents[0];at(a,s.state.security.charges.find
 const turn=s=>{s.endTurn();for(let i=0;i<400&&s.state.turn.stage!=='player'&&s.state.phase==='active';i++)s.tick(.1);};
 const home=s=>{s.state.agents.forEach((a,i)=>at(a,{x:s.exit.x+i*.6,y:s.exit.y}));turn(s);};
 test('two hits on the move, each its own kind of night, with a plan that holds',()=>{
- assert.deepEqual(jobs.map(j=>j.plan.haul).sort(),Object.keys(SWOOPS).sort());assert.equal(new Set(jobs.map(jobKind)).size,2);
+ assert.deepEqual(jobs.map(j=>j.plan.haul).sort(),['convoy','exchange']);assert.ok(SWOOPS.convoy);assert.equal(new Set(jobs.map(jobKind)).size,2);
  for(const j of jobs){assert.ok(validPlan(j.plan));assert.ok(contractRequirements(j).some(r=>/antes de/.test(r)),contractRequirements(j).join());}
  assert.equal(validPlan({...jobs[0].plan,haul:'toString'}),false);assert.equal(validPlan({...jobs[0].plan,leaves:0}),false);assert.equal(handsOn({kind:'swoop',haul:'constructor'}),null);
 });

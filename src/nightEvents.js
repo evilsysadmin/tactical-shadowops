@@ -1,13 +1,14 @@
 // Something happens tonight that nobody planned: rain on the roof, a change of
 // shift, a guard who has not slept. Dealt by the job and the deployment number,
 // so loading the night again deals the same one. Nobody is told beforehand.
+import {planWalker} from './missionPlan.js';
 export const NIGHT_FROM=3,NIGHT_CHANCE=70,SECOND_CHANCE=30;
 export const STORM_HUSH=.6,DOZE_SIGHT=1.3,SMOKE_ROUNDS=4;
 const ZONES=Object.freeze({office:'las oficinas',datacenter:'la sala de servidores',archive:'el archivo',cleanroom:'el laboratorio',concrete:'el almacén',service:'la zona de servicio'});
 function draw(text,salt){let n=2166136261;for(const ch of salt+'|'+text)n=Math.imul(n^ch.charCodeAt(0),16777619);n=Math.imul(n^(n>>>15),0x5bd1e995);return (n^(n>>>13))>>>0;}
 const name=g=>g.profile?.name??'Un vigilante';
 // Nobody with something better to do tonight is called away from his post.
-export const idle=(state,g,i)=>g.hp>0&&!g.dog&&!g.outside&&!g.engaged&&!g.alerted&&!g.surrendered&&g.mode==='patrol'&&!g.face?.hunter&&!g.dozing&&!g.posts&&Array.isArray(g.points)&&!(state.plan?.kind==='hunt'&&state.plan.guard===i);
+export const idle=(state,g,i)=>g.hp>0&&!g.dog&&!g.outside&&!g.engaged&&!g.alerted&&!g.surrendered&&g.mode==='patrol'&&!g.face?.hunter&&!g.dozing&&!g.posts&&Array.isArray(g.points)&&planWalker(state.plan)!==i;
 const idlers=state=>state.guards.filter((g,i)=>idle(state,g,i));
 const start=(g,points)=>{g.points=points;g.index=0;g.route=[];};
 // Each one answers whether it could happen; one that could not is forgotten.

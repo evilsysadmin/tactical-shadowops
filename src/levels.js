@@ -155,6 +155,8 @@ export function makeLevel(level,makeSim,{mode='realtime',rescue=null,plan=null,c
  // The evidence walks: it is on a bystander, not on a desk.
  if(sim.state.intel&&sim.state.civilians?.some(c=>c.item==='intel'))sim.state.intel.carried=true;
  if(mode==='turns'&&!rescue&&level.powerEvent)sim.state.powerEvent={...level.powerEvent,zones:[...level.powerEvent.zones]};
+ // Somebody cut the whole block off: dark everywhere until the clock runs out.
+ if(plan?.haul==='blackout')sim.state.powerEvent={startRound:1,endRound:1+plan.leaves,label:'Todo el edificio',zones:[...new Set([level.floor,...level.zones.map(z=>z.kind)])]};
  sim.operation={code:0,label:level.name,room:level.objectiveRoom,openDoors:0,extraction:'standard',exitRoom:level.exitRoom,security:'standard',guardCount:sim.state.police?.from??sim.state.guards.length};
  return sim;
 }

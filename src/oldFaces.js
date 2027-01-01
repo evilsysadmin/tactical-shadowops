@@ -1,3 +1,4 @@
+import {planWalker} from './missionPlan.js';
 import {weaponDefinition} from './loadout.js';
 import {heatIn} from './heat.js';
 // People with a name. Now and then one of them is on duty where the crew has
@@ -35,7 +36,7 @@ export function faceTonight(record,job,run){
 // Takes the place of one of those on duty, never of the man the job is about.
 export function plantFace(state,tonight){
  const face=faceById(tonight?.id);if(!face)return null;
- const free=state.guards.filter((g,i)=>g.hp>0&&!g.dog&&!g.outside&&!g.heist&&!g.face&&g.inventory&&g.profile&&!(state.plan?.kind==='hunt'&&state.plan.guard===i));
+ const free=state.guards.filter((g,i)=>g.hp>0&&!g.dog&&!g.outside&&!g.heist&&!g.face&&g.inventory&&g.profile&&planWalker(state.plan)!==i);
  const holder=free.reduce((best,g)=>!best||(g.profile.level??0)>(best.profile.level??0)?g:best,null);if(!holder)return null;
  const weapon=weaponDefinition(face.gun),skill=face.skill+(tonight.last==='down'?6:0);
  holder.profile={...holder.profile,name:face.name};holder.rank='elite';holder.ability={marksmanship:skill,reflexes:skill-4,mobility:58,nerve:skill};

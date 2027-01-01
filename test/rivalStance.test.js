@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {rivalLow} from '../src/rivalStance.js';
-import {crewGuardPose,crewIdleTargets} from '../src/directionalIdle.js';
+import {crewGuardPose,crewIdleTargets,crewFrames,idleKeysForSquad} from '../src/directionalIdle.js';
 import {existsSync} from 'node:fs';
 const crate={x:4.6,y:2,w:.4,h:.6},geometry={obstacles:[crate],sight:()=>true},open={obstacles:[],sight:()=>true};
 const guard=more=>({hp:100,x:5.2,y:2.8,mode:'combat',engaged:true,lastSeen:{x:1,y:2.5},...more});
@@ -19,4 +19,10 @@ test('the low drawing is used when loaded and exists for every look',()=>{
  const staff=new Set(['hotel_staff','hotel_staff_crouch']);assert.equal(crewGuardPose('hotel-staff',0,staff,{low:true}).texture,'premium-idle-hotel_staff_crouch');
  assert.doesNotMatch(crewGuardPose('hotel-staff',0,staff,{low:true,down:true}).texture,/crouch/);
  for(const t of crewIdleTargets('public/art/enemies').filter(t=>/_(crouch|motion)$/.test(t.key)))assert.ok(existsSync(new URL('../'+t.url,import.meta.url)),t.url);
+});
+test('the staff walk, and run when they flee',()=>{
+ const loaded=new Set(['hotel_staff','hotel_staff_gait','hotel_staff_crouch']),pose=motion=>crewGuardPose('hotel-staff',0,loaded,{motion});
+ const names=new Set(crewFrames(1280,2560).map(f=>f.name));assert.equal(names.size,128);
+ for(const running of [false,true]){const seen=new Set();for(let n=0;n<16;n++){const p=pose({moving:true,running,stride:n/10});assert.equal(p.texture,'premium-idle-hotel_staff_gait');assert.ok(names.has(p.frame),p.frame);seen.add(p.frame);}assert.ok(seen.size>6);}
+ assert.equal(pose({moving:false}).texture,'premium-idle-hotel_staff');assert.ok(idleKeysForSquad([{profile:{id:'hotel-staff'}}]).has('hotel_staff_gait'));
 });

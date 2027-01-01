@@ -2,6 +2,7 @@
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'one-bbs',kind:'improvement',text:'Todo lo que llega de lejos llega por la BBS: encargos, contactos y respuestas en un solo terminal, sin radio aparte.'},
+ {id:'staff-walk',kind:'improvement',text:'Camareros, limpiadoras, oficinistas y estibadores andan de verdad, y corren cuando huyen.'},
  {id:'thin-gloves',kind:'new',text:'Guantes finos por 3 €: sin ellos dejáis huellas en lo que tocáis. Con calor, la policía se fija en ellos.'},
  {id:'local-weather',kind:'new',text:'Cada ciudad tiene su fecha, su estación y su tiempo. La lluvia tapa ruido, la niebla frena a la policía y las tormentas retrasan vuelos.'},
  {id:'case-board',kind:'improvement',text:'Los expedientes son ahora un corcho con fotos y notas a mano: solo lo que tu equipo ha vivido.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'cheap-balaclavas',kind:'improvement',text:'Los pasamontañas cuestan 4 € y no se agotan: se venden casi a peso.'},
  {id:'rook-own-face',kind:'improvement',text:'Rook estrena cara para no confundirlo con Joaquim, y la ficha de cada mercenario tiene una sola pestaña de equipamiento.'},
  {id:'walk-or-run',kind:'new',text:'Andar o correr con la tecla Z: corriendo llegáis más lejos, andando se os oye la mitad. La cuadrilla estrena animación de andar.'},
- {id:'raid-signs',kind:'improvement',text:'La redada se ve venir: coches en la calle, el riesgo en la guarida y las armas que os quitarían. Si salís por detrás, podéis salvar una.'},
 ]);

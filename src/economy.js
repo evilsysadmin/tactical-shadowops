@@ -35,6 +35,7 @@ import {FRAME_SLIP,NAME_PRICE,frameHolds,gunOwner,ownerWords,sceneAfter} from '.
 import {gunHot,gunRecord,gunTale} from './gunPast.js';
 import {copAnswers,lookupsLeft,roadFile,LOOKUPS,CHECK_PRICE,TIP_PRICE,ROAD_PRICE,LAWYER,RAID_FLED,RAID_PAID,raidDue,raidLeaves,raidPrice,TRACED_HEAT,TRACED_REPUTATION,HEAT_MOST,crossing,heatGain,homewardAfter} from './heat.js';
 import {SIDE_JOBS,sideJobOffers,normalizeMercenary,bindSideJob,settleSideJob,grantCampaignTrust} from './mercenarySideJobs.js';
+import {layLowHeat,layLowLine,layLowPrice} from './layLow.js';
 import {normalizeGadgetStock,tradeJammers,reserveJammers,normalizeJammerDeployment,recoverJammers} from './gadgetStock.js';
 import {planIdentification} from './equipmentIdentification.js';
 import {planWeaponNickname,planWeaponTag} from './equipmentNickname.js';
@@ -113,6 +114,19 @@ export function readEconomy(storage){
 }
 function writeEconomy(storage,record){
  try{if(!storage)return false;storage.setItem(ECONOMY_KEY,JSON.stringify({version:1,starterWalletRepaired:true,...sanitizeEconomy(record)}));return true;}catch{return false;}
+}
+// A night spent doing nothing cools every city like a clean night. It never
+// advances a job, a rent month or a campaign stage: waiting is not operating.
+export function layLowNight(storage){
+ const record=readEconomy(storage),mercenary=record.mercenary;
+ if(record.away||mercenary?.active)return {accepted:false,line:'En plena operación no hay noche que valga. Terminad o volved primero.'};
+ const before=mercenary?.heat??{};
+ if(!Object.keys(before).length)return {accepted:false,line:'Nada que enfriar. La noche pasa tranquila.'};
+ const after=layLowHeat(before);
+ const cost=layLowPrice(before);
+ if(record.balance<cost)return {accepted:false,line:'Esconderse cuesta '+cost+' € esta noche y en la caja no los hay.'};
+ const ok=writeEconomy(storage,{...record,balance:record.balance-cost,mercenary:{...mercenary,heat:after}});
+ return {accepted:ok,cost,line:ok?layLowLine(before,after)+' Gastados '+cost+' €.':'No se pudo guardar la noche.'};
 }
 // Dossier choices are committed through the existing account wallet transaction.
 export function commitHelixChoice(storage,expectedRun,choice){

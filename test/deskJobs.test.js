@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {SIDE_JOBS,deskJobs,deskSize,sideJobOffers,featuredSideJobs,recommendedSideJob} from '../src/mercenarySideJobs.js';
+import {SIDE_JOBS,deskJobs,deskSize,sideJobOffers,featuredSideJobs,recommendedSideJob,jobKind,lastKind} from '../src/mercenarySideJobs.js';
 const company=(reputation,settled=0,extra={})=>({issued:settled,settled,mercenary:{reputation,...extra}});
 test('a crew nobody knows gets few jobs and a good name brings more',()=>{
  let last=0;
@@ -24,4 +24,10 @@ test('jobs left out take their turn after other operations',()=>{
 });
 test('a call from the phone box is one more job, never instead of another',()=>{
  for(const rep of [0,11])assert.ok(!deskJobs(company(rep)).some(j=>j.client==='Ferran'));for(const rep of [12,34,100])assert.equal(deskJobs(company(rep)).filter(j=>j.client==='Ferran').length,1);
+});
+test('never two plain errands on view, and the advised job is unlike the last one',()=>{
+ for(const rep of [15,34,60,100])for(let n=0;n<12;n++){const desk=deskJobs(company(rep,n)).filter(j=>!j.odd&&!j.conflictGroup&&j.client!=='Ferran');assert.ok(desk.filter(j=>jobKind(j)==='plain').length<=1,rep+'/'+n);assert.ok(new Set(desk.map(jobKind)).size>=3);}
+ let closed={},rep=0,before=null,same=0;
+ for(let run=1;run<=24;run++){const record={issued:run-1,settled:run-1,mercenary:{reputation:rep,closed}};assert.equal(lastKind(record),before);const j=recommendedSideJob(record),kind=jobKind(j);if(kind===before)same++;before=kind;closed={...closed,[j.id]:{id:j.id,run,success:true,paid:1}};rep=Math.min(100,rep+2);}
+ assert.equal(same,0);
 });

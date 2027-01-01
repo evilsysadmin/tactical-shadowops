@@ -110,6 +110,19 @@ export const SIDE_JOBS=Object.freeze([
  {id:'iris-hotel-locked',scenario:'hotel-v1',client:'Iris',title:'Habitaciones separadas',brief:'Os esperaban. A uno lo tienen en la Despensa y al otro en la Lavandería, y dentro de un rato pasarán a preguntar. No me debéis nada de esta noche: solo volved.',minReputation:22,pay:800,plan:Object.freeze({kind:'breakout',room:'uno en la Despensa y otro en la Lavandería',quiet:4,starts:[[2,9],[12,9]]})},
  {id:'cipher-lab-purge',scenario:'lab-v1',client:'Cipher',title:'Borrado seguro',brief:'Lo que guarda ese laboratorio tiene copias en tres salas. Copiar es inútil: hay que quitarles las tres a la vez. Dejad las cargas y marchaos andando, sin correr. Bueno, corriendo.',minReputation:24,pay:820,plan:Object.freeze({kind:'sabotage',fuse:6,charges:[{id:'servers',x:10,y:3,room:'Servidores'},{id:'biolab',x:9,y:11,room:'Biolab'},{id:'security',x:15,y:9,room:'Seguridad'}].map(Object.freeze)})},
  {id:'mantis-barracks-burn',scenario:'barracks-v1',client:'Mantis',title:'Auditoría de explosivos',brief:'El cliente desea comprobar cómo se defiende un cuartel sin armería, sin radio y sin cocina. Lo de la cocina es idea suya. Tienen cerradura y buena puntería.',minReputation:28,pay:980,plan:Object.freeze({kind:'sabotage',fuse:7,charges:[{id:'armory',x:19,y:3,room:'Armería'},{id:'radio',x:10,y:11,room:'Radio'},{id:'kitchen',x:4,y:13,room:'Cocina'}].map(Object.freeze)})},
+ // Nothing taken, nobody touched: the best night is the one that never happened.
+ {id:'mantis-last-coffee',scenario:'villa-v1',client:'Mantis',title:'El último café',brief:'El propietario desayuna a las siete y a las ocho ya no será un problema. Se os entregan unas gotas, solo para una taza. En la casa hay varias. El ordenador de la Biblioteca conoce sus costumbres.',minReputation:20,pay:540,requiresNoDead:true,requiresClean:true,requiresUntouched:true,plan:Object.freeze({kind:'errand',deed:'poison',right:'cup-dressing',tell:'computer-library',hint:'El ordenador de la Biblioteca dice cuál es la suya.',charges:Object.freeze([{id:'cup-kitchen',x:9,y:2,room:'la Cocina'},{id:'cup-library',x:18,y:3,room:'la Biblioteca'},{id:'cup-dressing',x:9,y:12,room:'el Vestidor'}])})},
+ {id:'iris-three-ears',scenario:'consulate-v1',client:'Iris',title:'Tres oídos',brief:'En esa casa se dicen cosas muy bonitas en voz alta y otras muy distintas en voz baja. Me interesan las segundas. Tres micros, tres salas.',minReputation:18,pay:760,requiresClean:true,requiresUntouched:true,plan:Object.freeze({kind:'errand',deed:'bug',charges:Object.freeze([{id:'ear-reception',x:9,y:3,room:'Recepción'},{id:'ear-office',x:15,y:2,room:'el Despacho'},{id:'ear-radio',x:10,y:10,room:'Comunicaciones'}])})},
+ {id:'rook-pillow',scenario:'hotel-v1',client:'Rook',title:'Dulces sueños',brief:'Un socio duerme muy tranquilo para lo que me debe. Dejadle esto en la almohada. Que lo encuentre al despertarse y se pregunte por dónde habéis entrado.',minReputation:12,pay:620,requiresClean:true,requiresUntouched:true,plan:Object.freeze({kind:'errand',deed:'scare',charges:Object.freeze([{id:'pillow',x:17,y:2,room:'la Suite'}])})},
+ {id:'rook-coast-convoy',scenario:'coast-road-v1',client:'Rook',title:'Se ha caído un árbol',brief:'Esta noche pasan tres coches por la costa. No van a pasar. He mandado a un amigo con una motosierra; lo demás es cosa vuestra. Y rápido, que esa gente también tiene brazos.',minReputation:12,pay:335,plan:Object.freeze({kind:'swoop',haul:'convoy',leaves:10,charges:Object.freeze([{id:'load-tail',x:5,y:6,room:'el coche de cola'},{id:'load-truck',x:11,y:7,room:'el camión'},{id:'load-lead',x:18,y:6,room:'el coche de cabeza'}])})},
+ {id:'mantis-two-cases',scenario:'docks-v1',client:'Mantis',title:'Ni para unos ni para otros',brief:'Dos familias cierran un trato en el muelle y se fían tan poco como parece. Uno trae el dinero; el otro, el género. Mi cliente quiere que se vayan a casa sin nada y echándose la culpa.',minReputation:22,pay:520,plan:Object.freeze({kind:'swoop',haul:'exchange',leaves:12,charges:Object.freeze([{id:'case-money',x:17,y:3,room:'las Oficinas'},{id:'case-goods',x:9,y:9,room:'el Taller'}])})},
+ {id:'cipher-two-photos',scenario:'lab-v1',client:'Cipher',title:'Para que me crean',brief:'Dicen que ese laboratorio fabrica champú. Hacedme dos fotos y no toquéis nada: si desaparece una sola probeta, mañana habrá solo champú.',minReputation:18,pay:720,requiresClean:true,requiresUntouched:true,plan:Object.freeze({kind:'errand',deed:'photo',charges:Object.freeze([{id:'photo-biolab',x:9,y:11,room:'el Biolab'},{id:'photo-clean',x:17,y:2,room:'la Sala limpia'}])})},
+ {id:'iris-give-back',scenario:'warehouse-v1',client:'Iris',title:'Un préstamo sin preguntar',brief:'Alguien cogió prestado un sobre del Archivo de un almacén y ya no lo necesita. Dejadlo donde estaba antes de que lo echen de menos. No, no fui yo.',minReputation:12,pay:300,requiresClean:true,requiresUntouched:true,plan:Object.freeze({kind:'errand',deed:'giveback',charges:Object.freeze([{id:'back-office',x:17,y:10,room:'el Archivo'}])})},
+ {id:'cipher-good-copy',scenario:'bank-v1',client:'Cipher',title:'Una copia muy buena',brief:'En la Cámara hay un original. Yo tengo una copia que engañaría a su autor. Cambiad una por otra; cuanto más tarden en notarlo, más vale.',minReputation:22,pay:820,requiresClean:true,requiresUntouched:true,plan:Object.freeze({kind:'errand',deed:'swap',charges:Object.freeze([{id:'original',x:16,y:10,room:'la Cámara'}])})},
+ // Two nights: the first one loud, with another man's iron; the second one nobody knows about.
+ {id:'rook-gift-noise',scenario:'docks-v1',client:'Rook',title:'El regalo · Primera noche',brief:'Mañana quiero que todo el mundo hable de ese muelle. Armad la de San Quintín, con hierro que no sea vuestro. Ya os diré de quién era. No os preocupéis por lo que digan: de momento, no habéis sido vosotros.',minReputation:16,pay:360,tier:'street',requiresNeutralized:5,chain:'gift'},
+ {id:'rook-gift-drawer',scenario:'biker-club-v1',client:'Rook',title:'El regalo · Segunda noche',brief:'Las pistolas de anoche ya tienen dueño, solo que él no lo sabe. Dejadlas en su Despacho sin que os vea nadie. Si sale bien, lo del muelle fue cosa suya. Si no, fue vuestra.',minReputation:16,pay:620,tier:'street',crew:'bikers',requiresCompletedJob:'rook-gift-noise',requiresClean:true,requiresUntouched:true,chain:'gift',plan:Object.freeze({kind:'errand',deed:'plant',charges:Object.freeze([{id:'drawer',x:17,y:3,room:'su Despacho'}])})},
+ {id:'rook-other-mess',scenario:'biker-den-v1',client:'Rook',title:'La fregona',brief:'Otra cuadrilla estuvo aquí anoche y se dejó media vida por el suelo: casquillos, una cartera, sangre. Me los recomendaron. Limpiad lo suyo y no dejéis nada vuestro.',minReputation:14,pay:480,tier:'street',crew:'bikers',requiresClean:true,requiresUntouched:true,plan:Object.freeze({kind:'errand',deed:'clean',charges:Object.freeze([{id:'mess-hall',x:9,y:6,room:'el Pasillo'},{id:'mess-bar',x:12,y:10,room:'el Bar'},{id:'mess-office',x:18,y:12,room:'el Despacho'}])})},
  {id:'cipher-villa-mark',scenario:'villa-v1',client:'Cipher',title:'El notario de nadie',brief:'Firma por gente que no existe y esta noche se cambia en el Vestidor para no volver. No quiero sus papeles, los he leído. Lo quiero vivo y dormido: mañana hablará con quien debe.',minReputation:26,pay:540,requiresNoDead:true,plan:Object.freeze({kind:'hunt',guard:3,name:'El Notario',room:'el Vestidor',leaves:8})},
  {id:'rook-den-catch',scenario:'biker-den-v1',client:'Rook',title:'El fiador no duerme',brief:'Puse dinero para que uno saliera a la calle y se ha escondido con sus amigos los moteros, en el Almacén. Traedlo andando o arrastrando. Muerto apenas recupero nada.',minReputation:13,pay:480,tier:'street',crew:'bikers',plan:Object.freeze({kind:'hunt',guard:2,name:'El Fugado',room:'el Almacén',leaves:8,bring:true,deadPays:.4})},
  {id:'mantis-mall-catch',scenario:'mall-v1',client:'Mantis',title:'Se busca, con foto',brief:'Hay un cartel con su cara y una cifra debajo. Se esconde en el Almacén de una galería comercial de Buenos Aires. El cartel no dice en qué estado: nuestro cliente lo redactó a propósito.',minReputation:17,pay:900,plan:Object.freeze({kind:'hunt',guard:2,name:'El del Cartel',room:'el Almacén',leaves:8,bring:true,deadPays:1})},
@@ -266,6 +279,11 @@ export function grantCampaignTrust(record,recipient,run){
  if(state.campaignTrust||!Object.hasOwn(CAMPAIGN_CLIENTS,recipient)||!Number.isSafeInteger(run)||run<1||run>(record?.settled??0))return {ok:false,state};
  return {ok:true,state:{...state,campaignTrust:{recipient,run}}};
 }
+// The drawer does not wait for ever: after this many nights the noise is theirs.
+export const GIFT_WAITS=4;
+const validGift=(gift,settled)=>Number.isSafeInteger(gift?.run)&&gift.run>0&&gift.run<=settled&&typeof gift.city==='string'&&gift.city.length<40;
+// The police have their man: that town stops looking for anybody else.
+const giftTaken=(heat,gift)=>{if(!gift)return heat;const {[gift.city]:_,...rest}=heat;return rest;};
 export function normalizeMercenary(raw,issued,settled){
  const reputation=Math.min(100,count(raw?.reputation));
  const trust=normalizeCampaignTrust(raw?.campaignTrust,settled);
@@ -274,7 +292,7 @@ export function normalizeMercenary(raw,issued,settled){
  const commitments=normalizeCommitments(raw?.commitments,issued);
  const conduct=normalizeConduct(raw?.conduct),touch=normalizeTouch(raw?.touch);
  const heat=normalizeHeat(raw?.heat),trail=normalizeTrail(raw?.trail,settled),lookups=normalizeLookups(raw?.lookups,settled),traced=normalizeTraced(raw?.traced),checked=normalizeChecked(raw?.checked),homeward=normalizeHomeward(raw?.homeward,issued,settled),encore=normalizeEncore(raw?.encore,settled),named=normalizeNamed(raw?.named),framed=normalizeFramed(raw?.framed),blamed=normalizeBlamed(raw?.blamed),scene=normalizeScene(raw?.scene,issued,settled),faces=normalizeFaces(raw?.faces,settled);
- return {reputation,...(Object.keys(faces).length?{faces}:{}),...(trust?{campaignTrust:trust}:{}),...(Object.keys(heat).length?{heat}:{}),...(trail.length?{trail}:{}),...(raw?.raided===settled&&settled>0?{raided:settled}:{}),...(raw?.tip===settled&&settled>0?{tip:settled}:{}),...(raw?.road===settled&&settled>0?{road:settled}:{}),...(lookups?{lookups}:{}),...(checked.length?{checked}:{}),...(traced.length?{traced}:{}),...(homeward?{homeward}:{}),...(named.length?{named}:{}),...(framed.length?{framed}:{}),...(Object.keys(blamed).length?{blamed}:{}),...(scene?{scene}:{}),...(encore?{encore}:{}),...(conduct.length?{conduct}:{}),...(touch.length?{touch}:{}),...(Object.keys(commitments).length?{commitments}:{}),...(story.helix?{story}:{}),...(Object.keys(clients).length?{clients}:{}),...(Object.keys(closed).length?{closed}:{}), ...(job&&active.run===issued&&issued>settled?{active:{id:job.id,run:issued,...(Number.isSafeInteger(active.fee)&&active.fee>0?{fee:active.fee}:{}),...(['negotiated','travel'].includes(active.terms)?{terms:active.terms}:{}),...activeCosts(active,job)}}:{})};
+ return {reputation,...(Object.keys(faces).length?{faces}:{}),...(trust?{campaignTrust:trust}:{}),...(Object.keys(heat).length?{heat}:{}),...(trail.length?{trail}:{}),...(raw?.raided===settled&&settled>0?{raided:settled}:{}),...(raw?.tip===settled&&settled>0?{tip:settled}:{}),...(raw?.road===settled&&settled>0?{road:settled}:{}),...(lookups?{lookups}:{}),...(checked.length?{checked}:{}),...(traced.length?{traced}:{}),...(homeward?{homeward}:{}),...(named.length?{named}:{}),...(framed.length?{framed}:{}),...(Object.keys(blamed).length?{blamed}:{}),...(scene?{scene}:{}),...(encore?{encore}:{}),...(validGift(raw?.gift,settled)?{gift:{run:raw.gift.run,city:raw.gift.city}}:{}),...(conduct.length?{conduct}:{}),...(touch.length?{touch}:{}),...(Object.keys(commitments).length?{commitments}:{}),...(story.helix?{story}:{}),...(Object.keys(clients).length?{clients}:{}),...(Object.keys(closed).length?{closed}:{}), ...(job&&active.run===issued&&issued>settled?{active:{id:job.id,run:issued,...(Number.isSafeInteger(active.fee)&&active.fee>0?{fee:active.fee}:{}),...(['negotiated','travel'].includes(active.terms)?{terms:active.terms}:{}),...activeCosts(active,job)}}:{})};
 }
 // Away from home, only the work of that town, and nobody pays for a trip.
 export const jobIsHere=(record,job)=>!record?.away||jobRoute(job)?.city===record.away.city;
@@ -318,15 +336,28 @@ function allOffers(record){
 // back always show; then work that opens further work. The last place rotates
 // after every operation, so standalone jobs are not buried by the catalogue.
 const opensMore=job=>SIDE_JOBS.some(j=>j.requiresCompletedJob===job.id);
+// What a night is about. Going in, taking a folder and leaving is the plainest.
+export function jobKind(job){
+ if(job.combat)return 'clean-up';if(job.siege)return 'hold';if(job.rescue)return 'rescue';if(job.plan)return job.plan.deed??job.plan.haul??job.plan.kind??'plan';
+ if(job.requiresNeutralized||job.requiresDead||job.brute)return 'rough';if(job.requiresBreaker)return 'dark';if(job.requiresComputer)return 'data';return 'plain';
+}
+// The last thing this crew did: nobody wants the same night twice running.
+export function lastKind(record){
+ const last=Object.values(record?.mercenary?.closed??{}).reduce((best,row)=>!best||row.run>best.run?row:best,null),job=last&&SIDE_JOBS.find(j=>j.id===last.id);return job?jobKind(job):null;
+}
+// The next in line that is unlike what is already on view; failing that, the next.
+const unlike=(list,kinds)=>list.find(j=>!kinds.has(jobKind(j)))??list[0];
 export function featuredSideJobs(record){
  const brute=isBrute(record?.mercenary?.conduct),rank=j=>j.branch||j.encore||j.storyCase?3:j.message?2:brute&&!j.brute&&!j.combat&&!j.plan?2:opensMore(j)?1:0;
  const sorted=sideJobOffers(record).filter(j=>!j.odd&&j.client!==FERRAN).sort((a,b)=>rank(b)-rank(a)||b.minReputation-a.minReputation);
- const pinned=sorted.slice(0,2),rest=sorted.slice(2);
- if(rest.length&&rank(rest[0])<2){
-  const others=rest.filter(j=>!rank(j)),settled=Number.isSafeInteger(record?.settled)&&record.settled>0?record.settled:0;
-  if(others.length)return [...pinned,others[settled%others.length]];
+ const must=sorted.filter(j=>rank(j)>1).slice(0,3),kinds=new Set([lastKind(record),...[recommendedSideJob(record),...must].filter(Boolean).map(jobKind)]),chosen=[...must];
+ const take=list=>{const job=unlike(list.filter(j=>!chosen.includes(j)),kinds);if(job){chosen.push(job);kinds.add(jobKind(job));}};
+ while(chosen.length<2&&chosen.length<sorted.length)take(sorted);
+ if(chosen.length<3){
+  const others=sorted.filter(j=>!rank(j)&&!chosen.includes(j)),settled=Number.isSafeInteger(record?.settled)&&record.settled>0?record.settled:0,at=others.length?settled%others.length:0;
+  take(others.length?[...others.slice(at),...others.slice(0,at)]:sorted);
  }
- return sorted.slice(0,3);
+ return chosen;
 }
 // Prefer the earliest available tier, leaving exclusive choices until needed.
 // A new crew that comes home hurt hears of something small first.
@@ -336,8 +367,11 @@ export function crewIsHurt(record){
  return (state?.reputation??0)<15&&!record?.mercenaryFinance?.advance&&!state?.active&&['Vega','Echo'].some(id=>wounds?.[id]>=HURT);
 }
 export function recommendedSideJob(record){
- const small=crewIsHurt(record)?-1:1;
- return [...sideJobOffers(record)].sort((a,b)=>small*(Number(!!a.odd)-Number(!!b.odd))||Number(!!a.conflictGroup)-Number(!!b.conflictGroup)||a.minReputation-b.minReputation)[0]??null;
+ const small=crewIsHurt(record)?-1:1,last=lastKind(record);
+ const line=[...sideJobOffers(record)].sort((a,b)=>small*(Number(!!a.odd)-Number(!!b.odd))||Number(!!a.conflictGroup)-Number(!!b.conflictGroup)||Number(jobKind(a)===last)-Number(jobKind(b)===last)||a.minReputation-b.minReputation);
+ // Only one plain errand is on view, so they take turns at being the one.
+ const top=line[0],plain=line.filter(j=>!j.odd&&!j.conflictGroup&&jobKind(j)==='plain'),turn=record?.settled>0?record.settled:0;
+ return top&&small>0&&turn&&jobKind(top)==='plain'&&!top.odd&&plain.length?plain[turn%plain.length]:top??null;
 }
 // An unknown crew hears of few jobs; a good name brings more at the same time.
 // Presentation only: sideJobOffers still decides what may be accepted. The rest
@@ -347,11 +381,16 @@ export function deskJobs(record){
  const all=sideJobOffers(record),room=deskSize(record?.mercenary?.reputation),funded=record?.mercenaryFinance?.advance?.id,active=record?.mercenary?.active?.id;
  const chosen=new Set([...featuredSideJobs(record),recommendedSideJob(record),...all.filter(j=>j.branch||Number.isFinite(j.rush)||j.id===funded||j.id===active)].filter(Boolean).map(j=>j.id));
  const rivals=all.filter(j=>j.conflictGroup),pool=all.filter(j=>!j.conflictGroup&&!j.odd&&j.client!==FERRAN);
+ // The first seat goes round: a whole kind never hides behind another.
+ const turn=Number.isSafeInteger(record?.settled)&&record.settled>0?record.settled:0,line=pool.map((_,i)=>pool[(turn+i)%pool.length]),plainSeen=all.some(j=>chosen.has(j.id)&&!j.odd&&jobKind(j)==='plain');
+ const seat=line.find(j=>!chosen.has(j.id)&&(jobKind(j)!=='plain'||!plainSeen));if(seat&&chosen.size<room)chosen.add(seat.id);
  // Two patrons after the same file are always read side by side.
  for(const group of new Set(rivals.map(j=>j.conflictGroup))){const pair=rivals.filter(j=>j.conflictGroup===group);if(pair.some(j=>chosen.has(j.id))||chosen.size+pair.length<=room)for(const j of pair)chosen.add(j.id);}
- const turn=Number.isSafeInteger(record?.settled)&&record.settled>0?record.settled:0;
  // The list that turns is the whole one, so nobody is skipped for ever.
- for(let i=0;i<pool.length&&chosen.size<room;i++)chosen.add(pool[(turn+i)%pool.length].id);
+ // One plain errand on view at most, and one of each kind before a second.
+ const kinds=new Set(all.filter(j=>chosen.has(j.id)&&!j.odd).map(jobKind)),last=lastKind(record);
+ for(const [seats,fits] of [[room,j=>!kinds.has(jobKind(j))&&jobKind(j)!==last],[room,j=>jobKind(j)!=='plain'||!kinds.has('plain')],[Math.min(3,room),()=>true]])
+  for(const j of line)if(chosen.size<seats&&!chosen.has(j.id)&&fits(j)){chosen.add(j.id);kinds.add(jobKind(j));}
  // He never waits his turn, nor takes anybody's.
  return all.filter(j=>chosen.has(j.id)||j.odd||j.client===FERRAN);
 }
@@ -415,7 +454,12 @@ export function settleSideJob(record,run,report,context){
  const contractSuccess=contractFulfilled(job,report);
  const reputation=Math.max(0,Math.min(100,state.reputation+(job.odd?contractSuccess?0:-1:contractSuccess?3:-2)));
  const asked=(job.message||job.requiresDead)&&contractSuccess; // noise the client ordered is not a habit
- const conduct=job.odd||asked?state.conduct??[]:recordConduct(state.conduct,report);
+ const first=job.chain==='gift'&&!job.plan&&contractSuccess,second=job.chain==='gift'&&!!job.plan;
+ // Noise made in another man's name waits: if the second night goes well it was
+ // never theirs, and if it does not, it counts in full.
+ const owed=state.gift,lost=owed&&(second?!contractSuccess:run-owed.run>=GIFT_WAITS),before=lost?recordConduct(state.conduct,{success:true,shots:99}):state.conduct;
+ const gift=first?{run,city:jobSite(job)?.city??'Barcelona'}:owed&&!second&&!lost?owed:null;
+ const conduct=first||job.odd||asked||lost&&second?before??[]:recordConduct(before,report);
  const agreed=state.active.fee??job.pay,fee=planFee(job.plan,report,agreed);
  const touch=job.odd||asked?state.touch??[]:recordTouch(state.touch,report),finish=contractSuccess?finishItem(job,report,fee):null;
  const clients=recordClient(state,job,run,contractSuccess,fee);
@@ -424,7 +468,7 @@ export function settleSideJob(record,run,report,context){
  const balance=items.reduce((n,i)=>n+i.credits,0);if(fee<agreed&&balance<0)items.push({label:'El cliente cubre el resto',credits:-balance});
  const story=discoverMercenaryStory(state,job,run,{...report,success:contractSuccess});
  const closed=job.odd?{...state.closed}:{...state.closed,[job.id]:{id:job.id,run,success:contractSuccess,paid:contractSuccess?fee:0,...(job.id==='iris-consulate'&&contractSuccess&&report.intelSecured===true?{intelSecured:true}:{})}};
- const trail=trailFor(state.trail,job,report,run),heat=ferranHeat(settleHeat(state.heat,job,report,{trail,run}),{job,record,run,success:contractSuccess}),encore=encoreAfter({brute:isBrute(state.conduct),ghosts:isGhostly(state),asked,job,report,success:contractSuccess,run})??(job.encore?null:state.encore);
+ const trail=trailFor(state.trail,job,report,run),heat=ferranHeat(giftTaken(settleHeat(state.heat,job,report,{trail,run}),second&&contractSuccess?owed:null),{job,record,run,success:contractSuccess}),encore=encoreAfter({brute:isBrute(state.conduct),ghosts:isGhostly(state),asked,job,report,success:contractSuccess,run})??(job.encore?null:state.encore);
  const faces=rememberFaces(state.faces,report,run);
- return {ok:true,state:{reputation,...(Object.keys(faces).length?{faces}:{}),...(Object.keys(heat).length?{heat}:{}),...(trail.length?{trail}:{}),...(state.traced?{traced:state.traced}:{}),...(state.checked?{checked:state.checked}:{}),...(state.named?{named:state.named}:{}),...(state.framed?{framed:state.framed}:{}),...(state.blamed?{blamed:state.blamed}:{}),...(encore?{encore}:{}),...(conduct.length?{conduct}:{}),...(touch.length?{touch}:{}),clients,closed,...(state.commitments?{commitments:state.commitments}:{}),...(story.helix?{story}:{})},contractSuccess,payment:{items,total:items.reduce((sum,item)=>sum+item.credits,0)}};
+ return {ok:true,state:{reputation,...(Object.keys(faces).length?{faces}:{}),...(Object.keys(heat).length?{heat}:{}),...(trail.length?{trail}:{}),...(state.traced?{traced:state.traced}:{}),...(state.checked?{checked:state.checked}:{}),...(state.named?{named:state.named}:{}),...(state.framed?{framed:state.framed}:{}),...(state.blamed?{blamed:state.blamed}:{}),...(encore?{encore}:{}),...(gift?{gift}:{}),...(conduct.length?{conduct}:{}),...(touch.length?{touch}:{}),clients,closed,...(state.commitments?{commitments:state.commitments}:{}),...(story.helix?{story}:{})},contractSuccess,payment:{items,total:items.reduce((sum,item)=>sum+item.credits,0)}};
 }

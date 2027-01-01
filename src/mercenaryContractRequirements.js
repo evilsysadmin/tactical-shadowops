@@ -14,6 +14,7 @@ export function contractRequirements(job){
  if(job?.requiresDead)labels.push('Que no se levanten: '+job.requiresDead+' muertos');
  if(job?.requiresNoDead)labels.push('Que no muera nadie');
  if(job?.requiresHeadshots)labels.push('Que quede claro: '+job.requiresHeadshots+' disparos a la cabeza');
+ if(job?.requiresUntouched)labels.push('No tocar a nadie');
  if(job?.requiresIntel)labels.push('Inteligencia adicional obligatoria');
  if(job?.requiresClean)labels.push('Extracción limpia: sin disparos ni contacto hostil confirmado');
  return labels;
@@ -22,6 +23,8 @@ export function unmetContractRequirements(job,report){
  const missing=[];
  if(job?.rescue&&(report?.rescued?.id!==job.rescue.id||!Number.isFinite(report?.rescued?.hp)||report.rescued.hp<=0||report.rescued.hp>100))missing.push('el '+who(job)+' no fue extraído con vida');
  if(job?.plan&&report?.plan!==job.plan.kind)missing.push('no se hizo lo que pedía el encargo');
+ if(job?.plan?.right&&report?.wrongCup)missing.push('no era su taza');
+ if(job?.requiresUntouched&&report?.neutralized>0)missing.push('alguien despertó en el suelo');
  if(job?.plan?.bring&&!['alive','dead'].includes(report?.capture))missing.push('no trajisteis a '+job.plan.name);
  if(job?.siege&&report?.siege!==true)missing.push('la transmisión no se completó');
  if(job?.requiresComputer&&(!Array.isArray(report?.downloadedComputers)||!report.downloadedComputers.includes(job.requiresComputer.id)))missing.push('faltan los datos de '+job.requiresComputer.label);

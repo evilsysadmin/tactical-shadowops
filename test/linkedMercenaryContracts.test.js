@@ -15,7 +15,8 @@ function evidence(job){
  return {success:true,clean:true,intelSecured:true,
   ...(job.requiresComputer?{downloadedComputers:[job.requiresComputer.id]}:{}),
   ...(job.requiresBreaker?{disabledBreakers:[job.requiresBreaker.id]}:{}),
-  ...(job.rescue?{rescued:{id:job.rescue.id,hp:80}}:{}),...(job.siege?{siege:true}:{})};
+  ...(job.rescue?{rescued:{id:job.rescue.id,hp:80}}:{}),...(job.siege?{siege:true}:{}),
+  ...(job.plan?{plan:job.plan.kind}:{}),...(job.requiresNeutralized?{neutralized:job.requiresNeutralized}:{})};
 }
 function unlockPredecessor(s,job){
  if(!job.requiresCompletedJob)return;
@@ -25,7 +26,7 @@ function unlockPredecessor(s,job){
  assert.equal(finish(s,run,predecessor,evidence(predecessor)).accepted,true);
 }
 test('linked contracts are unique and refer to real different authored maps and devices',()=>{
- assert.equal(linked.length,13);
+ assert.equal(linked.length,14);
  assert.equal(new Set(SIDE_JOBS.map(j=>j.id)).size,SIDE_JOBS.length);
  for(const job of linked){
   const predecessor=SIDE_JOBS.find(j=>j.id===job.requiresCompletedJob);

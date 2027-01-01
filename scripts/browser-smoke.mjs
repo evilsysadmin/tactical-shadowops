@@ -3347,9 +3347,10 @@ try{
   assert.ok(await advanceReview.isHidden(),'switching dossiers discards the unsigned offer');
   assert.equal((await wallet()).balance,100);
   await advanceOffer.click();
-  // Simulate a concurrent run change immediately before the signature.
+  // Simulate a concurrent run change immediately before the signature. Four
+  // runs later the desk has gone all the way round and this file is back on it.
   await fundedPage.evaluate(key=>{
-   const w=JSON.parse(localStorage.getItem(key));localStorage.setItem(key,JSON.stringify({...w,issued:w.issued+1,settled:w.settled+1}));
+   const w=JSON.parse(localStorage.getItem(key));localStorage.setItem(key,JSON.stringify({...w,issued:w.issued+4,settled:w.settled+4}));
    document.querySelector('[data-nexo-advance-sign="rook-warehouse"]').click();
   },economyKey);
   assert.match(await fundedPage.locator('.nexo-service-status').textContent(),/condiciones del anticipo han cambiado/);

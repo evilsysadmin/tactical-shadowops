@@ -30,7 +30,7 @@ test('sites bring their own people; the campaign and the lab keep the elite deta
   assert.equal(encounterTier({scenario,campaignStage:0,reputation:rep}),'professional');
   assert.equal(encounterTier({scenario,followup:'cipher',reputation:rep}),'professional');
  }
- assert.deepEqual(SIDE_JOBS.filter(j=>j.crew&&!j.odd&&j.crew!=='debut').map(j=>[j.id,encounterTier({sideJob:j})]),[['rook-docks-debt','bikers'],['rook-docks-radio','bikers'],['rook-club-papers','bikers'],['rook-club-lights','bikers'],['rook-den-strongbox','bikers'],['rook-brute-club','bikers'],['rook-brute-docks','bikers'],['rook-brute-last','bikers'],['rook-again-loud','bikers'],['rook-club-locked','bikers'],['rook-den-catch','bikers'],['mantis-town-catch','warband'],['mantis-war-town','warband'],['mantis-war-fort','warband'],['mantis-war-mine','warband']]);
+ assert.deepEqual(SIDE_JOBS.filter(j=>j.crew&&!j.odd&&j.crew!=='debut').map(j=>[j.id,encounterTier({sideJob:j})]),[['rook-docks-debt','bikers'],['rook-docks-radio','bikers'],['rook-club-papers','bikers'],['rook-club-lights','bikers'],['rook-den-strongbox','bikers'],['rook-brute-club','bikers'],['rook-brute-docks','bikers'],['rook-brute-last','bikers'],['rook-again-loud','bikers'],['rook-club-locked','bikers'],['rook-gift-drawer','bikers'],['rook-other-mess','bikers'],['rook-den-catch','bikers'],['mantis-town-catch','warband'],['mantis-war-town','warband'],['mantis-war-fort','warband'],['mantis-war-mine','warband']]);
  assert.equal(encounterTier({sideJob:SIDE_JOBS.find(j=>j.id==='cipher-bank-intel'),reputation:30}),'private');
 });
 test('crews deploy on their maps and survive a save; the briefing names them',()=>{

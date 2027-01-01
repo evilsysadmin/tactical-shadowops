@@ -23,14 +23,14 @@ export function campaignLocked(record,wallet,camp=BLACK_LEDGER){
  return {reputation,required:CAMPAIGN_REPUTATION};
 }
 
-export const QUIET_RADIO='Estática y nada más. Nadie os llama todavía.';
+export const QUIET_RADIO='Buzón vacío. Nadie os escribe todavía.';
 // The first contact is just another job. Until the Biolab copy or the first
 // completed chapter, nothing on the table names the investigation.
 export const CAMPAIGN_COVER=Object.freeze({
  title:'Un encargo más',
  brief:'Un intermediario anónimo paga por recuperar un expediente del laboratorio Helix. Un trabajo de recuperación, nada más. Lo que haya dentro no es asunto vuestro.',
  thread:'Un intermediario anónimo pregunta por vosotros · Helix',
- sender:'Canal anónimo',
+ sender:'anon',
  subtitle:'Trabajo de recuperación',
  message:'Alguien paga por recuperar un expediente de un laboratorio. Nada personal: entrad, coged la carpeta y salid. Lo que haya dentro no es asunto vuestro.',
  status:'Encargo anónimo · Recuperación en Helix',

@@ -79,5 +79,20 @@ def warehouse_expanded(m):
     for y in(2.5,5.5,10.5):P('rack',9.5,y,2.98,180 if y==5.5 else 0,.98,v='68')
     P('forklift',4,6.5,1.98,b=1.1,v='68')
     return .72,[(3.5,2.3,3.4,'#ffe0b0',.6),(10,3.8,4,'#dfe8ee',.6),(4.5,8,3.9,'#dfe8ee',.55),(10.3,8.6,4,'#dfe8ee',.6),(17,3.6,3.7,'#ffd596',.75),(17,9.4,3.5,'#bcd0ea',.55),(22.7,4,4,'#9fc0dc',.5),(22.7,10,4,'#9fc0dc',.45),(6,14.3,4.4,'#ffd089',.5),(15,14.3,4.4,'#ffd089',.5)]
+def coast_road(m):
+    m.im.paste(ground(30,15,61,(66,70,52),(116,110,82),5,(126,120,108),3.4,[(0,3,10,3)]),(0,0))
+    g=ground(30,2.6,62,(84,80,62),(126,118,92),12,(128,120,106),1.6);k=np.zeros((g.height,g.width),'uint8');k[:]=np.clip(np.arange(g.height)*3.4,0,255)[:,None];m.im.paste(g,(0,int(12*T)),Image.fromarray(k))
+    m.floor(tex('garage',5,.5,.3),0,4.2,30,5.5);d=ImageDraw.Draw(m.im,'RGBA');r=np.random.default_rng(9)
+    for y in(4.2,9.7):  # crumbling edge of the road
+        for x in range(0,30*T,9):
+            k=int(r.integers(2,8));d.ellipse([x-k,y*T-k*.7,x+k,y*T+k*.7],fill=((98,92,74,255) if r.random()<.55 else (52,52,52,255)))
+    for y in(4.55,9.35):d.line([0,y*T,30*T,y*T],fill=(206,202,190,150),width=5)
+    for x in range(0,30*T,150):d.rectangle([x,int(6.97*T),x+80,int(7.03*T)],fill=(206,202,190,120))
+    for x0,y0,l in((3.2,5.6,2.2),(9.2,6.2,1.7),(16.3,8,1.9),(16.2,6.1,1.8)):  # braking marks
+        for o in(0,.62):d.line([x0*T,(y0+o)*T,(x0+l)*T,(y0+o)*T],fill=(8,8,8,90),width=12)
+    sk={(f['x'],f['y']) for f in m.m['furniture'] if f['frame']=='parkedCar'}|{(24,y) for y in(5,6,7,8)}
+    P=auto(m,{'hedge':('bush',1.18,1.1),'sandbags':('boulder',1.12,1.05)},sk)
+    P('suv',7.5,7,2.95,0,1.6);P('truck',14,7,3.98,0,1.85);P('suv',20.5,7,2.95,0,1.6,v='68');P('log',24.5,7,3.95,90,1.2)
+    return .72,[(3,3,4.2,'#9fb8dc',.45),(10.2,7,2.6,'#ffe6b0',.75),(17.4,7,2.8,'#ffe6b0',.8),(23.1,7,3,'#ffedc4',1.05),(5,7,2.2,'#ff5a48',.35),(27,2.6,3.6,'#9fb8dc',.5),(8,12,5,'#9fb8dc',.35),(20,12,5,'#9fb8dc',.35),(14,2,5,'#9fb8dc',.3)]
 for n in which:
     m=Map(f'{W}/src/maps/{n}.json');b,l=globals()[n.replace('-','_')](m);m.light(b,l);m.save(f'{W}/public/art/sets/{n}.webp');print(n,os.path.getsize(f'{W}/public/art/sets/{n}.webp'))

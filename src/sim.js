@@ -64,7 +64,7 @@ import {STEEL_REACH,resolveSteel,steelLoot,steelOf} from './rivalSteel.js';
 import {policeForce} from './policeForce.js';
 import {POLICE_GANG,callPolice,advancePolice,createPolice,policeGuards,validPolice} from './police.js';
 import {hunterDue} from './oldFaces.js';
-import {HUNT_PACE,validPlan,createPlan,createCharges,validPlanSnapshot,chargesLeft,planMark,planDone,planHaul,planDelivered,advancePlan,panicPlan} from './missionPlan.js';
+import {handsOn,SWOOPS,HUNT_PACE,validPlan,createPlan,createCharges,validPlanSnapshot,chargesLeft,planMark,planDone,planHaul,planDelivered,advancePlan,panicPlan} from './missionPlan.js';
 import {createSiege,siegeDone,advanceSiege,waveGuards} from './siege.js';
 import {createRaid,callRaid,advanceRaid,raidWaiting} from './raid.js';
 import {shotProfile,knocksDown} from './shotModel.js';
@@ -181,7 +181,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(missionPlan.kind==='breakout')missionPlan.starts.forEach(([x,y],i)=>Object.assign(state.agents[i],center(x,y)));
  }
  if(mode==='turns'&&furniture.length)state.drawers=createDrawers(furniture,encounterSeed);
- state.security=makeSecurity(security);if(missionPlan?.kind==='sabotage')state.security.charges=createCharges(missionPlan);state.noises=[];state.noiseCount=0;state.bodiesFound=0;state.blackouts=0;state.ventCrawls=0;state.disguises=0;state.filmed=0;state.smokesThrown=0;state.rescues=0;state.keycardOpens=0;state.vents=vents.map(v=>({id:v.id,ends:v.ends.map(e=>({...e}))}));state.smokes=[];state.keycards=0;state.bodiesSearched=0;state.bodiesStashed=0;state.hideSpots=furniture.filter(p=>p.frame==='cabinet').map(p=>({x:p.x+.5,y:p.y+.5,occupant:null,body:null}));state.radio={next:mode==='turns'?RADIO.rounds:RADIO.seconds,misses:0};state.lockdown=false;state.lockdownEvents=0;
+ state.security=makeSecurity(security);if(missionPlan?.charges)state.security.charges=createCharges(missionPlan);state.noises=[];state.noiseCount=0;state.bodiesFound=0;state.blackouts=0;state.ventCrawls=0;state.disguises=0;state.filmed=0;state.smokesThrown=0;state.rescues=0;state.keycardOpens=0;state.vents=vents.map(v=>({id:v.id,ends:v.ends.map(e=>({...e}))}));state.smokes=[];state.keycards=0;state.bodiesSearched=0;state.bodiesStashed=0;state.hideSpots=furniture.filter(p=>p.frame==='cabinet').map(p=>({x:p.x+.5,y:p.y+.5,occupant:null,body:null}));state.radio={next:mode==='turns'?RADIO.rounds:RADIO.seconds,misses:0};state.lockdown=false;state.lockdownEvents=0;
  for(const l of state.security.locks){const d=doorAt(l.x,l.y);if(d)d.locked=true;}
  const lockedDoor=(x,y)=>{const d=doorAt(x,y);return !!d&&d.locked&&!d.open;};
  const turnMode=mode==='turns';
@@ -579,7 +579,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   for(const c of state.security.computers)if(!c.hacked&&dist(a,c)<=HACK_REACH&&sight(a,c))out.push({kind:'computer',id:c.id,x:c.x,y:c.y,item:c});
   for(const p of state.security.alarms)if(!p.hacked&&dist(a,p)<=HACK_REACH&&sight(a,p))out.push({kind:'alarm',id:p.id,x:p.x,y:p.y,item:p});
   for(const b of state.security.breakers)if(!b.hacked&&dist(a,b)<=HACK_REACH&&sight(a,b))out.push({kind:'breaker',id:b.id,x:b.x,y:b.y,item:b});
-  for(const c of state.security.charges??[])if(!c.hacked&&dist(a,c)<=HACK_REACH&&sight(a,c))out.push({kind:'charge',id:c.id,x:c.x,y:c.y,item:c});
+  if(!(state.plan?.right&&planDone(state)))for(const c of state.security.charges??[])if(!c.hacked&&dist(a,c)<=HACK_REACH&&sight(a,c))out.push({kind:'charge',id:c.id,x:c.x,y:c.y,item:c});
   for(const d of doors.values()){if(!d.locked)continue;const c=center(d.x,d.y);if(dist(a,c)<=1.55&&Math.abs(tile(a).x-d.x)+Math.abs(tile(a).y-d.y)<=1)out.push({kind:'lock',id:key(d.x,d.y),x:c.x,y:c.y,item:d});}
   return out.sort((p,q)=>dist(a,p)-dist(a,q));
  }
@@ -601,7 +601,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   a.hack=null;a.record.hacks++;leavePrint(state,a,t.kind+':'+t.id);
   if(t.kind==='terminal'){t.item.hacked=true;for(const s of state.security.sensors)if(t.item.links.includes(s.id)){s.active=false;s.jamRounds=0;}const extended=extendIntelWindow(state,t.id);notify(a.name+': terminal comprometido. Sensores desactivados.'+(extended?' Ventana de inteligencia ampliada 3 rondas.':''));}
   else if(t.kind==='sensor'){t.item.active=false;t.item.alerted=false;t.item.jamRounds=0;notify(a.name+': cámara desactivada.');}
-  else if(t.kind==='computer'){t.item.hacked=true;state.security.patrolsRevealed=true;notify(a.name+': datos descargados. Rutas de patrulla reveladas.'+(state.intel?.revealDevice===t.id&&!state.intel.collected?' Nueva oportunidad: inteligencia secundaria en '+state.intel.room+'.':''));}
+  else if(t.kind==='computer'){t.item.hacked=true;state.security.patrolsRevealed=true;const cup=state.plan?.tell===t.id?state.security.charges.find(c=>c.id===state.plan.right):null;if(cup)state.plan.known=true;notify(a.name+': datos descargados. Rutas de patrulla reveladas.'+(cup?' Y una costumbre: la suya es la taza de '+cup.room+'.':'')+(state.intel?.revealDevice===t.id&&!state.intel.collected?' Nueva oportunidad: inteligencia secundaria en '+state.intel.room+'.':''));}
   else if(t.kind==='alarm'){t.item.hacked=true;if(state.lockdown&&state.security.alarms.every(p=>p.hacked)){state.lockdown=false;state.lockdownEvents++;notify(a.name+': alarma general silenciada.');}else notify(a.name+': panel de alarma desactivado. La alarma no podrá escalar.');}
   else if(t.kind==='breaker'){
    t.item.hacked=true;state.blackouts++;
@@ -615,7 +615,9 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    notify(a.name+': apagón. '+(g?(g.profile?.id==='specialist'?'Un especialista va a revisar el cuadro.':'Un vigilante va a revisar el cuadro.'):''));
   }
   else if(t.kind==='charge'){
-   t.item.hacked=true;const left=chargesLeft(state);if(!left)state.plan.left=state.plan.fuse;
+   t.item.hacked=true;const left=chargesLeft(state),deed=handsOn(state.plan);
+   if(deed){notify(a.name+': '+deed.hands+' '+t.item.room+'. '+(planDone(state)?state.plan.haul?'Es todo. Fuera de aquí.':'Ahora, fuera y sin ruido.':left===1?'Queda uno.':'Quedan '+left+'.'));return;}
+   if(!left)state.plan.left=state.plan.fuse;
    notify(a.name+': carga puesta en '+t.item.room+'. '+(left?(left===1?'Queda una.':'Quedan '+left+'.'):'Era la última: '+state.plan.fuse+' turnos para salir.'));
   }
   else{t.item.locked=false;state.doorEvents++;notify(a.name+': cerradura electrónica desbloqueada.');}
@@ -1786,6 +1788,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  const nightRound=()=>advanceNight(state,{exit,reach:(g,p)=>!!path(g,p)?.length,zones:((api?.level??api?.scenario)?.zones??[]).map(z=>z.kind)});
  function planRound(){
   const step=advancePlan(state),plan=state.plan;if(!step)return;
+  if(step==='late')return failPlan(SWOOPS[plan.haul].late);
   if(step==='blast')return failPlan('Las cargas han saltado con vosotros dentro.');
   if(step==='leaves'){plan.leaving=true;notify(plan.name+' se marcha: va hacia la salida.');return;}
   // They open the door and nobody is there: two of them start looking.

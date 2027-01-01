@@ -67,7 +67,7 @@ export function createNexoServices(dialog,{getWallet,allowed,onChange,openMain,o
    const restoreArchiveFocus=dialog.open&&list.contains(doc.activeElement);
    list.replaceChildren();
    const card=doc.createElement('article');card.className='nexo-service-item';card.dataset.nexoDossier='main';
-   const tag=doc.createElement('small');tag.textContent=board?.cover?'CANAL ANÓNIMO · ENCARGO':'CANAL RESERVADO · BLACK LEDGER';
+   const tag=doc.createElement('small');tag.textContent=board?.cover?'BBS · ENCARGO':'BBS · BLACK LEDGER';
    const name=doc.createElement('strong');
    const brief=doc.createElement('p');
    const note=doc.createElement('small');

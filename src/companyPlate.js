@@ -18,7 +18,7 @@ export function drawCompanyPlate(host,{status,balance,reputation,debt=0,brute=fa
 export function drawCall(host,{job,advance}){
  const key=advance?'advance':job?.id??'none';if(host.dataset.call===key)return;host.dataset.call=key;
  const doc=host.ownerDocument;
- if(advance||!job){host.replaceChildren(span(doc,'call-brief',advance?'Hay un anticipo pendiente de cumplir.':'El teléfono no suena. De momento.'));return;}
+ if(advance||!job){host.replaceChildren(span(doc,'call-brief',advance?'Hay un anticipo pendiente de cumplir.':'Nada nuevo en la BBS. De momento.'));return;}
  const who=span(doc,'call-who');who.append(createClientPortrait(job.client,doc));
  const words=span(doc,'call-words'),head=span(doc,'call-head');head.append(span(doc,'call-via','BBS'),span(doc,'call-client',job.client),span(doc,'call-title',job.title));
  words.append(head,span(doc,'call-brief','«'+job.brief+'»'));

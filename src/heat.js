@@ -5,6 +5,7 @@ import {policeResponse} from './police.js';
 import {deadIn} from './casualties.js';
 import {concealmentOf,hidden} from './concealment.js';
 import {jobRoute} from './jobExpenses.js';
+import {weaponDefinition} from './loadout.js';
 import {HOME,jobSite} from './worldMap.js';
 import {countryOf,linkedTowns,patternHeat,trailAfter} from './linkedCases.js';
 // Noise stays in its city as heat. In Spain it builds slower, and enough of it
@@ -35,8 +36,13 @@ function loudness(job,report){
  // Shots traded with the police are not forgotten.
  if(report?.police==='arrived')return HEAT_MOST;
  const down=Math.max(0,n(report?.neutralized)-n(report?.takedowns)),people=dead===null?Math.min(24,down*6):Math.min(18,Math.max(0,down-dead)*PER_WOUNDED)+killed;
- return Math.min(dead?95:80,(report?.police==='called'?16:0)+(report?.compromised===true?8:0)+Math.min(24,Math.round(n(report?.shots)*2))+(report?.alarm===true?18:0)+people+Math.min(12,n(report?.bodiesFound)*4)+filmed);
+ return Math.min(dead?95:80,longHeat(job,report)+(report?.police==='called'?16:0)+(report?.compromised===true?8:0)+Math.min(24,Math.round(n(report?.shots)*2))+(report?.alarm===true?18:0)+people+Math.min(12,n(report?.bodiesFound)*4)+filmed);
 }
+// In a town with neighbours a pistol is a quarrel; anything longer is a manhunt.
+// What counts is what was fired, never what stayed in the bag.
+export const LONG_SHOT=3,LONG_BASE=8,LONG_MOST=30;
+export const longShots=report=>(report?.casingEvidence??[]).reduce((sum,row)=>{const gun=weaponDefinition(row?.model);return gun&&gun.category!=='pistols'&&gun.category!=='none'?sum+n(row.fired):sum;},0);
+export const longHeat=(job,report)=>{const shots=longShots(report);return shots&&policeResponse(job?.scenario)!==null?Math.min(LONG_MOST,LONG_BASE+shots*LONG_SHOT):0;};
 // A night nobody noticed is the best way to be forgotten.
 // With the trail of the last jobs, a town that sees the crew too often heats up.
 export const trailFor=(trail,job,report,run)=>trailAfter(trail,{run,city:report?.combatZone===true||report?.siege===true?null:jobSite(job)?.city,noise:loudness(job,report),errand:!!job?.odd});

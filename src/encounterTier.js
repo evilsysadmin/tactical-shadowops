@@ -20,7 +20,7 @@ export function encounterSeed(scenario,code,issued){
 const SITE_CREWS=Object.freeze({'bank-v1':'private','mall-v1':'private','barracks-v1':'garrison','villa-v1':'hotel','warehouse-expanded-v1':'private','biker-club-v1':'bikers','biker-den-v1':'bikers','hotel-v1':'hotel','consulate-v1':'consulate','docks-v1':'garrison','desert-town-v1':'warband','mountain-fort-v1':'warband','sahel-mine-v1':'warband','radio-station-v1':'private','garage-v1':'street','rail-yard-v1':'private'});
 const siteCrew=scenario=>typeof scenario==='string'&&Object.hasOwn(SITE_CREWS,scenario)?SITE_CREWS[scenario]:'professional';
 // Neither place depends on the squad's name: these people are always there.
-const RESIDENT_SITES=Object.freeze(['mall-v1','biker-club-v1','biker-den-v1','barracks-v1','villa-v1','desert-town-v1','mountain-fort-v1','sahel-mine-v1','radio-station-v1','garage-v1','rail-yard-v1']);
+const RESIDENT_SITES=Object.freeze(['mall-v1','biker-club-v1','biker-den-v1','barracks-v1','villa-v1','desert-town-v1','mountain-fort-v1','sahel-mine-v1','radio-station-v1','garage-v1','rail-yard-v1','coast-road-v1']);
 export function encounterTier({campaignStage=null,followup=null,sideJob=null,reputation=0,scenario=null}={}){
  if(campaignStage!==null||followup)return 'professional';
  if(sideJob)return armed(sideJob.crew??(sideJob.tier==='street'?'street':siteCrew(sideJob.scenario)),reputation);

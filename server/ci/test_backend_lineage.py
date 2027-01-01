@@ -17,7 +17,7 @@ def tree(sha,rows):return {'sha':sha,'truncated':False,'tree':rows}
 
 class Evidence:
     def __init__(self):
-        self.proof={'status':'ahead','ahead_by':82,'behind_by':0,'base_commit':{'sha':A},'merge_base_commit':{'sha':A}}
+        self.proof={'status':'ahead','ahead_by':82,'total_commits':82,'behind_by':0,'base_commit':{'sha':A},'merge_base_commit':{'sha':A}}
         self.source_root='1'*40;self.current_root='2'*40;self.server='3'*40;self.src='4'*40;self.gh='5'*40;self.workflows='6'*40
         dirs=[row('server',self.server,'tree'),row('src',self.src,'tree'),row('.github',self.gh,'tree'),row('.dockerignore','7'*40)]
         self.trees={self.source_root:tree(self.source_root,dirs+[row('art','8'*40,'tree')]),
@@ -100,6 +100,44 @@ class BackendLineageTests(unittest.TestCase):
         self.assertTrue(p.build_decision('workflow_dispatch',B,{},Mock()))
         self.assertTrue(p.build_decision('pull_request',B,{},Mock()))
 
+    def fresh_run(self, sha=A, run_id=42, duration=120):
+        repo={'full_name':p.REPO}
+        return {'id':run_id,'head_sha':sha,'head_branch':'main','event':'push','status':'completed','conclusion':'success',
+                'repository':repo,'head_repository':repo,'run_attempt':1,'run_started_at':'2027-01-01T10:00:00Z',
+                'updated_at':f'2027-01-01T10:{duration//60:02}:{duration%60:02}Z'}
+
+    def public_fixture(self, runs, signing='success', receipt='success', **override):
+        def read(path):
+            if path==p.PUBLIC_RUNS:return {'workflow_runs':runs}
+            assert p.PUBLIC_JOBS.fullmatch(path), path
+            return {'total_count':1,'jobs':[{'name':p.PUBLISH_JOB,'head_sha':A,'run_attempt':1,'conclusion':'success',
+                    'steps':[{'name':'Run actions/attest-build-provenance@v2','conclusion':signing},
+                             {'name':'Record the candidate','conclusion':receipt}],**override}]}
+        return Mock(side_effect=read)
+
+    def test_candidate_renewal_margin_and_actual_signed_receipt(self):
+        run=self.fresh_run()
+        for commits,expected in [(1,'fresh'),(60,'fresh'),(61,'renew'),(100,'renew'),(101,'renew')]:
+            e=Evidence();e.proof.update(ahead_by=commits,total_commits=commits)
+            self.assertEqual(p.signed_candidate_freshness(B,e.call,self.public_fixture([run])),expected)
+        for sign,receipt in [('skipped','success'),('success','skipped'),('failure','success')]:
+            self.assertEqual(p.signed_candidate_freshness(B,Evidence().call,self.public_fixture([run],sign,receipt)),'renew')
+        self.assertEqual(p.signed_candidate_freshness(A,Evidence().call,self.public_fixture([run])),'fresh')
+        self.assertEqual(p.signed_candidate_freshness(B,Evidence().call,self.public_fixture([run],run_attempt=2)),'renew')
+        self.assertEqual(p.signed_candidate_freshness(B,Evidence().call,self.public_fixture([run],head_sha='c'*40)),'renew')
+
+    def test_candidate_checks_are_bounded_and_advisory(self):
+        fast=[self.fresh_run(run_id=i,duration=15) for i in range(1,51)]
+        read=self.public_fixture(fast);self.assertEqual(p.signed_candidate_freshness(B,Evidence().call,read),'renew');self.assertEqual(read.call_count,1)
+        slow=[self.fresh_run(run_id=i) for i in range(1,51)]
+        read=self.public_fixture(slow,receipt='skipped');self.assertEqual(p.signed_candidate_freshness(B,Evidence().call,read),'renew');self.assertEqual(read.call_count,1+p.MAX_JOB_READS)
+        self.assertEqual(p.signed_candidate_freshness(B,Evidence().call,Mock(side_effect=OSError())),'unverified')
+        self.assertEqual(p.signed_candidate_freshness(B,Evidence().call,Mock(return_value={'workflow_runs':slow+[slow[0]]})),'unverified')
+        other=self.fresh_run();other['head_repository']={'full_name':'other/repo'}
+        read=self.public_fixture([other]);self.assertEqual(p.signed_candidate_freshness(B,Evidence().call,read),'renew');self.assertEqual(read.call_count,1)
+        e=Evidence();e.proof['total_commits']=1000
+        self.assertEqual(p.signed_candidate_freshness(B,e.call,self.public_fixture([self.fresh_run()])),'unverified')
+
     def test_publish_survives_frontend_advance_but_not_backend_change(self):
         e=Evidence()
         def read(path):
@@ -107,6 +145,9 @@ class BackendLineageTests(unittest.TestCase):
                 return {'ref':'refs/heads/main','object':{'type':'commit','sha':B}}
             return e.call(path)
         self.assertTrue(p.publication_decision(A,read))
+        e.proof.update(ahead_by=101,total_commits=101)
+        self.assertFalse(p.publication_decision(A,read))
+        e.proof.update(ahead_by=82,total_commits=82)
         e.trees[e.current_root]['tree'][3]['sha']='0'*40
         self.assertFalse(p.publication_decision(A,read))
         self.assertTrue(p.publication_decision(B,read))

@@ -2,10 +2,10 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {PAINTED_SETS,SET_TILE,addPaintedSet,paintedSet} from '../src/paintedSets.js';
 import {HALO_SHAPES} from '../src/hideoutHalo.js';
-const maps=Object.fromEntries(['villa'].map(n=>{const m=JSON.parse(readFileSync(new URL('../src/maps/'+n+'.json',import.meta.url)));return [m.id,m];}));
+const maps=Object.fromEntries(['villa','warehouse','biker-club'].map(n=>{const m=JSON.parse(readFileSync(new URL('../src/maps/'+n+'.json',import.meta.url)));return [m.id,m];}));
 test('each painted picture is the size of its plan',()=>{
  for(const id of Object.keys(PAINTED_SETS)){const f=readFileSync(new URL('../public/'+paintedSet(id),import.meta.url)),grid=maps[id].grid;assert.equal(f.toString('latin1',8,16),'WEBPVP8X');assert.deepEqual([f.readUIntLE(24,3)+1,f.readUIntLE(27,3)+1],[grid[0].length*SET_TILE,grid.length*SET_TILE],id);}
- assert.equal(paintedSet('warehouse-v1'),null);assert.equal(paintedSet('toString'),null);
+ assert.equal(paintedSet('no-such-map'),null);assert.equal(paintedSet('toString'),null);
 });
 test('a picture of another plan is not used',()=>{
  const scene=(w,h)=>({textures:{exists:()=>true,get:()=>({getSourceImage:()=>({width:w,height:h})})},add:{image(){const o={};for(const k of ['setOrigin','setDisplaySize','setDepth'])o[k]=()=>o;return o;}}}),sim={scenario:'villa-v1',w:20,h:15};

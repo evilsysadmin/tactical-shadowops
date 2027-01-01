@@ -1,0 +1,15 @@
+from compose import *
+m=Map(sys.argv[1]);w=tex('ware',6,.85,.7);v=tex('vinyl',4,.85,.8)
+m.floor(w,0,0,14.5,13);m.floor(v,14.5,0,5.5,13)
+d=ImageDraw.Draw(m.im,'RGBA')
+for y in(7,9.95):d.rectangle([2*T,int(y*T),13*T,int(y*T)+6],fill=(206,170,60,120))
+for x in range(7*T,13*T,40):d.polygon([(x,3*T+4),(x+20,3*T+4),(x+8,3*T+18),(x-12,3*T+18)],fill=(206,170,60,110))
+P=m.put
+for y in(2.5,5.5,10.5):P('p_rack_68',9.5,y,2.98,180 if y==5.5 else 0,h=.98,mask='m_rack')
+P('p_forklift_68',4,6.5,1.98,mask='m_forklift',bright=1.1);P('p_crates_55',5.5,1.5,.96,mask='m_crates');P('p_files_55',15.5,1.5,.9,mask='m_files');P('p_files_68',15.5,11.5,.9,180,mask='m_files')
+P('p_drums_55',1.5,4.5,.98,mask='m_drums');P('p_drums_68',1.5,9.5,.98,90,mask='m_drums');P('p_drums_55',11.5,8.5,.98,200,mask='m_drums')
+P('p_pallet_68',13.5,10.5,.97,mask='m_pallet');P('p_pallet_55',13.5,11.5,.97,90,mask='m_pallet');P('p_pallet_68',4.5,9.5,1,8,mask='m_pallet');P('p_crates_68',17.5,3.5,.96,90,mask='m_crates')
+P('p_jersey_55',7.5,7.5,1.15,90,h=.5,mask='m_jersey');P('p_jersey_68',13.5,2.5,1.1,90,h=.5,mask='m_jersey')
+P('p_workdesk_55',16.5,6.5,.98,mask='m_workdesk');P('p_serverbox_68',17.5,6.5,.8,mask='m_serverbox',bright=1.25)
+m.light(.72,[(4,2.3,3.6,'#ffe0b0',.6),(9.5,3.8,3.8,'#dfe8ee',.6),(4.5,8,3.8,'#dfe8ee',.55),(10,8.6,3.9,'#dfe8ee',.6),(16.8,3.6,3.8,'#ffd596',.75),(17,9.4,3.5,'#bcd0ea',.55)])
+m.save(sys.argv[2])

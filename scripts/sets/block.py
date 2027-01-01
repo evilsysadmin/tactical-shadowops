@@ -101,9 +101,96 @@ def counter():
     p.box(.44,.2,.2,.6,.62,(140,144,148),.05);p.box(.455,.26,.17,.48,.63,(88,92,96),.05);p.box(.72,.25,.08,.5,.8,(168,170,172),.05,.04);p.disc(.87,.5,.14,.75,(150,62,40),.05);return p
 def safebox():
     p=Plate(832,832);p.box(.1,.1,.8,.8,.7,(64,78,70),.03);p.box(.16,.8,.68,.12,.6,(84,98,90),.02);p.disc(.5,.87,.05,.7,(170,170,160));p.box(.3,.28,.3,.3,.74,(196,188,168),.01,0,.2);return p
+CB=[(168,128,82),(152,112,70),(184,146,98),(140,104,66)]
+def rack():
+    p=Plate(1344,512);r=np.random.default_rng(6);p.box(.01,.05,.98,.9,.3,(70,74,78),.01)
+    for x in(.01,.34,.66,.965):p.box(x,.05,.025,.9,.85,(36,70,120),.005)
+    for y in(.05,.89):p.box(.01,y,.98,.055,.8,(206,104,30),.005)
+    x=.045
+    while x<.94:
+        w=r.uniform(.07,.12)
+        for y in(.12,.5):p.box(x,y+r.uniform(0,.03),w-.008,r.uniform(.3,.35),r.uniform(.5,.72),CB[r.integers(4)],.01,0,r.uniform(-.03,.03))
+        x+=w
+    return p
+def pallet():
+    p=Plate(832,832);r=np.random.default_rng(3);p.box(.05,.05,.9,.9,.2,(150,118,78),.01)
+    for i in range(3):
+        for j in range(3):p.box(.1+i*.27,.1+j*.27,.255,.255,.6+r.uniform(0,.1),CB[r.integers(4)],.01);p.box(.1+i*.27+.11,.1+j*.27,.035,.255,.72,(196,176,136),.0)
+    return p
+def crates():
+    p=Plate(832,832);C=(124,92,54)
+    for x,y,w,h,z in((.05,.06,.56,.5,.7),(.63,.1,.32,.42,.5),(.08,.58,.4,.36,.5),(.5,.56,.45,.38,.62)):
+        p.box(x,y,w,h,z,C,.01)
+        for k in range(5):p.box(x+.01+k*(w-.02)/5,y+.02,(w-.02)/5-.008,h-.04,z+.02,(138,104,62),.004)
+        for yy in(y+.03,y+h-.08):p.box(x+.005,yy,w-.01,.05,z+.06,(106,76,44),.004)
+    return p
+def drums():
+    p=Plate(832,832)
+    for x,y,c in((.3,.3,(44,84,120)),(.7,.32,(120,60,34)),(.5,.7,(46,86,122))):p.disc(x,y,.2,.7,c);p.disc(x,y,.17,.66,tuple(int(v*.85) for v in c));p.disc(x+.08,y-.06,.03,.7,(160,160,150));p.disc(x-.09,y+.07,.02,.7,(150,150,140))
+    return p
+def forklift():
+    p=Plate(1216,640);Y=(214,154,26)
+    for y in(.3,.58):p.box(.02,y,.34,.1,.15,(60,62,64),.01)
+    for x in(.42,.82):
+        for y in(.1,.76):p.box(x,y,.13,.14,.35,(20,20,21),.03)
+    p.box(.36,.2,.05,.6,.9,(44,46,48),.01);p.box(.41,.16,.55,.68,.5,Y,.06,.04);p.box(.82,.18,.15,.64,.6,(52,54,56),.08,.05);p.box(.6,.32,.18,.36,.62,(28,28,30),.06,.06);p.disc(.53,.5,.09,.7,(30,30,32));p.disc(.53,.5,.06,.6,Y)
+    for y in(.18,.76):p.box(.44,y,.4,.05,.95,(40,42,44),.01)
+    for x in(.44,.55,.66,.8):p.box(x,.18,.022,.62,.94,(40,42,44),.005)
+    return p
+def jersey():
+    p=Plate(1216,576);p.box(.03,.25,.94,.5,.4,(176,174,166),.02,.1);p.box(.04,.4,.92,.2,.8,(190,188,180),.02,.04)
+    for k in range(5):p.box(.08+k*.18,.41,.08,.18,.82,(190,60,36) if k%2==0 else (226,222,210),.0)
+    return p
+def workdesk():
+    p=Plate(832,832);p.box(.06,.08,.88,.56,.55,(134,112,84),.02);p.box(.34,.12,.34,.09,.85,(24,25,27),.01);p.box(.34,.28,.34,.13,.6,(40,42,45),.01);p.box(.12,.2,.16,.24,.6,(226,222,208),.0,0,.15);p.disc(.78,.3,.05,.68,(150,40,30));p.box(.33,.7,.34,.24,.5,(34,36,40),.08,.07);p.box(.33,.88,.34,.08,.7,(28,30,33),.03,.03);return p
+def serverbox():
+    p=Plate(832,832);p.box(.16,.06,.68,.88,.85,(30,33,37),.02)
+    for k in range(7):p.box(.22,.14+k*.1,.56,.05,.87,(54,60,66),.0)
+    p.box(.3,.87,.06,.03,.9,(80,220,140),0);p.box(.4,.87,.06,.03,.9,(80,180,220),0);return p
+def files():
+    p=Plate(832,832);p.box(.14,.06,.72,.86,.75,(104,112,108),.02);p.box(.14,.84,.72,.09,.6,(120,128,124),.01);p.box(.4,.87,.2,.03,.68,(190,190,180),.01);p.box(.24,.2,.3,.36,.79,(196,164,104),.01,0,.12);p.box(.5,.4,.26,.32,.81,(226,220,204),.01,0,-.1);return p
+def pool():
+    p=Plate(1216,640);p.box(.03,.05,.94,.9,.7,(82,44,24),.05);p.box(.085,.15,.83,.7,.62,(24,104,66),.02);p.z=np.where((p.c[...,1]>95)&(p.c[...,0]<60),.6,p.z);B=(14,14,15)
+    for x in(.075,.5,.925):
+        for y in(.13,.87):p.disc(x,y,.045,.72,B)
+    r=np.random.default_rng(2)
+    for k in range(11):p.disc(r.uniform(.2,.85),r.uniform(.25,.75),.026,.7,[(220,60,40),(230,190,40),(40,70,180),(240,238,226),(20,20,22),(120,40,120)][k%6],.025)
+    p.box(.25,.5,.5,.016,.73,(200,160,100),.0,0,.35);return p
+def bar():
+    p=Plate(1344,512);p.box(.01,.3,.98,.46,.7,(96,52,28),.03);p.box(.02,.34,.96,.1,.73,(120,70,38),.01);r=np.random.default_rng(7)
+    for k in range(8):p.disc(.08+k*.118,.58+r.uniform(-.06,.06),.045,.82,[(40,90,50),(120,66,20),(190,190,180),(150,110,40)][k%4],.03)
+    p.box(.44,.4,.1,.16,.95,(176,178,180),.03,.03)
+    for k in range(6):p.disc(.11+k*.155,.89,.085,.55,(120,26,22),.05)
+    p.box(.01,.04,.98,.16,.9,(60,34,20),.01)
+    for k in range(34):p.disc(.03+k*.0285,.12,.032,1.0,[(40,90,50),(130,70,20),(170,180,170),(150,40,30)][k%4],.02)
+    return p
+def juke():
+    p=Plate(832,832);p.box(.14,.2,.72,.56,.7,(132,34,26),.14,.06);p.box(.24,.28,.52,.36,.76,(228,150,50),.1,.04);p.box(.34,.36,.32,.2,.8,(60,24,20),.04);p.box(.14,.7,.72,.08,.6,(200,202,204),.03);return p
+def chopper():
+    p=Plate(1216,576);K=(18,18,19);p.box(.01,.43,.26,.14,.4,K,.07,.05);p.box(.73,.4,.26,.2,.42,K,.09,.06);p.box(.24,.465,.2,.07,.6,(170,172,176),.03,.03);p.box(.38,.34,.24,.32,.5,(112,114,118),.05,.05);p.box(.36,.36,.24,.28,.82,(26,26,30),.13,.12);p.box(.43,.45,.1,.1,.86,(190,90,24),.05,.04)
+    p.box(.58,.37,.17,.26,.72,(34,24,19),.12,.1);p.box(.74,.41,.13,.18,.66,(30,22,18),.08,.07);p.box(.3,.1,.03,.8,.95,(176,178,182),.02,.02);p.box(.3,.08,.07,.07,.95,K,.03);p.box(.3,.85,.07,.07,.95,K,.03);p.disc(.255,.5,.085,.8,(196,198,196),.05);p.box(.5,.68,.42,.07,.45,(160,162,166),.03,.03);return p
+def chest():
+    p=Plate(832,832);p.box(.08,.16,.84,.66,.7,(146,30,24),.03);p.box(.13,.22,.74,.46,.73,(46,46,48),.02);r=np.random.default_rng(4)
+    for k in range(6):p.box(.17+k*.115,.28,.035,.32,.8,(176,178,180),.02,.02,r.uniform(-.3,.3))
+    p.box(.08,.8,.84,.06,.55,(190,190,186),.02);return p
+def bunk():
+    p=Plate(1216,640);p.box(.02,.06,.96,.88,.4,(64,66,68),.02);p.box(.045,.11,.91,.78,.55,(196,190,174),.05,.05);p.box(.3,.1,.66,.8,.62,(70,78,62),.05,.05);p.box(.06,.24,.16,.52,.72,(224,220,206),.08,.08);p.box(.7,.2,.2,.5,.7,(40,36,34),.05,.05,.3);return p
+def beer():
+    p=Plate(832,832)
+    for x,y,c in((.06,.08,(170,34,26)),(.52,.1,(34,90,60)),(.1,.52,(34,90,60)),(.53,.54,(170,34,26))):
+        p.box(x,y,.41,.38,.6,c,.02)
+        for i in range(5):
+            for j in range(4):p.disc(x+.05+i*.078,y+.06+j*.088,.03,.66,(70,40,16),.015)
+    return p
+def strip(f,n):
+    def g():return f()
+    return g
 B=', seen directly from above, orthographic top down view, straight overhead, isolated on a plain grey background, soft light from the top left, photorealistic, sharp fine detail'
 N='perspective, side view, front view, three quarter view, horizon, people, text, watermark, cartoon, painting, blurry, plastic toy, lowres'
-ITEMS={'dining':(dining,'rectangular oak dining table set with white plates and a wooden fruit bowl, eight wooden chairs around it'),'tree':(tree,'round olive tree canopy, dense small silvery green leaves'),'island':(island,'white marble kitchen island with a steel sink, a wooden chopping board with tomatoes and an espresso machine'),'counter':(counter,'long kitchen worktop with a black gas hob, a steel sink, a toaster and a copper pot'),'safebox':(safebox,'heavy green steel office safe with a few papers on top'),'sofa3':(sofa3,'brown leather three seat sofa with soft creased seat cushions and a throw pillow'),'armchair':(armchair,'brown leather armchair with creased cushion'),'coffee':(coffee,'dark walnut coffee table with magazines and a glass ashtray'),
+ITEMS={'rack':(rack,'blue and orange steel warehouse pallet rack full of cardboard boxes'),'pallet':(pallet,'wooden pallet stacked with taped cardboard boxes'),'crates':(crates,'four stacked wooden shipping crates with nailed planks'),'drums':(drums,'three steel oil drums, blue and rusty'),
+'forklift':(forklift,'yellow forklift truck with black overhead guard and two steel forks'),'jersey':(jersey,'concrete jersey traffic barrier with red and white stripes'),'workdesk':(workdesk,'cheap office desk with a computer monitor, keyboard, papers, coffee mug and a black office chair'),'serverbox':(serverbox,'black server cabinet top with ventilation slots'),'files':(files,'grey metal filing cabinet with folders and papers on top'),
+'pool':(pool,'pool billiard table with green cloth, coloured balls and a cue'),'bar':(bar,'wooden pub bar counter with bottles, beer taps, a row of red leather bar stools and a back shelf full of liquor bottles'),'juke':(juke,'vintage jukebox with glowing amber lights and chrome'),'chopper':(chopper,'black chopper motorcycle with orange flames on the tank, wide chrome handlebar, leather seat and exhaust pipes'),
+'chest':(chest,'red mechanic tool chest with spanners and screwdrivers on top'),'bunk':(bunk,'single metal bed with a white pillow, olive green blanket and a black jacket thrown on it'),'beer':(beer,'stack of plastic beer crates full of brown bottles'),'dining':(dining,'rectangular oak dining table set with white plates and a wooden fruit bowl, eight wooden chairs around it'),'tree':(tree,'round olive tree canopy, dense small silvery green leaves'),'island':(island,'white marble kitchen island with a steel sink, a wooden chopping board with tomatoes and an espresso machine'),'counter':(counter,'long kitchen worktop with a black gas hob, a steel sink, a toaster and a copper pot'),'safebox':(safebox,'heavy green steel office safe with a few papers on top'),'sofa3':(sofa3,'brown leather three seat sofa with soft creased seat cushions and a throw pillow'),'armchair':(armchair,'brown leather armchair with creased cushion'),'coffee':(coffee,'dark walnut coffee table with magazines and a glass ashtray'),
 'car':(car,'black luxury sedan car, glossy paint, windscreen, sunroof'),'lounger':(lounger,'teak garden sun lounger with white padded cushions'),'hedge':(hedge,'clipped boxwood hedge, dense small green leaves'),
 'desk':(desk,'mahogany executive desk with green leather top, papers, banker lamp, telephone and a black office chair'),'books':(books,'dark wooden bookcase filled with a row of old books'),'wardrobe':(wardrobe,'open wardrobe with a rail full of suits, shirts and coats on hangers'),'bike':(bike,'classic motorcycle with red fuel tank, chrome handlebar, black leather seat')}
 if __name__=='__main__':

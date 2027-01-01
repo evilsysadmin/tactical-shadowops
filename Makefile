@@ -1,14 +1,16 @@
 # Probar el juego en local. `make` a secas enseña la ayuda.
 SHELL := /bin/bash
 PORT ?= 5173
-WEB_PORT ?= 8090
+DB_PORT ?= 5174
+export MONGO_PORT ?= 27018
+LOCAL := docker compose -f compose.local.yaml
 # Un portátil caliente agradece esto: poca prioridad y dos núcleos.
 CALM := nice -n 19 $(shell command -v taskset >/dev/null && echo taskset -c 0,1)
 VITE := node_modules/.bin/vite --host 127.0.0.1 --strictPort
 TRIES := .try
 
 .DEFAULT_GOAL := help
-.PHONY: help play try test build up down
+.PHONY: help play try db db-show db-stop test build
 
 help: ## Esta ayuda
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  make %-8s %s\n",$$1,$$2}'
@@ -33,12 +35,15 @@ test: | node_modules ## Todas las pruebas de simulación
 build: | node_modules ## Compilar como en producción
 	$(CALM) npm run build
 
-.env:
-	@umask 077; echo "MONGO_PASSWORD=$$(head -c 18 /dev/urandom | base64 | tr -d '/+=')" > .env; echo "Creado .env con una contraseña local"
+server/node_modules:
+	npm ci --prefix server --ignore-scripts
 
-up: | .env ## El juego con servidor y base de datos, en Docker
-	WEB_PORT=$(WEB_PORT) docker compose up -d --build --wait
-	@echo "Listo en http://127.0.0.1:$(WEB_PORT)"
+db: | node_modules server/node_modules ## Jugar guardando la partida en un Mongo local (Docker)
+	$(LOCAL) up -d --wait
+	TACTICAL_LOCAL_MONGO=mongodb://127.0.0.1:$(MONGO_PORT) VITE_LOCAL_ACCOUNT=1 $(CALM) $(VITE) --port $(DB_PORT) --open
 
-down: ## Parar lo de make up (la partida se conserva)
-	WEB_PORT=$(WEB_PORT) docker compose down
+db-show: ## Qué hay guardado en ese Mongo
+	@$(LOCAL) exec -T mongo mongosh --quiet tactical_local --eval 'db.saves.find().forEach(d=>print("revisión "+d.revision+" · "+d.updated_at.toLocaleString("es-ES")+" · "+Object.keys(JSON.parse(d.snapshot_json).slots).join(", ")))'
+
+db-stop: ## Parar ese Mongo (las partidas se conservan)
+	$(LOCAL) stop

@@ -13,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'advice-and-noise',kind:'new',text:'Con el dossier pagado, tu equipo dice qué arma del almacén llevaría. Y el calibre se oye: un .22 no suena como un .44.'},
  {id:'pistol-character',kind:'new',text:'Cada pistola tiene carácter propio: certera, tumba, dócil o de bolsillo. Dos del mismo calibre ya no se comportan igual.'},
  {id:'cheap-balaclavas',kind:'improvement',text:'Los pasamontañas cuestan 4 € y no se agotan: se venden casi a peso.'},
- {id:'rook-own-face',kind:'improvement',text:'Rook estrena cara para no confundirlo con Joaquim, y la ficha de cada mercenario tiene una sola pestaña de equipamiento.'},
 ]);

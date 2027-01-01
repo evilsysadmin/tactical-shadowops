@@ -6,7 +6,7 @@ export const WALL_UP=.12,FACE=.56,THING_UP=.18,RAISED_DEPTH=-.45;
 // Round or odd shapes have no flat front: the picture already shadows them.
 const FLAT=new Set(['planter','barrels','motorbike','parkedCar','tyres','sandbags','largeDesk']);
 // Open country: the edge of the plan is the dark, not a wall around it.
-const OPEN_COUNTRY=new Set(['coast-road-v1','smugglers-cove-v1','mountain-pass-v1']);
+export const OPEN_COUNTRY=new Set(['coast-road-v1','smugglers-cove-v1','mountain-pass-v1']);
 const SHARP=2,MOST=4096;
 const isWall=(sim,x,y)=>x<0||y<0||x>=sim.w||y>=sim.h||sim.cell(x,y)==='#';
 // Only what somebody could look at: solid rock has no edges to draw.

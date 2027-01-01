@@ -1,0 +1,10 @@
+/* Ways in, pinned on the recon sheet. */
+.entry-picker{position:absolute;width:0;height:0;z-index:2;}.entry-picker[hidden]{display:none;}
+#mission-briefing .entry-picker button{position:absolute;transform:translateY(-50%);display:flex;align-items:center;gap:6px;min-height:26px;min-width:0;margin:0;padding:3px 9px;white-space:nowrap;border:1px dashed #8de1ba;border-radius:2px;background:#14282df5;color:#bfe9d6;font:600 .8rem/1.2 system-ui,sans-serif;letter-spacing:0;cursor:pointer;box-shadow:0 2px 6px #0008;}
+#mission-briefing .entry-picker button[data-side=right]{transform:translate(-100%,-50%);}
+.entry-picker button::before{content:'';flex:none;width:9px;height:9px;border:1.5px solid currentColor;background:linear-gradient(currentColor,currentColor) 50%/1px 100% no-repeat,linear-gradient(currentColor,currentColor) 50%/100% 1px no-repeat;}
+.entry-picker button[data-entry=front]::before{background:linear-gradient(currentColor,currentColor) 75% 50%/2px 2px no-repeat;width:7px;height:11px;}
+#mission-briefing .entry-picker button:is(:hover,:focus-visible){background:#24473f;color:#eafff5;outline:2px solid #8de1ba;outline-offset:1px;}
+#mission-briefing .entry-picker button[aria-pressed=true]{border-style:solid;border-color:#ffe2a0;background:#e3bd6a;color:#1d1608;cursor:default;}
+#mission-briefing .entry-picker button:disabled{opacity:.55;}
+@media(pointer:coarse){#mission-briefing .entry-picker button{min-height:40px;}}

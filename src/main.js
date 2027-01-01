@@ -10,6 +10,9 @@ import {requestMessages} from './brokerRequests.js';
 import {createBrokerBbs} from './brokerBbs.js';
 import {DOG} from './securityDog.js';
 import {openInfiltrationPlanner} from './infiltrationPlannerView.js';
+import {chooseEntry,entryOf,entryPoints,entryWord} from './entryPoints.js';
+import {renderEntryPicker} from './entryPicker.js';
+import './entryPicker.css';
 import {infiltrationEntryClear,applyInfiltrationPlan,pendingPlanWaypoint} from './infiltrationPlan.js';
 import {assetUrl} from './assetUrl.js';
 import {patrolHesitating} from './guardMorale.js';
@@ -1726,7 +1729,15 @@ for(const key of ['primary','secondary'])el('equip-'+key).onclick=()=>inventoryA
 mountMedkitArt(el('dossier-medkit').closest('.inventory-consumable')?.querySelector('.inventory-item-icon'));
 el('dossier-medkit').onclick=()=>inventoryAction('heal',dossierIndex,()=>sim.useMedkit(dossierIndex));
 el('dossier-reload').onclick=()=>inventoryAction('reload',dossierIndex,()=>sim.reload(dossierIndex));
-const briefingView=createBriefingView(el);
+const briefingView=createBriefingView(el,{onMap:renderEntries});
+// Where the crew goes in, chosen on the plan. A plan made from another door is void.
+function renderEntries(canvas=el('briefing-map')){
+ const entries=briefing&&!selectingMission?entryPoints(sim,scenario.rooms):[];
+ renderEntryPicker(canvas,{entries,current:entryOf(sim),home:sim.exit,word:entryWord(sim),allowed:deploymentRosterReady(),pick:id=>{
+  if(!briefing||selectingMission||!chooseEntry(sim,id,scenario.rooms))return;
+  infiltrationPlans.delete(sim);planButton.textContent='Plan de infiltración';briefingView.redraw();tone(420);
+ }});
+}
 const infiltrationPlans=new WeakMap();
 const planButton=document.createElement('button');planButton.type='button';planButton.id='briefing-plan';planButton.textContent='Plan de infiltración';
 el('briefing-map').closest('figure').append(planButton);

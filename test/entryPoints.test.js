@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {ENTRY_APART,ENTRY_RULES,chooseEntry,entriesAllowed,entryOf,entryPoints,entryWord} from '../src/entryPoints.js';
+import {briefingRouteEstimate} from '../src/briefingView.js';
+import {LEVELS} from '../src/levels.js';
+import {scenarioById} from '../src/scenarios.js';
+const load=id=>{const scenario=scenarioById(id);return {scenario,sim:scenario.make({mode:'turns'})};};
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),loose=ENTRY_RULES.at(-1);
+test('every ordinary plan has another way in, fair and never behind a lock',()=>{
+ let places=0;
+ for(const {id} of LEVELS){
+  const {scenario,sim}=load(id),list=entryPoints(sim,scenario.rooms);if(!entriesAllowed(sim)){assert.equal(list.length,0,id);continue;}
+  places++;assert.ok(list.length>=1&&list.length<=2,id);assert.deepEqual(list,entryPoints(load(id).sim,scenario.rooms),'the same every time');
+  for(const e of list){
+   assert.ok(e.room,id);assert.ok(sim.path(sim.exit,e)?.length,id+' connects');assert.ok(dist(e,sim.objective)>=loose.objective,id);
+   for(const p of e.spots){assert.ok(sim.clearTravel(p,p),id);assert.ok(sim.state.guards.every(g=>g.outside||dist(g,p)>=loose.guard),id);}
+   assert.ok(dist(...e.spots)>=.9);
+   for(const l of sim.state.security.locks){const d=sim.doorAt(l.x,l.y);assert.ok(d);}
+  }
+  if(list.length===2)assert.ok(dist(...list)>=ENTRY_APART);
+ }
+ assert.ok(places>=12);
+});
+test('choosing moves the crew and nothing else; the way out stays; the front door puts everything back',()=>{
+ const {scenario,sim}=load('bank-v1'),[e]=entryPoints(sim,scenario.rooms),before=JSON.stringify(sim.snapshot()),front=briefingRouteEstimate(sim).steps,exit={...sim.exit};
+ assert.equal(chooseEntry(sim,'nowhere',scenario.rooms),false);assert.ok(chooseEntry(sim,e.id,scenario.rooms));assert.equal(entryOf(sim).id,e.id);
+ assert.deepEqual(sim.state.agents.map(a=>({x:a.x,y:a.y})),e.spots.map(p=>({...p})));assert.deepEqual({...sim.exit},exit);assert.notEqual(briefingRouteEstimate(sim).steps,front);
+ assert.ok(chooseEntry(sim,null,scenario.rooms));assert.equal(entryOf(sim),null);assert.equal(JSON.stringify(sim.snapshot()),before);
+});
+test('once the night begins the way in is settled, and special nights begin where they begin',()=>{
+ const {scenario,sim}=load('bank-v1'),[e]=entryPoints(sim,scenario.rooms);sim.sealDeployment();assert.equal(chooseEntry(sim,e.id,scenario.rooms),false);
+ const other=load('bank-v1').sim;for(const key of ['plan','raid','siege','rescue','eliminateAll']){other.state[key]={};assert.equal(entriesAllowed(other),false,key);other.state[key]=null;}assert.ok(entriesAllowed(other));
+ assert.equal(entryWord({scenario:'coast-road-v1'}),'Campo a través');assert.equal(entryWord(sim),'Ventana');
+});

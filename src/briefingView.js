@@ -1,3 +1,4 @@
+import {entryOf} from './entryPoints.js';
 import {planBriefing,planPlaces,planRoute} from './missionPlan.js';
 import {betranMapMarkers,betranBriefingText} from './betranRecon.js';
 import {POLICE_GANG} from './police.js';
@@ -132,7 +133,7 @@ export function contactNetworkSummary(record,assignedId){
 // Cache per simulation and endpoints: briefing refresh runs on every frame.
 const routeEstimates=new WeakMap();
 export function briefingRouteEstimate(sim){
- const from=sim.exit,to=sim.objective;
+ const from=entryOf(sim)??sim.exit,to=sim.objective;
  const key=[sim.w,sim.h,from?.x,from?.y,to?.x,to?.y].join(':');
  const cached=routeEstimates.get(sim);
  if(cached?.key===key)return cached.value;
@@ -144,7 +145,7 @@ export function briefingRouteEstimate(sim){
 }
 export function briefingRouteLabel(sim){
  const {width,height,steps}=briefingRouteEstimate(sim);
- return [width&&height?'Plano: '+width+' × '+height+' casillas':'',steps!==null?'Ruta mínima por casillas: '+steps+' ('+(sim.state?.plan?.kind==='breakout'?'hasta la salida':'extracción–objetivo')+', puertas transitables)':''].filter(Boolean).join(' · ');
+ return [width&&height?'Plano: '+width+' × '+height+' casillas':'',steps!==null?'Ruta mínima por casillas: '+steps+' ('+(sim.state?.plan?.kind==='breakout'?'hasta la salida':entryOf(sim)?'entrada–objetivo':'extracción–objetivo')+', puertas transitables)':''].filter(Boolean).join(' · ');
 }
 export function briefingSummary(sim,career={},contractRecord={}){
  const o=sim.operation,s=sim.state,threat=threatAssessment(s),contract=missionContract(sim),reserved=trustedContactIntel(s,contractRecord,contract.id);
@@ -250,7 +251,7 @@ function drawReconPlan(canvas,sim,record,ctx){
  }
  // Same geometry-only route as briefingRouteEstimate: no guards, locks,
  // observed contacts or hidden security determine this theoretical line.
- const route=sim.state.plan?planRoute(sim):typeof sim.path==='function'?sim.path(sim.exit,sim.objective):null;
+ const route=sim.state.plan?planRoute(sim):typeof sim.path==='function'?sim.path(entryOf(sim)??sim.exit,sim.objective):null;
  if(Array.isArray(route)&&route.length>1){
   ctx.strokeStyle='#dec58eaa';ctx.lineWidth=Math.max(1.2,cell*.075);ctx.setLineDash([Math.max(3,cell*.24),Math.max(3,cell*.2)]);
   ctx.beginPath();route.forEach((p,i)=>{if(i===0)ctx.moveTo(p.x*cell,p.y*cell);else ctx.lineTo(p.x*cell,p.y*cell);});ctx.stroke();ctx.setLineDash([]);
@@ -392,10 +393,10 @@ function mountPreparationArt(button,candidates){
  };
  attempt(0);
 }
-export function createBriefingView(el){
+export function createBriefingView(el,{onMap=null}={}){
  let lastPhase=null,lastSummary='',lastSim=null,lastRecord={},mapSize='';
  // Redraw the plan whenever its displayed width changes (entering the briefing, resizing).
- const redrawMap=(force=false)=>{const c=el('briefing-map');if(!lastSim||!c||!c.clientWidth)return;const size=c.clientWidth+'x'+c.clientHeight;if(!force&&size===mapSize)return;mapSize=size;drawBriefingMap(c,lastSim,lastRecord);};
+ const redrawMap=(force=false)=>{const c=el('briefing-map');if(!lastSim||!c||!c.clientWidth)return;const size=c.clientWidth+'x'+c.clientHeight;if(!force&&size===mapSize)return;mapSize=size;drawBriefingMap(c,lastSim,lastRecord);onMap?.(c);};
  globalThis.addEventListener?.('resize',()=>redrawMap());
  const screen=el('mission-briefing');
  const recon=screen.ownerDocument.createElement('p');recon.className='briefing-note';recon.id='briefing-betran-recon';recon.hidden=true;el('briefing-settings-details').before(recon);
@@ -414,7 +415,7 @@ export function createBriefingView(el){
  el('briefing-prepare').onclick=()=>setStep('equipment',true);
  el('briefing-mission-return').onclick=()=>setStep('mission',true);
  const put=(id,value)=>{const node=el(id);if(node.textContent!==value)node.textContent=value;};
- return {refresh(sim,phase,career={},contractRecord={}){
+ return {redraw:()=>redrawMap(true),refresh(sim,phase,career={},contractRecord={}){
   if(lastPhase!==phase){lastPhase=phase;const deployed=phase==='deployed';el('predeployment-screen').hidden=deployed;el('mission-selection').hidden=phase!=='selection';el('mission-briefing').hidden=phase!=='briefing';if(phase==='briefing')setStep('mission');el('dossier-tab-armory').hidden=deployed;el('dossier-tab-inventory').hidden=!deployed;const shell=document.querySelector('.ops-shell');shell.inert=!deployed;shell.setAttribute('aria-hidden',String(!deployed));document.body.dataset.deployment=phase;if(deployed){el('combat-settings-anchor').after(el('operation-settings'));}else{el('setup-settings').append(el('operation-settings'));}window.scrollTo(0,0);const art=predeploymentArtUrl(phase);if(art)document.body.style.setProperty('--briefing-art','url("'+art+'")');}
   if(phase==='deployed')return;
   const summary=briefingSummary(sim,career,contractRecord),signature=JSON.stringify(summary),changed=signature!==lastSummary||sim!==lastSim;lastSim=sim;lastRecord=contractRecord;redrawMap(changed);if(!changed)return;lastSummary=signature;

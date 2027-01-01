@@ -1,10 +1,11 @@
 import {sensorSees} from './security.js';
+import {FOG_EYES} from './openSky.js';
 // Game presentation only. The squad shares current observations; a downloaded
 // patrol plan is not a live location feed. Never mutate the simulation.
 export const OBSERVATION_RANGE=5;
 export function squadObservesGuard(sim,guard){
  if(!guard||guard.stashed)return false;
- return sim.state.agents.some(a=>a.hp>0&&!a.downed&&a.hidden==null&&Math.hypot(a.x-guard.x,a.y-guard.y)<=OBSERVATION_RANGE&&sim.sight(a,guard)&&!sim.smokeBlocks(a,guard));
+ return sim.state.agents.some(a=>a.hp>0&&!a.downed&&a.hidden==null&&Math.hypot(a.x-guard.x,a.y-guard.y)<=OBSERVATION_RANGE*(sim.inFog?.(a,guard)?FOG_EYES:1)&&sim.sight(a,guard)&&!sim.smokeBlocks(a,guard));
 }
 export function observedGuards(sim){return sim.state.guards.filter(g=>squadObservesGuard(sim,g));}
 // Test only guards already observed by the squad; this is a snapshot of

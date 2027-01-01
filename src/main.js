@@ -2256,7 +2256,7 @@ function murmur(s,observed){
 function updateBarks(s,observed){
  if(!premiumScene)return;
  if(!briefing)murmur(s,observed);
- s.guards.forEach((g,i)=>{const prev=barkModes.get(g);barkModes.set(g,g.mode);let line=g.dog?(prev!==g.mode&&g.mode==='combat'?'¡Guau!':null):barkFor(prev,g.mode,i*6+barkCount,g.profile?.id,{halt:!!g.haltWarning});if(!line&&g.dozing&&visualTime%6<.5&&!barks.some(b=>b.guard===g))line='Zzz…';if(!line)line=smallTalk(g,i);if(!line||!observed.has(g))return;
+ s.guards.forEach((g,i)=>{const prev=barkModes.get(g);barkModes.set(g,g.mode);let line=g.dog?(prev!==g.mode&&g.mode==='combat'?'¡Guau!':null):barkFor(prev,g.mode,i*6+barkCount,g.profile?.id,{halt:!!g.haltWarning});if(!line&&g.dozing&&visualTime%6<.5&&!barks.some(b=>b.guard===g))line='Zzz…';if(prev==='patrol'&&g.mode==='investigate'&&Number.isFinite(g.tracked)&&g.tracked===s.turn?.round)line=g.dog?'¡Guau!':['¿Y estas huellas?','Por aquí ha pasado alguien.'][i%2];if(!line)line=smallTalk(g,i);if(!line||!observed.has(g))return;
   if(!g.dog&&heardOfUs!==economyRun){const known=bossGunBark(g.profile?.id,g.mode,economyRun);if(known){heardOfUs=economyRun;const wallet=readEconomy(deploymentStorage());line=bossGunCarrier(wallet)?known:witnessBark(readLastNight(deploymentStorage(),wallet.settled),g.profile?.id,g.mode)??line;}}
   if(g.face&&g.mode==='combat'&&!facesHeard.has(g)){facesHeard.add(g);line=faceLine(g)??line;}
   barkCount++;for(const b of barks)if(b.guard===g)b.until=Math.min(b.until,visualTime);

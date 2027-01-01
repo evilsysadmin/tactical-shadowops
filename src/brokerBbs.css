@@ -35,3 +35,4 @@ body[data-deployment=selection] #mission-selection #hub-operations-panel #broker
 body[data-deployment=selection] #mission-selection #hub-operations-panel #broker-bbs .broker-bbs-thread h3{font-size:1.15rem;margin:0 0 12px}
 #broker-bbs #campaign-start{position:sticky;bottom:0}
 @media(min-width:721px) and (max-height:700px){#broker-bbs .bbs-bar{padding:7px 14px}#broker-bbs :is(.bbs-operations,.broker-bbs-thread){max-height:calc(100dvh - 300px)}.broker-bbs-body{min-height:300px}}
+#broker-bbs .bbs-rival{color:#f2b36b}

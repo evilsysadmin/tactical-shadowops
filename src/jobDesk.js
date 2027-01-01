@@ -31,7 +31,7 @@ export function firstFile(files,keys,selected){
  if(index<0)index=files.findIndex(file=>!past(file));
  return Math.max(0,index);
 }
-export function mountJobDesk(list,{selected=null,jobs=[],onShow=()=>{},onHide=()=>{}}={}){
+export function mountJobDesk(list,{selected=null,jobs=[],others='otra gente',onShow=()=>{},onHide=()=>{}}={}){
  const doc=list.ownerDocument,files=[...list.querySelectorAll('article[data-nexo-dossier]')];if(!files.length)return;
  const make=(tag,cls,content)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(content)n.textContent=content;return n;};
  const keys=files.map(fileKey),index=firstFile(files,keys,selected);
@@ -45,7 +45,7 @@ export function mountJobDesk(list,{selected=null,jobs=[],onShow=()=>{},onHide=()
   if(job)peek.append(createClientPortrait(job.client,doc));
   // The open file has the place photographed on top.
   const place=job&&!file.querySelector('.site-photo')?sitePhoto(job.scenario,doc):null;if(place){const shot=make('figure','job-site');shot.append(place,make('figcaption','',jobPlace(job)+(jobSite(job)?' · '+jobSite(job).city:'')));file.prepend(shot);}
-  peek.append(copy);if(job)peek.append(make('b','job-folder-pay',job.pay+' €'));if(Number.isFinite(job?.rush)){const late=make('em','job-folder-late',hoursWords(Math.max(1,job.rush)));late.title='Después lo hará otra gente';peek.append(late);b.dataset.rush='';}b.append(peek);
+  peek.append(copy);if(job)peek.append(make('b','job-folder-pay',job.pay+' €'));if(Number.isFinite(job?.rush)){const late=make('em','job-folder-late',hoursWords(Math.max(1,job.rush)));late.title='Después será cosa de '+others;peek.append(late);b.dataset.rush='';}b.append(peek);
   b.onclick=()=>show(i);(past(file)?old:pile).append(b);return b;
  });
  const lines=pinJobs();

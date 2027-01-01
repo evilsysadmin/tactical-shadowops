@@ -1,3 +1,4 @@
+import {RIVALS,whoElse} from './rivalCrew.js';
 import {rateNote} from './companyRate.js';
 import {hoursWords} from './gameClock.js';
 import {clientRecentWork} from './mercenaryDossiers.js';
@@ -56,7 +57,7 @@ export function createNexoServices(dialog,{getWallet,allowed,onChange,openMain,o
  // The desk is only presentation. Keep every existing authorization, quote
  // and launch handler on its original card.
  const asked=()=>{try{return deskJobs(getWallet());}catch{return [];}};
- const mountContractFiles=()=>{const offers=asked();return mountJobDesk(list,{selected:selectedFile,jobs:SIDE_JOBS.map(j=>offers.find(o=>o.id===j.id)??j),onShow:key=>{selectedFile=key;},onHide:file=>advanceReviewReset.get(file)?.()});};
+ const mountContractFiles=()=>{const offers=asked();return mountJobDesk(list,{selected:selectedFile,others:whoElse(getWallet()),jobs:SIDE_JOBS.map(j=>offers.find(o=>o.id===j.id)??j),onShow:key=>{selectedFile=key;},onHide:file=>advanceReviewReset.get(file)?.()});};
  function refresh(){
    let board,wallet,offers=[];
    try{wallet=getWallet();board=mercenaryBoard(readCampaign(gameStorage()),wallet);offers=deskJobs(wallet);}catch{board=null;}
@@ -143,7 +144,7 @@ export function createNexoServices(dialog,{getWallet,allowed,onChange,openMain,o
    if(board)for(const job of offers){const entry=doc.createElement('article');entry.className='nexo-service-item';entry.dataset.sideJob=job.id;entry.dataset.nexoDossier=job.branch?'followup':'contract';
     const source=doc.createElement('small');source.textContent=(job.branch?'CONTINUACIÓN HELIX · ':'Encargo de ')+job.client;
     const title=doc.createElement('strong');title.textContent=job.title;
-    const brief=doc.createElement('p');brief.textContent=job.brief;if(Number.isFinite(job.rush)){const late=doc.createElement('strong');late.className='job-deadline';late.textContent='Corre prisa: quedan '+hoursWords(Math.max(1,job.rush))+'. Después lo hará otra gente.';brief.prepend(late);}const fame=fameElement(wallet,job,doc);
+    const brief=doc.createElement('p');brief.textContent=job.brief;if(Number.isFinite(job.rush)){const late=doc.createElement('strong');late.className='job-deadline';late.textContent='Corre prisa: quedan '+hoursWords(Math.max(1,job.rush))+'. Después lo '+(whoElse(wallet)===RIVALS.name?'harán ':'hará ')+whoElse(wallet)+'.';brief.prepend(late);}const fame=fameElement(wallet,job,doc);
     const fee=doc.createElement('div');fee.className='nexo-offer-fee';
     const amount=doc.createElement('strong');const theirs=inTheirMoney(job,job.pay);amount.textContent=theirs??job.pay+' €';
     const paymentLabel=doc.createElement('small');paymentLabel.textContent='Se cobra al entregar';fee.append(paymentLabel,amount);const rate=rateNote(wallet?.mercenary,job);if(rate){const why=doc.createElement('span');why.className='nexo-offer-rate';why.dataset.rate=rate.kind;if(job.basePay){const was=doc.createElement('s');was.textContent=job.basePay+' €';why.append(was,' ');}why.append(rate.text);fee.append(why);}if(theirs){const euros=doc.createElement('em');euros.textContent='al cambio '+job.pay+' €';fee.append(euros);}

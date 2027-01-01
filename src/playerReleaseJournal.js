@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'gear-from-file',kind:'improvement',text:'Desde la guarida, la ficha de cada mercenario deja poner, soltar y cambiar armas y equipo, sin elegir antes una misión.'},
  {id:'paper-real-hour',kind:'fix',text:'Cada encargo consume unas horas, también en casa, y el periódico cuenta el golpe a la hora local a la que entrasteis.'},
  {id:'search-furniture',kind:'new',text:'Registrad escritorios, archivadores y cajas con el menú del botón derecho: dinero, tarjetas, rondas y notas que conviene leer.'},
  {id:'night-events',kind:'new',text:'Algunas noches pasa algo que nadie había previsto, y cambia lo que teníais pensado. No todos los trabajos salen igual.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'site-floor-art',kind:'improvement',text:'Ocho materiales de suelo dan más identidad a aparcamientos, almacenes, hoteles, consulados, laboratorios, cuarteles y terrenos desérticos.'},
  {id:'security-guard-firing',kind:'improvement',text:'Vigilantes, escoltas, Mossos y Guardia Urbana estrenan posturas de apuntado y animaciones de disparo en ocho direcciones, también desde cobertura.'},
  {id:'mercenary-firing',kind:'improvement',text:'Los seis mercenarios contratables reciben nuevas posturas de apuntado y animaciones de disparo en ocho direcciones, también agachados.'},
- {id:'furniture-variants',kind:'improvement',text:'Los escenarios ganan doce muebles propios: bancos de laboratorio, mesas de vigilancia, armarios, cajas de carga y equipos de radio y servidores.'},
 ]);

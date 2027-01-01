@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {SIDE_JOBS} from '../src/mercenarySideJobs.js';
 import {jobRoute} from '../src/jobExpenses.js';
-import {crossing,crossingRisk,heatGain,heatLevel,raidDue,settleHeat,WANTED_AT,LAWYER} from '../src/heat.js';
+import {crossing,raidChance,raidWatch,crossingRisk,heatGain,heatLevel,raidDue,settleHeat,WANTED_AT,LAWYER} from '../src/heat.js';
 import {contactPrice,CONTACTS} from '../src/cityContacts.js';
 import {stopChance} from '../src/borderStop.js';
 import {raidFacts,settleRaid,readEconomy,beginEconomyRun,beginEconomyRunWithStock,settleEconomyRun,crossHome,homewardGuns,homewardContact,ECONOMY_KEY} from '../src/economy.js';
@@ -72,6 +72,12 @@ test('paying the patrol or leaving by the back both cool the city and settle the
  {const s=wanted(run,100),before=readEconomy(s),facts=raidFacts(before),r=settleRaid(s,run,'pay'),after=readEconomy(s);assert.equal(r.accepted,true,r.reason);assert.equal(after.balance,before.balance-facts.price);assert.equal(after.weaponInstances.items.length,before.weaponInstances.items.length);assert.ok(after.mercenary.heat.Barcelona<80);assert.equal(settleRaid(s,run,'pay').accepted,false);}
  {const s=wanted(run,100),before=readEconomy(s),facts=raidFacts(before),r=settleRaid(s,run,'run'),after=readEconomy(s);assert.equal(r.accepted,true,r.reason);assert.equal(after.balance,before.balance);assert.ok(r.taken.length>0&&r.taken.length<=3);assert.equal(after.weaponInstances.items.length,before.weaponInstances.items.length-facts.leaves.length);assert.equal(raidDue(after),false);}
  const poor=wanted(run,100),w=readEconomy(poor);const broke=storage({...w,balance:10});assert.equal(settleRaid(broke,run,'pay').reason,'funds');assert.equal(settleRaid(broke,run,'run').accepted,true);
+});
+test('the street warns first, and one gun leaves under the coat',()=>{
+ const at=heat=>raidWatch({mercenary:{heat:{Barcelona:heat}}});assert.equal(at(40),null);assert.equal(at(60).stage,'passing');assert.equal(at(90).stage,'parked');assert.match(at(90).words,new RegExp(raidChance(90)+' %'));assert.equal(raidWatch({away:{city:'Valencia'},mercenary:{heat:{Barcelona:90}}}),null);
+ const run=[...Array(80).keys()].slice(1).find(r=>raidDue(readEconomy(wanted(r,100)))),s=wanted(run,100),facts=raidFacts(readEconomy(s)),keep=facts.leaves[0].serial;
+ assert.equal(settleRaid(s,run,'run',999999).accepted,false);assert.equal(settleRaid(s,run,'pay',keep).accepted,false);
+ const r=settleRaid(s,run,'run',keep);assert.ok(r.accepted);assert.equal(r.taken.length,facts.leaves.length-1);assert.ok(readEconomy(s).weaponInstances.items.some(i=>i.serial===keep));
 });
 test('each job is kept in the saved game for the police to join up',()=>{
  const {s,run}=trip({target:spain});assert.deepEqual(readEconomy(s).mercenary.trail,[{run,city:'Valencia',loud:true}]);

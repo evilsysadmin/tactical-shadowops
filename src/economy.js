@@ -642,12 +642,14 @@ export function raidFacts(record){
  const heat=record?.mercenary?.heat?.[HOME_CITY]??0,worn=new Set(Object.values(record?.weaponDeployment?.assignments??{}).flatMap(row=>Object.values(row??{})).filter(Number.isSafeInteger));
  return {due:raidDue(record),heat,price:raidPrice(heat),leaves:raidLeaves(record,worn)};
 }
-export function settleRaid(storage,run,choice){
+// Running out the back there is a hand free for one gun, no more.
+export function settleRaid(storage,run,choice,saved=null){
  const record=readEconomy(storage),reject=reason=>({accepted:false,reason,record}),facts=raidFacts(record);
  if(!facts.due||record.settled!==run)return reject('stale');
  if(choice!=='pay'&&choice!=='run')return reject('unknown');
  if(choice==='pay'&&record.balance<facts.price)return reject('funds');
- const taken=choice==='run'?facts.leaves:[],left=taken.length?withoutGuns(record,new Set(taken.map(g=>g.serial))):record,heat={...record.mercenary.heat,[HOME_CITY]:choice==='pay'?RAID_PAID:RAID_FLED};
+ if(saved!==null&&(choice!=='run'||!facts.leaves.some(g=>g.serial===saved)))return reject('unknown');
+ const taken=choice==='run'?facts.leaves.filter(g=>g.serial!==saved):[],left=taken.length?withoutGuns(record,new Set(taken.map(g=>g.serial))):record,heat={...record.mercenary.heat,[HOME_CITY]:choice==='pay'?RAID_PAID:RAID_FLED};
  const next=sanitizeEconomy({...left,balance:record.balance-(choice==='pay'?facts.price:0),mercenary:{...record.mercenary,heat,raided:run}});
  if(!next.weaponInstances||next.weaponInstances.items.length!==left.weaponInstances.items.length)return reject('invalid-ledger');
  return writeEconomy(storage,next)?{accepted:true,record:next,taken,paid:choice==='pay'?facts.price:0}:reject('storage');

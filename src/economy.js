@@ -1,6 +1,7 @@
 import {evenSupplies,moveSupply,normalizeSupplies} from './fieldSupplies.js';
 import {normalizeRush,passTime} from './rushJobs.js';
-import {nightHours,normalizeClock,tripHours} from './gameClock.js';
+import {nightHours,normalizeClock} from './gameClock.js';
+import {roadHours} from './localSky.js';
 import {normalizeBallisticEvidence,missionBallisticRows,settleBallisticEvidence} from './ballisticEvidence.js';
 import {BETRAN_RECON_PRICE,betranReconJobs,normalizeBetranRecon,betranReconMatches} from './betranRecon.js';
 import {normalizeTemporaryHire,releaseTemporaryHire} from './temporaryHire.js';
@@ -574,7 +575,7 @@ export function travelTo(storage,city,serials=[],parcel=null,{pass='bribe',choic
  const paid=stop&&choice==='pay'?stop.price:0,seized=stop&&choice==='talk'&&!stop.talked?bags:[],marked=new Set(record.mercenary?.traced??[]),hot=seized.filter(g=>gunHot(g,marked.has(g.serial))).length;
  // A gun with a history costs a lawyer on top.
  const fine=paid+Math.min(hot*LAWYER,Math.max(0,record.balance-quote.total-sent.price-paid));
- const arrived=openedParcel(packBags(record,city,[...serials,...(parcel?.serials??[])]),sent),packed=seized.length?openedParcel(arrived,{lost:seized}):arrived,next=passTime(sanitizeEconomy({...packed,...(seized.length?{masks:seizeMasks(record.masks)}:{}),papers:quote.watch>0?usePapers(record.papers,crossingBurn(stop,seized.length>0)):record.papers,trips:trip+1,clock:normalizeClock(record.clock)+tripHours(city,way),balance:record.balance-quote.total-sent.price-fine,weaponDeployment:pruneWeaponDeployment(record.weaponDeployment,packed.weaponInstances)}));
+ const arrived=openedParcel(packBags(record,city,[...serials,...(parcel?.serials??[])]),sent),packed=seized.length?openedParcel(arrived,{lost:seized}):arrived,next=passTime(sanitizeEconomy({...packed,...(seized.length?{masks:seizeMasks(record.masks)}:{}),papers:quote.watch>0?usePapers(record.papers,crossingBurn(stop,seized.length>0)):record.papers,trips:trip+1,clock:normalizeClock(record.clock)+roadHours(record,city,way),balance:record.balance-quote.total-sent.price-fine,weaponDeployment:pruneWeaponDeployment(record.weaponDeployment,packed.weaponInstances)}));
  if(!next.away)return reject('invalid-ledger');
  return writeEconomy(storage,next)?{accepted:true,record:next,quote,parcel:sent,stop,fine,seized,hot}:reject('storage');
 }
@@ -587,7 +588,7 @@ export function travelHome(storage,parcel=null,{way=null}={}){
  if(sent.price>record.balance)return reject('funds');
  const cost=Math.min(record.balance-sent.price,quote.back),carried=(record.weaponInstances?.items??[]).map(i=>i.serial).filter(s=>!parcel?.serials?.includes(s)),heat=record.mercenary?.heat?.[city]??0;
  const base=unpackBags(openedParcel(record,sent)),mercenary=base.mercenary&&carried.length?{...base.mercenary,homeward:{run:record.settled,city,heat,watch:quote.watch,serials:carried}}:base.mercenary;
- const next=passTime(sanitizeEconomy({...base,clock:normalizeClock(record.clock)+tripHours(city,way),papers:mercenary?.homeward||!(quote.watch>0)?record.papers:usePapers(record.papers,BURN.crossed),balance:record.balance-cost-sent.price,...(mercenary?{mercenary}:{})}));
+ const next=passTime(sanitizeEconomy({...base,clock:normalizeClock(record.clock)+roadHours(record,city,way),papers:mercenary?.homeward||!(quote.watch>0)?record.papers:usePapers(record.papers,BURN.crossed),balance:record.balance-cost-sent.price,...(mercenary?{mercenary}:{})}));
  return writeEconomy(storage,next)?{accepted:true,record:next,cost,parcel:sent}:reject('storage');
 }
 // The road home with a warm trail behind: what goes in the river, and what the

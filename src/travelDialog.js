@@ -1,4 +1,6 @@
-import {gameNow,hoursWords,tripHours} from './gameClock.js';
+import {gameNow,hoursWords} from './gameClock.js';
+import {dayWords,localDate,roadDelay,roadHours,skyIn} from './localSky.js';
+import {wordsOf} from './weather.js';
 import {gunLook} from './weaponWear.js';
 import {assetUrl} from './assetUrl.js';
 import {HOME_ZONE,MAX_BAGS,ZONES,awayFrom,cityPhoto,localTime,cheapestTrip,travelPasses,travelQuote} from './travel.js';
@@ -53,12 +55,12 @@ export function openTravel(record,{city=null,carried=[],craft=50,meet,go,papers=
    const b=make('button','travel-way'),q=travelQuote(from??to,[],craft,'bribe',r.way),risk=from?bagged().length?crossingRisk({watch:r.watch,heat},bagged(),craft,papersWorn(record)):0:tripChance(to,bagged(),{heat,craft,pass,cover:papersWorn(record),way:r.way});
    b.type='button';b.dataset.way=r.way;b.setAttribute('aria-pressed',String(r.way===wayTo(to)));
    const mark=make('em','',risk+' %');mark.dataset.level=risk>=30?'high':risk>=12?'some':'low';mark.setAttribute('aria-label','Riesgo de que os paren: '+risk+' %');
-   b.append(make('strong','',r.way),make('span','',hoursWords(tripHours(from??to,r.way))+' · '+(from?Math.min(record.balance,q.back):q.total)+' €'),mark);
+   b.append(make('strong','',r.way),make('span','',hoursWords(roadHours(record,from??to,r.way))+(roadDelay(record,from??to,r.way)?' con retraso':'')+' · '+(from?Math.min(record.balance,q.back):q.total)+' €'),mark);
    b.onclick=()=>{chosen.set(to,r.way);sum.dataset.trouble='';paint();[...view.querySelectorAll('[data-way]')].find(n=>n.dataset.way===r.way)?.focus();};return b;
   }));
   if(broker){const face=make('img');face.alt='';face.src=assetUrl('/art/brokers/'+broker.id+'.webp');face.onerror=()=>face.remove();host.append(face,make('strong','',broker.name));}
   if(row.there?.job)host.append(make('em','','Hay trabajo'));const wanted=heatMark(record.mercenary?.heat?.[to]??0,doc);if(wanted)host.append(wanted);
-  row.shown=make('time','',localTime(row.zone,gameNow(record)));view.append(make('strong','travel-city',to),row.shown,...(host.childNodes.length?[host]:[]),line);
+  row.shown=make('time','',localTime(row.zone,gameNow(record)));view.append(make('strong','travel-city',to),row.shown,make('span','travel-sky',dayWords(localDate(to,gameNow(record)))+' · '+wordsOf(skyIn(to,gameNow(record)))),...(host.childNodes.length?[host]:[]),line);
  }
  function tagGun(gun=null){
   view.querySelector('.travel-tag')?.remove();if(!gun)return;

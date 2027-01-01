@@ -1,3 +1,5 @@
+import {nightSky} from './localSky.js';
+import {wordsOf} from './weather.js';
 import {isUnderworld} from './enemyProfiles.js';
 import {jobSite} from './worldMap.js';
 import {linkedTowns} from './linkedCases.js';
@@ -130,7 +132,7 @@ function writeStory(raw,job=null){
  else{kind='quiet';headline=pick(['Extraño robo en '+where,'Un golpe rápido y pocas ganas de hablar'],n);lead='Alguien se llevó anoche unos papeles de '+where+'. '+hurt+', pero nadie recuerda ninguna cara.';quote='«Iban con prisa. Educados, eso sí.» Un testigo.';}
  if(plan&&PLAN_NEWS[plan]&&!(night.ghost&&dead)){const told=PLAN_NEWS[plan](where,night);headline=pick(told.headlines,n);lead=told.lead+' '+(plan==='sabotage'&&!down&&!out?'No hubo heridos':hurt)+'.'+(night.police?' Las patrullas llegaron a tiempo de intercambiar disparos.':'');quote=pick(told.quotes,n);}
  const seen=whole(night.witnesses)>0||night.police===true;
- return {kind,city,paper:PAPERS[city]??'El Matinal',headline,lead,quote,story:chronicle(night,{where,city,dead,down,out,shots,n}),scenario:night.scenario,run:n,...editionDate(night.at),number:8120+n,weather:pick(HOT.includes(city)?['Sol, 33°','Bochorno, 31°','Calima, 35°','Tormenta, 28°']:['Lluvia, 11°','Nubes, 13°','Viento, 9°','Sol, 17°','Niebla, 8°'],n),
+ return {kind,city,paper:PAPERS[city]??'El Matinal',headline,lead,quote,story:chronicle(night,{where,city,dead,down,out,shots,n}),scenario:night.scenario,run:n,...editionDate(night.at),number:8120+n,weather:paperSky(city,night.at,n),
   note:ferranPrint(job,night)??(night.blamed?arrestNote(forceOf(city).name,where,String(night.blamed).slice(0,40)):pressNote(kind,forceOf(city).name,where,down,n,seen,dead,out,typeof night.linked==='string'?night.linked.slice(0,24):'')),faces:seen&&!night.blamed?[pick(FACES,n),pick(FACES,n+1)]:[],briefs:[CAT[(n-1)%CAT.length],pick(BRIEFS,n),pick(BRIEFS,n+5)]};
 }
 // Jobs that were not about a folder are not told as if one were missing.
@@ -158,7 +160,6 @@ function chronicle(night,{where,city,dead,down,out,shots,n}){
 }
 // What a press office lets out: that it happened, how many were hurt and that
 // they are working on it. Whatever else they know, they keep.
-const HOT=Object.freeze(['Bangkok','Dubái','Buenos Aires','Asunción','Sahel']);
 const FACES=Object.freeze(['moustache','fringe','bald','curls']);
 function arrestNote(name,where,who){
  return {from:'Última hora',text:name+(/^Los /.test(name)?' han detenido':' ha detenido')+' a '+who+' como presunto autor de lo ocurrido en '+where+'. Un arma hallada en el lugar lo relaciona con otros casos. Él lo niega todo.',call:null};
@@ -174,6 +175,11 @@ function pressNote(kind,name,where,down,n,seen,dead=0,out=0,linked=''){
  return {from:'Nota de prensa',text:text+(linked?' No se descarta que sea el mismo grupo que actuó en '+linked+'.':'')+' No hay detenidos.',call:seen?'Si los reconoce, llame a comisaría. Se garantiza el anonimato.':kind==='ghost'?null:pick(['Se ruega a quien viera u oyera algo que llame a comisaría.','Se agradece la colaboración ciudadana.'],n)};
 }
 const MONTHS=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'],LONG=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],DAYS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+// The paper tells the real sky of that town on that night.
+function paperSky(city,at,n){
+ const [y,m,d]=DAY.test(at??'')?at.split('-').map(Number):[],sky=y?nightSky(city,new Date(y,m-1,d)):null;
+ return sky?wordsOf(sky):pick(['Nubes','Sol','Viento'],n);
+}
 function editionDate(at){
  if(!DAY.test(at??''))return {date:'',tab:''};
  const [y,m,d]=at.split('-').map(Number),day=new Date(y,m-1,d);if(day.getMonth()!==m-1)return {date:'',tab:''};

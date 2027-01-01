@@ -24,6 +24,7 @@ import {intelAvailable,intelWindowNotice,extendIntelWindow,startIntelWindowOnPri
 import {activePowerEvent,powerEventNotice,startPowerEventOnIntel} from './ambientEvent.js';
 import {RUMMAGE_REACH,createDrawers,drawerPiece,findName,noteText,validDrawers} from './rummage.js';
 import {DOZE_SIGHT,advanceNight,dozes,nightHush} from './nightEvents.js';
+import {skyHush} from './weather.js';
 import {geometryFromMap} from './geometry.js';
 import {ambientLight,floorKind} from './environment.js';
 import {BLACK_ENVELOPE} from './levels.js';
@@ -382,7 +383,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  // A noise bubble: patrolling or searching guards that hear it go to look.
  // Guards in combat or with eyes on an operative are already busy.
  function emitNoise(at,loud,kind,skip=null){
-  const radius=loud*nightHush(state);
+  const radius=loud*Math.min(nightHush(state),skyHush(state));
   const p={x:at.x,y:at.y};state.noiseCount++;
   if(turnMode&&state.civilians&&alertedByNoise(kind))for(const c of state.civilians)if(heardAt(radius,dist(c,p),geometry.soundPath(c,p)))scareCivilian(c,p,state,notify);
   state.noises.push({id:state.noiseCount,x:p.x,y:p.y,radius,kind,time:state.time});

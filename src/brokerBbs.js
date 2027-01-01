@@ -1,5 +1,7 @@
 import {BROKERS,brokerKnown,brokerCities} from './brokers.js';
 import {brokerRequestCatalog,matchBrokerRequest,sanitizeRequestText,requestMessages,requestTrust,requestedOffer} from './brokerRequests.js';
+import {RIVALS,rivalMessages,rivalsKnown,rivalsLeft} from './rivalCrew.js';
+import {SIDE_JOBS} from './mercenarySideJobs.js';
 import './brokerBbs.css';
 const kinds=[['magazine','Cargadores'],['ammo','Munición'],['weapon','Armas'],['accessory','Accesorios']];
 const NEXO={id:'nexo',name:'Joaquim',markup:1.3,condition:[45,85]};
@@ -12,15 +14,21 @@ export function createBrokerBbs({wallet,quote,order,dismiss,read,openBroker,open
  const button=(label,action)=>{const b=make('button',label);b.type='button';b.onclick=action;return b;};
  const go=id=>openBroker(id);
  function render(){
-  const w=wallet(),contacts=[NEXO,...BROKERS.filter(b=>!b.desk&&b.known(w))],messages=requestMessages(w),operations=selected==='operations',broker=contacts.find(b=>b.id===selected)??contacts[0];if(!operations)selected=broker.id;
+  const w=wallet(),contacts=[NEXO,...BROKERS.filter(b=>!b.desk&&b.known(w))],messages=requestMessages(w),operations=selected==='operations',others=selected==='puntuales'&&rivalsKnown(w),broker=contacts.find(b=>b.id===selected)??contacts[0];if(!operations&&!others)selected=broker.id;
   const keep=rooms.contains(doc.activeElement);rooms.replaceChildren();
   // The jobs are on the table, not in here; whoever writes about one is a contact.
   if(openJobs){const b=button('Encargos',()=>openJobs());b.dataset.room='jobs';rooms.append(b);}
   {const b=button(sender()||'Mensajes',()=>{selected='operations';render();});b.dataset.room='story';b.setAttribute('aria-pressed',String(operations));rooms.append(b);}
   for(const contact of contacts){const unread=messages.filter(m=>m.broker===contact.id&&!m.read).length,b=button(contact.name+(unread?' · '+unread:''),()=>{selected=contact.id;requestText='';message='';render();if(unread)read();});b.toggleAttribute('data-unread',unread>0);b.setAttribute('aria-pressed',String(selected===contact.id));rooms.append(b);}
   if(brokerKnown(w,'quiroga'))rooms.append(button('betran · La Garita',()=>go('quiroga')));
+  const gloats=rivalsKnown(w)?rivalMessages(w,id=>SIDE_JOBS.find(j=>j.id===id)?.title):[];
+  if(gloats.length||others){const b=button(RIVALS.name,()=>{selected='puntuales';message='';render();});b.toggleAttribute('data-unread',!others&&Math.floor(gloats.at(-1)?.run??-1)===w.settled);b.setAttribute('aria-pressed',String(others));rooms.append(b);}
   jobs.hidden=!operations;thread.hidden=operations;thread.replaceChildren();
-  if(!operations){thread.append(make('h3','/msg '+broker.name));
+  if(others){
+   thread.append(make('h3','/msg '+RIVALS.name));
+   for(const m of gloats){const p=make('p',null,'broker-bbs-message');p.append(make('b','<'+m.from+'>','bbs-rival'),make('span',m.text));thread.append(p);}
+   thread.append(make('p',rivalsLeft(w).length?'*** No aceptan respuestas.':'*** Usuarios desconectados.','bbs-state'));
+  }else if(!operations){thread.append(make('h3','/msg '+broker.name));
   const history=messages.filter(m=>m.broker===broker.id);
   for(const m of history){if(m.message)thread.append(make('p','<tú> '+m.message));const p=make('p',null,'broker-bbs-message');p.append(make('b',m.found?'OK':'KO',m.found?'bbs-ok':'bbs-ko'),make('span',`<${broker.name}> ${m.found?'Lo tengo. Pasa por el mostrador.':'No lo he conseguido.'} ${m.label}. · Operación ${m.requested+1}`));thread.append(p);}
   const pending=w.supplyRequests?.active?.[broker.id],found=requestedOffer(w,broker.id);

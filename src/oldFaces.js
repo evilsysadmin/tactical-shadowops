@@ -2,6 +2,7 @@ import {planWalker} from './missionPlan.js';
 import {weaponDefinition} from './loadout.js';
 import {heatIn} from './heat.js';
 import {normalizeBlamed} from './framing.js';
+import {rivalTonight} from './rivalCrew.js';
 // People with a name. Now and then one of them is on duty where the crew has
 // been sent, and nobody warned them. Whoever walks away remembers it; whoever
 // dies does not come back. A few are paid to find the crew, and only turn up
@@ -18,7 +19,9 @@ export const FACES=Object.freeze([
  person('recibo','«Recibo»','hunter','deagle-44',70,'Traigo una factura a vuestro nombre.','Segundo aviso.','Con recargo por lo de la otra noche.'),
  person('tornillo','«Tornillo»','of-bikers','python-357',72,'¡Mi hermano está dentro por lo que hicisteis vosotros!','¡Aún no me habéis pedido perdón!','¡Me tumbáis, me culpáis! ¿Algo más?'),
  person('corto','«Yuri el Corto»','of-east','makarov',76,'Nosotros no fuimos. Vosotros sí.','Segunda visita. No habrá tercera.','Me levanto despacio. Pero me levanto.'),
- person('tata','«La Tata»','of-street','mustang-380',70,'¡A mis niños no los culpa nadie!','¡Que os he visto, sinvergüenzas!','¡Con lo mayor que soy y me tiráis al suelo!')
+ person('tata','«La Tata»','of-street','mustang-380',70,'¡A mis niños no los culpa nadie!','¡Que os he visto, sinvergüenzas!','¡Con lo mayor que soy y me tiráis al suelo!'),
+ person('mirlo','«Mirlo»','crew','p220',76,'Buenas noches. Este trabajo ya tiene dueño.','Llegáis tarde. Otra vez.','Hoy no me pilláis mirando a otro lado.'),
+ person('salitre','«Salitre»','crew','cz75',74,'¿Vosotros? Qué puntuales, para variar.','Os guardaba el sitio.','La última vez me debéis una siesta.')
 ]);
 // Somebody else went down for what the crew did. Each time it was done makes it
 // likelier that his people work it out; whoever comes does not come for money.
@@ -38,6 +41,7 @@ export function faceTonight(record,job,run){
  const known=normalizeFaces(state.faces,record.settled),free=side=>FACES.filter(f=>f.side===side&&known[f.id]?.end!=='dead'&&!(known[f.id]&&run-known[f.id].run<FACE_REST));
  const pick=(list,salt)=>{const old=list.filter(f=>known[f.id]),from=old.length&&draw(run,salt)%2?old:list;return from.length?from[draw(run,salt+1)%from.length]:null;};
  const angry=Object.entries(normalizeBlamed(state.blamed)).map(([gang,times],i)=>draw(run,11+i)%100<Math.min(GRUDGE_MOST,times*GRUDGE_CHANCE)?pick(free('of-'+gang),21+i):null).find(Boolean);
+ const other=rivalTonight(record,job,run);if(other&&!angry)return {id:other,last:known[other]?.end??null};
  const hunter=angry??(heatIn(state,job)>=HUNTED_AT&&draw(run,1)%100<HUNTER_CHANCE?pick(free('hunter'),2):null);
  const face=hunter??(draw(run,4)%100<FACE_CHANCE?pick(free(job.tier==='street'||job.crew==='bikers'?'street':'paid'),5):null);
  return face?{id:face.id,last:known[face.id]?.end??null}:null;

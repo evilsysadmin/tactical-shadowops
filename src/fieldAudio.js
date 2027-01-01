@@ -1,3 +1,4 @@
+import {groundSamples} from './wetSteps.js';
 import {assetUrl} from './assetUrl.js';
 // Procedural field audio: footsteps, device sounds, with recorded voices, and
 // security devices. Original sounds generated in code, no external assets.
@@ -113,6 +114,7 @@ export function makeCueTracker(){
 }
 
 export function cueSamples(sr,cue){
+ if(cue.kind.startsWith('ground-'))return groundSamples(sr,cue.kind.slice(7),cue.variant||0);
  if(cue.kind.startsWith('step-'))return footstepSamples(sr,{'step-guard':'guard','step-quiet':'quiet'}[cue.kind]||'agent',cue.variant||0);
  return deviceSamples(sr,cue.kind);
 }

@@ -1,4 +1,5 @@
 import {OBSERVATION_RANGE} from './guardKnowledge.js';
+import {FOG_EYES} from './openSky.js';
 
 // Only terrain cells seen by a living, conscious operative are remembered.
 // Camera position, selected unit, enemies and security data are never inputs.
@@ -11,7 +12,7 @@ export function visibleTerrain(sim){
   for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){
    if(sim.cell(x,y)==='#')continue;
    const p={x:x+.5,y:y+.5};
-   if(x===Math.floor(a.x)&&y===Math.floor(a.y)||Math.hypot(p.x-a.x,p.y-a.y)<=OBSERVATION_RANGE&&sim.sight(a,p)&&!sim.smokeBlocks(a,p))visible.add(y*w+x);
+   if(x===Math.floor(a.x)&&y===Math.floor(a.y)||Math.hypot(p.x-a.x,p.y-a.y)<=OBSERVATION_RANGE*(sim.inFog?.(a,p)?FOG_EYES:1)&&sim.sight(a,p)&&!sim.smokeBlocks(a,p))visible.add(y*w+x);
   }
  }
  return visible;

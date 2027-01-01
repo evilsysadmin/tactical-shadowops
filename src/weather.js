@@ -35,7 +35,7 @@ export const wordsOf=w=>w?w.name+', '+w.temp+'°':'';
 export const HUSH=Object.freeze({rain:.88,storm:.72});
 export const skyHush=state=>HUSH[state?.sky]??1;
 // Said once, when the crew is already at the door.
-export const SKY_LINES=Object.freeze({rain:'Llueve. El agua tapa parte del ruido que hagáis.',storm:'Cae una tormenta encima del barrio. Con los truenos se oye mucho menos, y nadie conduce rápido.',snow:'Nieva. Las calles están blancas y nadie conduce rápido.',fog:'Hay niebla cerrada. Quien tenga que venir, tardará más.'});
+export const SKY_LINES=Object.freeze({rain:'Llueve. El agua tapa parte del ruido que hagáis.',storm:'Cae una tormenta encima del barrio. Con los truenos se oye mucho menos, y nadie conduce rápido.',snow:'Nieva. Nadie conduce rápido, y cada paso al raso deja huella.',fog:'Niebla cerrada. Al raso se ve poco, vosotros y ellos.'});
 // Wet roads, snow or a wall of fog: the patrol takes one turn more.
 export const slowRoads=kind=>['storm','snow','fog'].includes(kind);
 // And nobody takes off or puts to sea in the middle of it.

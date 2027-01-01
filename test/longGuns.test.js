@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {LONG_MOST,heatGain,longHeat,longShots} from '../src/heat.js';
-import {WEAPONS} from '../src/loadout.js';
+import {ARMORY} from '../src/loadout.js';
 import {lastNight,pressStory} from '../src/lastNight.js';
 import {SIDE_JOBS} from '../src/mercenarySideJobs.js';
-const all=Object.values(WEAPONS),pistol=all.find(w=>w.category==='pistols').id,long=all.find(w=>w.category==='smgs').id;
+const all=ARMORY,pistol=all.find(w=>w.category==='pistols').id,long=all.find(w=>w.category==='smgs').id;
 const fired=(model,n,extra={})=>({success:true,clean:false,shots:n,compromised:true,casingEvidence:[{agent:'Vega',slot:'primary',model,fired:n,left:n}],...extra});
 const job=id=>SIDE_JOBS.find(j=>j.id===id);
 test('the same shots cost a town more when they were not a pistol',()=>{

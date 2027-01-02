@@ -73,11 +73,22 @@ export function plantFace(state,tonight){
  delete holder.inventory.weaponMarkings;delete holder.steel;
  const slots=Object.fromEntries(Object.entries(holder.bodySlots?.equipment??{}).filter(([k])=>!k.startsWith('weapons:')));
  holder.bodySlots={...holder.bodySlots,equipment:{...slots,['weapons:'+face.gun]:weapon.category==='pistols'?'holster':'hands'}};
- holder.face={id:face.id,...(tonight.last?{last:tonight.last}:{}),...(seeksOut(face)?{hunter:true}:{}),...(tonight.duel?{duel:true}:{})};
+ holder.face={id:face.id,...(tonight.last?{last:tonight.last}:{}),...(seeksOut(face)?{hunter:true}:{}),...(tonight.duel?{duel:true,hunter:true}:{})};
+ // Dressed for the occasion: the chest holds, so it takes an aimed shot.
+ if(tonight.duel)holder.armor='plates';
  if(tonight.arrives){holder.face.arrives=HUNTER_ARRIVES;holder.outside=true;Object.assign(holder,{x:.5,y:.5,points:[[0,0]],index:0,route:[]});}
  return holder;
 }
-export const hunterDue=(guard,round)=>guard?.face?.hunter===true&&guard.hp>0&&!guard.outside&&round>=HUNTER_STARTS&&(round-HUNTER_STARTS)%HUNTER_EVERY===0;
+// Those who named the place are up and about from the start.
+export const DUEL_STARTS=2,DUEL_EVERY=2;
+export const hunterDue=(guard,round)=>{const own=guard?.face?.duel===true,from=own?DUEL_STARTS:HUNTER_STARTS;return guard?.face?.hunter===true&&guard.hp>0&&!guard.outside&&round>=from&&(round-from)%(own?DUEL_EVERY:HUNTER_EVERY)===0;};
+// Working as a pair: on even rounds one waits, on odd ones the other, and only
+// once they are near enough for the wait to matter.
+export const DUEL_NEAR=7;
+export function coversMate(guard,guards,round){
+ if(!guard?.face?.duel||!guard.lastSeen||Math.hypot(guard.x-guard.lastSeen.x,guard.y-guard.lastSeen.y)>DUEL_NEAR)return false;
+ const pair=guards.filter(g=>g.face?.duel&&g.hp>0&&!g.surrendered);return pair.length>1&&(pair.indexOf(guard)+round)%2===0;
+}
 export const hunterComing=(guard,round)=>guard?.outside===true&&guard.hp>0&&Number.isSafeInteger(guard.face?.arrives)?guard.face.arrives-round:null;
 // Said one turn before: a car at the door. Then his name, while he stands.
 export function hunterNotice(state){

@@ -18,7 +18,7 @@ test('it is only on the table for a crew with a name that has met them',()=>{
  assert.ok(!sideJobOffers(met(60,{mirlo:{run:5,end:'dead'},salitre:{run:6,end:'dead'}})).some(j=>j.showdown));
 });
 test('both wait inside, with whoever left the crew for them; other nights bring one at most',()=>{
- const {s,planted}=night();assert.deepEqual(planted.map(g=>g.face.id),['mirlo','salitre']);assert.equal(new Set(planted).size,2);assert.equal(duelOutcome(s.state).up,2);assert.match(contractTally(job,s.state),/Los Puntuales 0\/2/);
+ const {s,planted}=night();assert.deepEqual(planted.map(g=>g.face.id),['mirlo','salitre']);assert.equal(new Set(planted).size,2);assert.ok(planted.every(g=>g.armor==='plates'));assert.equal(duelOutcome(s.state).up,2);assert.match(contractTally(job,s.state),/Los Puntuales 0\/2/);
  const ex=met(60,undefined,{loyalty:{'merc-brick':{trust:0,gone:4,rival:true}}});assert.deepEqual(facesTonight(ex,job,10).map(f=>f.id),['mirlo','salitre','ex-brick']);
  assert.deepEqual(facesTonight(met(60,{mirlo:{run:5,end:'dead'}}),job,10).map(f=>f.id),['salitre']);
  const other=SIDE_JOBS.find(j=>j.id==='rook-warehouse-mark');for(let run=10;run<40;run++)assert.ok(facesTonight(met(),other,run).length<2);
@@ -34,4 +34,13 @@ test('won, they stop taking work; lost, they will name another night',()=>{
  const won=play(0);assert.ok(duelWon(won));assert.deepEqual(rivalsLeft(won),[]);assert.equal(whoElse(won),'otra gente');assert.ok(!sideJobOffers(won).some(j=>j.showdown));assert.match(rivalMessages(won).at(-1).text,/despertador/);assert.equal(won.mercenary.faces.salitre.end,'down');
  for(let run=11;run<60;run++)assert.equal(turncoatTonight({...won,loyalty:{'merc-brick':{trust:0,gone:4,rival:true}}},run),null);
  const lost=play(1);assert.ok(!duelWon(lost));assert.ok(sideJobOffers(lost).some(j=>j.showdown));
+});
+test('they named the place, so they come looking, both at once',()=>{
+ const {s,planted}=night();s.state.turn.round=1;for(const a of s.state.agents)Object.assign(a,{x:1.5,y:1.5,route:[]});
+ for(let n=0;n<2&&!planted[0].face.started;n++){s.endTurn();for(let i=0;i<900&&s.state.turn.stage!=='player';i++)s.tick(.05);}
+ assert.ok(planted.every(g=>g.face.started&&g.alerted&&g.mode!=='patrol'),planted.map(g=>g.mode).join());
+});
+test('whoever sent the invitation is not easily surprised',async()=>{
+ const {WAITING,meleeOdds}=await import('../src/melee.js'),{s,planted}=night(),g=planted[0],a=s.state.agents[0],odds=meleeOdds(a,g),{duel,...face}=g.face,plain=meleeOdds(a,{...g,face});
+ assert.ok(duel&&odds.chance<plain.chance&&plain.chance-odds.chance<=WAITING);assert.ok(odds.factors.some(([label])=>label==='Os esperaba'));assert.ok(!plain.factors.some(([label])=>label==='Os esperaba'));
 });

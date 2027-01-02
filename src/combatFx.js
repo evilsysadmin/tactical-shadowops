@@ -140,6 +140,6 @@ export function stackPops(fresh,live){
 }
 export function popFrame(pop,now,reduced=false){
  const age=now-pop.at;if(age<0)return {alpha:0,done:false,rise:0,scale:1};
- const t=age/POP_SECONDS;
+ const t=age/(pop.seconds??POP_SECONDS);
  return {done:t>=1,alpha:t<.6?1:Math.max(0,1-(t-.6)/.4),rise:(reduced?14:14+18*(1-(1-t)**2))+pop.order*17,scale:reduced||!pop.critical?1:1+.45*Math.max(0,1-age/.16)};
 }

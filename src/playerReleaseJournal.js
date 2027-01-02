@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'loot-rises',kind:'improvement',text:'Al registrar a alguien, lo que le quitas sube del cuerpo línea a línea: arma, tarjeta, botiquín, balas o dinero.'},
  {id:'wild-aim',kind:'improvement',text:'Los matones, moteros y milicianos sin instrucción disparan a bulto desde lejos. De cerca, y sus mejores tiradores, siguen siendo peligrosos.'},
  {id:'words-apart',kind:'fix',text:'En pleno tiroteo, el daño, las penalizaciones y lo que dice cada uno ya no se pisan: se colocan para poder leerse.'},
  {id:'wall-tops',kind:'improvement',text:'Los muros vistos desde arriba toman el color de cada sitio: madera en la villa, tierra en la mina, caoba en el hotel.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'wall-materials',kind:'improvement',text:'Cada sitio tiene sus paredes y sus puertas: estuco, mármol, ladrillo, adobe, chapa… y madera donde vive gente.'},
  {id:'clean-floor',kind:'improvement',text:'La zona a la que podéis llegar ya no tapa el suelo: un borde de luz marca el límite y los materiales se ven.'},
  {id:'impact-seen',kind:'improvement',text:'Al disparar apuntando se ve llegar la bala y el impacto de cerca. Los fallos se anuncian sobre el rival, y lo que sale de un cajón sube a la vista.'},
- {id:'rival-watch',kind:'new',text:'Los rivales curtidos se apostan y disparan a quien cruce su línea en vuestro turno. Su cono ámbar avisa; el humo, un tiro o un rodeo lo anulan.'},
 ]);

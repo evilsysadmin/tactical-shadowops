@@ -279,7 +279,7 @@ import {GLOVES,applyGloves,glovesOdd} from './gloves.js';
 import {MASK,applyMasks,masksLeft,masksWorn,normalizeMasks} from './balaclava.js';
 import {SUPPLIES,SUPPLY_IDS,applySupplies,normalizeSupplies,suppliesLeft} from './fieldSupplies.js';
 import {gameNow,jobHours,startedAt,wallClock} from './gameClock.js';
-import {drawerCash,drawerValuables,findPops} from './rummage.js';
+import {drawerCash,drawerValuables,findPops,takenPops} from './rummage.js';
 import {DOZE_SIGHT,nightTonight,plantNight} from './nightEvents.js';
 import {breakLabel,breakSight,chatLine,onBreak,plantBreaks} from './guardBreaks.js';
 import {drawBreak} from './guardBreakView.js';
@@ -542,10 +542,16 @@ function movePops(){
 // What came out of a drawer comes up from it.
 let openDrawers=null,drawerSim=null;
 function popFinds(){
+ const write=find=>pops.push({...find,node:premiumScene.add.text(0,0,find.text,{fontFamily:'Depot Stencil,Impact,sans-serif',fontSize:'15px',color:find.color,stroke:'#120c08',strokeThickness:4}).setOrigin(.5,.5).setDepth(7).setAlpha(0)});
+ const taken=sim.takeFinds?.()??[];if(premiumScene&&!briefing)for(const t of taken){
+  // By the upper wall the list starts lower, or its last lines would rise out of sight.
+  const lines=takenPops(t,visualTime),near=1/Math.max(.1,camera.zoom),short=camera.worldView.y+58*near-(lines[0].y*S-18-17*(lines.length-1));
+  for(const l of lines)write(short>0?{...l,y:l.y+short/S}:l);
+ }
  const list=sim.state.drawers;if(!premiumScene||briefing||!list){openDrawers=null;return;}
  const open=list.map(d=>!!d.open);if(drawerSim!==sim||!openDrawers||openDrawers.length!==open.length){drawerSim=sim;openDrawers=open;return;}
  const now=open.map((o,i)=>o&&!openDrawers[i]?list[i]:null).filter(Boolean);openDrawers=open;
- for(const d of now.slice(0,2))for(const find of findPops(d,visualTime))pops.push({...find,node:premiumScene.add.text(0,0,find.text,{fontFamily:'Depot Stencil,Impact,sans-serif',fontSize:'15px',color:find.color,stroke:'#120c08',strokeThickness:4}).setOrigin(.5,.5).setDepth(7).setAlpha(0)});
+ for(const d of now.slice(0,2))findPops(d,visualTime).forEach(write);
 }
 // What weighs on each of them, rising over their heads (risingConditions.js).
 const rises=makeRises(),riseNodes=new Map();

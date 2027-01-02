@@ -4,6 +4,7 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'continue-home',kind:'fix',text:'«Continuar» lleva siempre a la guarida, no al tablón de operaciones libres.'},
  {id:'traits-landscape',kind:'fix',text:'Con el móvil apaisado ya se puede elegir el pasado de Vega y Echo: el botón de empezar no tapa las cartas.'},
  {id:'guided-first-job',kind:'new',text:'En partida nueva, Vega y Echo os van contando el primer golpe sobre la marcha. Se apaga con una casilla o con «Ya me apaño».'},
+ {id:'rising-penalties',kind:'new',text:'Lo que os pesa en combate sube sobre la cabeza de cada uno: retroceso, brazo herido, distancia, cobertura. Con su cifra, al ocurrir y al apuntar.'},
  {id:'hush-key',kind:'improvement',text:'Cuando el hombre al que os lleváis vivo se pone a gritar, la tecla T y su botón lo duermen otra vez, sin buscarlo en el menú.'},
  {id:'distant-sounds',kind:'new',text:'Mientras todo está en calma, a veces se oye la noche de fuera: un perro, un tren de mercancías, la tele de alguien. Suena una vez y se calla.'},
  {id:'crew-loyalty',kind:'new',text:'Los fichajes llevan la cuenta: si cobran tarde o vuelven heridos piden más, y un día se van. Podéis darles su parte. Hay quien acaba con la competencia.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'bounty-hunter',kind:'new',text:'Si os buscan mucho, alguien puede poneros precio: os sigue de ciudad en ciudad y una noche entra por vuestra puerta. Se le para, se le paga o se le despista.'},
  {id:'modern-pistols',kind:'new',text:'Seis pistolas modernas para cuadrillas con nombre: Walther P99, USP Compact, Px4 Storm, FN 509, CZ P-10 y SIG P365, cada una con su carácter.'},
  {id:'wrecked-gun-advice',kind:'new',text:'Vega y Echo avisan si tenéis un arma ideal para el trabajo pero hecha polvo. Y Rook estrena cara.'},
- {id:'calm-field',kind:'improvement',text:'La sombra de lo que no veis es suave, los daños ya no se pisan y el juego pinta menos cuando nada se mueve: el portátil se calienta menos.'},
 ]);

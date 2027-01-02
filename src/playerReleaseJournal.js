@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'bounty-hunter',kind:'new',text:'Si os buscan mucho, alguien puede poneros precio: os sigue de ciudad en ciudad y una noche entra por vuestra puerta. Se le para, se le paga o se le despista.'},
  {id:'modern-pistols',kind:'new',text:'Seis pistolas modernas para cuadrillas con nombre: Walther P99, USP Compact, Px4 Storm, FN 509, CZ P-10 y SIG P365, cada una con su carácter.'},
  {id:'weather-counts',kind:'new',text:'El tiempo ya cuenta: con niebla se ve menos al raso, vosotros y ellos, y en la nieve cruje cada paso y las huellas se siguen.'},
  {id:'rival-crew',kind:'new',text:'Los encargos que dejáis pasar los hace otra cuadrilla, y ahora tiene nombre: Los Puntuales. Escriben por el BBS, y alguno aparecerá.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'living-hideout',kind:'improvement',text:'La guarida respira: las lámparas parpadean, las pantallas se mueven, hay polvo en el aire y el café humea.'},
  {id:'visible-weather',kind:'new',text:'El tiempo se ve y se oye en las misiones al aire libre: lluvia, charcos, relámpagos, niebla y nieve que guarda las huellas.'},
  {id:'guard-breaks-light',kind:'new',text:'Los guardias hacen pausas: fuman, miran el móvil o charlan, y vigilan peor. Las lámparas dan sombra y los disparos iluminan la sala.'},
- {id:'bbs-jobs-to-table',kind:'improvement',text:'En la BBS, «Encargos» abre la mesa de operaciones, que ahora se ve en vuestro portátil y enseña bien quién hace cada encargo.'},
 ]);

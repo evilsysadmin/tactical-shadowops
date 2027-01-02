@@ -24,7 +24,9 @@ export function salvageDefinition(group,id){
 }
 // Fictional material recovered alongside existing mission objectives.
 // No combat requirement and no extra reward merely for a neutralization.
-export function objectiveSalvage(kind){
+export function objectiveSalvage(kind,state=null){
+ // A contract deals its own luck when the crew goes in (contractCache.js).
+ if(state?.contractCache)return kind==='primary'&&accessoryDefinition(state.contractCache.find)?[item('accessories',state.contractCache.find)]:[];
  if(kind==='primary')return [item('accessories','optic')];
  if(kind==='intel')return [item('accessories','extended-mag')];
  return [];
@@ -42,8 +44,8 @@ export function collectedSalvage(state){
   const recovered=Object.hasOwn(guard,'recoveredObjects')?explicitRecoveredObjects(guard).map(({group,id})=>({group,id,quantity:1})):Array.isArray(guard.recoveredEquipment)?guard.recoveredEquipment:guardSalvage(index,guard);
   for(const entry of recovered)if(salvageDefinition(entry?.group,entry?.id)&&Number.isSafeInteger(entry.quantity)&&entry.quantity>0)collect(entry);
  }
- if(state?.objectiveSalvageRecovered===true)for(const entry of objectiveSalvage('primary'))collect(entry);
- if(state?.intelSalvageRecovered===true&&state.intel?.collected===true)for(const entry of objectiveSalvage('intel'))collect(entry);
+ if(state?.objectiveSalvageRecovered===true)for(const entry of objectiveSalvage('primary',state))collect(entry);
+ if(state?.intelSalvageRecovered===true&&state.intel?.collected===true)for(const entry of objectiveSalvage('intel',state))collect(entry);
  return [...totals.values()];
 }
 export function salvageLabel(items=[]){
@@ -194,8 +196,8 @@ export function collectedSalvageRows(state){
    add(e.group,e.id,e.quantity-marked.length);
   }
  }
- if(state?.objectiveSalvageRecovered===true)for(const e of objectiveSalvage('primary'))add(e.group,e.id,e.quantity);
- if(state?.intelSalvageRecovered===true&&state.intel?.collected===true)for(const e of objectiveSalvage('intel'))add(e.group,e.id,e.quantity);
+ if(state?.objectiveSalvageRecovered===true)for(const e of objectiveSalvage('primary',state))add(e.group,e.id,e.quantity);
+ if(state?.intelSalvageRecovered===true&&state.intel?.collected===true)for(const e of objectiveSalvage('intel',state))add(e.group,e.id,e.quantity);
  return [...counts.values()];
 }
 export function collectedSalvageDisplay(state){

@@ -46,6 +46,13 @@ const LINES=Object.freeze([
 ]);
 const reason=(f,want)=>want.war?(want.armor&&f.through>=.8?'armor':'war'):want.hush?'spare':want.armor&&f.through>=.8?'armor':want.armor&&f.through<=.65?'least':want.police&&f.noise<.65?'quiet':want.many?'many':want.few?(want.weak&&f.noise<.9?'poor':'few'):'plain';
 const but=(f,want,trail)=>trail?' Aunque esa ya dejó casquillos en esa ciudad.':want.armor&&f.through<=.65?' Pero al pecho, cosquillas: habrá que apuntar a la cabeza.':f.jam>=5?' Eso sí, está para el arrastre.':'';
+// A gun they own that would be the one, if somebody had looked after it.
+const WRECKED=6,WORTH_IT=4;
+const WISHES=Object.freeze([
+ g=>'Usaría esta '+g+', pero está hecha polvo. Si la arreglamos, vale. En ese estado, mejor no.',
+ g=>'Ojo, que tenemos esta '+g+' muerta de asco. Arreglada, me la llevaba de cabeza. Así, ni para clavar clavos.'
+]);
+const gunAdviceWrecked=jam=>jam>=WRECKED;
 export function gunAdvice({state,tier,wallet,city=null}){
  if(!(tier>=1)||!state)return [];
  const want={...expectations(state,tier),loud:isBrute(wallet?.mercenary?.conduct),hush:isGhostly(wallet?.mercenary)},units=wallet?.weaponInstances?.items??[],rounds=new Map(ammoGlance(wallet?.ammoStock).map(r=>[r.caliber,r.rounds]));
@@ -53,10 +60,14 @@ export function gunAdvice({state,tier,wallet,city=null}){
  const worn=(state.agents??[]).flatMap(a=>Object.values(a.loadout?.slots??{})).filter(s=>s?.weapon&&(s.magazine??0)+(s.reserve??0)>0).map(s=>weaponDefinition(s.weapon)?.caliber);
  const trail=new Set((wallet?.ballisticEvidence??[]).filter(r=>r.city===city).map(r=>r.serial));
  const guns=units.map(u=>gunFacts(u,{armor:want.armor,accessories:wallet?.ownedAccessories??[]})).filter(f=>f&&((rounds.get(f.caliber)??0)>=f.capacity||worn.includes(f.caliber)));
- const taken=new Set();
+ const fixed=new Map(guns.filter(f=>gunAdviceWrecked(f.jam)).map(f=>[f.unit.serial,gunFacts({...f.unit,condition:100},{armor:want.armor,accessories:wallet?.ownedAccessories??[]})]));
+ const taken=new Set(),wished=new Set();
  return (state.agents??[]).slice(0,2).map((agent,i)=>{
-  const best=guns.filter(f=>!taken.has(f.unit.serial)).map(f=>({f,score:gunScore(f,want,TASTE[i],trail.has(f.unit.serial))})).sort((a,b)=>b.score-a.score||a.f.unit.serial-b.f.unit.serial)[0]?.f;
+  const rate=f=>gunScore(f,want,TASTE[i],trail.has(f.unit.serial)),first=list=>list.map(f=>({f,score:rate(f)})).sort((a,b)=>b.score-a.score||a.f.unit.serial-b.f.unit.serial)[0];
+  // A wreck is only taken when there is nothing else on the shelf.
+  const free=guns.filter(f=>!taken.has(f.unit.serial)),sound=free.filter(f=>!fixed.has(f.unit.serial)),pick=first(sound.length?sound:free),best=pick?.f;
   if(!best)return null;taken.add(best.unit.serial);
-  return {name:agent.name,serial:best.unit.serial,model:best.unit.model,gun:best.name,text:LINES[i][reason(best,want)]+but(best,want,trail.has(best.unit.serial))};
+  const dream=first([...fixed.values()].filter(f=>!taken.has(f.unit.serial)&&!wished.has(f.unit.serial))),wish=dream&&dream.score>pick.score+WORTH_IT?dream.f:null;if(wish)wished.add(wish.unit.serial);
+  return {name:agent.name,serial:best.unit.serial,model:best.unit.model,gun:best.name,text:LINES[i][reason(best,want)]+but(best,want,trail.has(best.unit.serial)),...(wish?{wish:{serial:wish.unit.serial,model:wish.unit.model,text:WISHES[i](wish.name)}}:{})};
  }).filter(Boolean);
 }

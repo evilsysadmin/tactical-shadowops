@@ -2,6 +2,7 @@
 // plays differently: charges in any order, a way out from the inside, or one
 // man who will not wait, sometimes wanted in one piece: alive he has to be
 // brought along, dead a photograph is enough. A plan belongs to the contract, never to the map.
+import {validCaptive} from './captive.js';
 import {joined,ownOf,validErrand,errandDone,errandRight,errandObjective,errandAsks,errandRequirement,errandResult,deedOf} from './errands.js';
 export const PLAN_KINDS=Object.freeze(['sabotage','breakout','hunt','errand','swoop','tail']);
 const whole=(n,least)=>Number.isSafeInteger(n)&&n>=least,tile=p=>Array.isArray(p)&&p.length===2&&p.every(n=>whole(n,0));
@@ -44,7 +45,7 @@ export function createPlan(plan){
 // A saved mission keeps its own clock, but never another contract's plan.
 export function validPlanSnapshot(raw,expected){
  if(!expected||!raw)return !expected&&!raw;
- return raw.kind===expected.kind&&raw.deed===expected.deed&&raw.haul===expected.haul&&raw.right===expected.right&&raw.need===expected.need&&raw.guard===expected.guard&&raw.bring===expected.bring&&raw.deadPays===expected.deadPays&&(raw.left===null||whole(raw.left,0));
+ return raw.kind===expected.kind&&raw.deed===expected.deed&&raw.haul===expected.haul&&raw.right===expected.right&&raw.need===expected.need&&raw.guard===expected.guard&&raw.bring===expected.bring&&raw.deadPays===expected.deadPays&&validCaptive(raw.captive)&&(raw.left===null||whole(raw.left,0));
 }
 const chargesOf=state=>state?.security?.charges??[];
 export const chargesLeft=state=>chargesOf(state).filter(c=>!c.hacked).length;

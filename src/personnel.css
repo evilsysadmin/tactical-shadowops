@@ -62,3 +62,4 @@
 #personnel-archive .personnel-contact[open] .personnel-photo{width:112px;height:112px}
 #personnel-archive .personnel-file:not(.personnel-contact)>.personnel-photo{width:88px;height:88px}
 #personnel-fallen .personnel-photo{filter:grayscale(1) brightness(.8)}
+.personnel-mood{font-style:italic;color:#e6cf9a;}.personnel-mood:is([data-trust='0'],[data-trust='1'],[data-trust='2'],[data-trust='3']){color:#ff9d7e;}.personnel-gone .personnel-photo{filter:grayscale(1) brightness(.6);}

@@ -1,3 +1,4 @@
+import {hasLeft,retainerFactor} from './loyalty.js';
 import {recruitmentContacts} from './mercenaryRecruitment.js';
 // A roof has a price. Every few jobs a month has gone by and the landlady
 // leaves an envelope; nothing is ever taken from the safe behind the crew's back.
@@ -17,7 +18,7 @@ export function monthlyBill(record){
  // Whoever fell is owed nothing any more.
  const fallen=new Set((record?.companyCheckpoint?.roster?.fallen??[]).map(m=>m.serviceId));
  const items=[{label:'Alquiler del piso',cost:RENT},{label:'Luz y teléfono',cost:POWER},
-  ...hired.filter(h=>!fallen.has(h.serviceId)).map(h=>({label:'Retén de '+(recruitmentContacts.find(c=>c.id===h.id)?.alias??h.id),cost:RETAINER}))];
+  ...hired.filter(h=>!fallen.has(h.serviceId)&&!hasLeft(record,h.serviceId)).map(h=>({label:'Retén de '+(recruitmentContacts.find(c=>c.id===h.id)?.alias??h.id),cost:RETAINER*retainerFactor(record,h.serviceId)}))];
  const month=items.reduce((n,i)=>n+i.cost,0);
  return {items,month,months,total:month*months};
 }

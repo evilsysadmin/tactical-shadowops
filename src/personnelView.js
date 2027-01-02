@@ -1,3 +1,4 @@
+import {hasLeft,moodWords,shareQuote,trustOf} from './loyalty.js';
 import {recruitmentContacts,normalizeRecruitment} from './mercenaryRecruitment.js';
 import {portraitUrl} from './squadArt.js';
 import {validateRoster} from './operativeRoster.js';
@@ -95,6 +96,17 @@ export function createPersonnelView(el,read,actions){
   if(photo){photo.className='personnel-photo';article.prepend(photo);}
   if(identity.history){const history=doc.createElement('p');history.textContent=identity.history;article.append(history);}
   if(fallen){const operation=doc.createElement('p');operation.textContent='Baja registrada en: '+row.operation;article.append(operation);}
+  if(!fallen&&actions.share&&String(row.serviceId).startsWith('merc-')){
+   const wallet=read().wallet,quote=shareQuote(wallet,row.serviceId),mood=doc.createElement('p'),name=identity.name;
+   mood.className='personnel-mood';mood.dataset.trust=String(trustOf(wallet,row.serviceId));mood.append(moodWords(wallet,row.serviceId));
+   if(hasLeft(wallet,row.serviceId)){article.classList.add('personnel-gone');stamp.textContent='YA NO ESTÁ';}
+   article.append(mood);
+   if(!['rival','happy','unknown'].includes(quote.reason)){
+    const give=doc.createElement('button');give.type='button';give.className='secondary';give.dataset.share=row.serviceId;give.disabled=!quote.ok;
+    give.textContent=quote.reason==='shared'?'Ya tiene su parte':(quote.back?'Pedirle que vuelva':'Darle su parte')+' · '+quote.cost+' €';
+    give.onclick=()=>{const r=actions.share(row.serviceId,quote.cost);render(undefined,r.accepted?r.back?name+' ha vuelto':name+' se guarda el sobre':'No se ha podido pagar');};article.append(give);
+   }
+  }
   if(row.companions.length){
    const details=doc.createElement('details'),summary=doc.createElement('summary'),list=doc.createElement('div');
    details.className='personnel-companions';summary.textContent='Historial compartido · '+row.companions.length;

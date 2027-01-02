@@ -87,7 +87,7 @@ import {renderSquadStock} from './squadStockView.js';
 import {createNexoServices} from './nexoServices.js';
 import {jammerDeploymentPlan,jammerRecoveryEvidence,lootedJammerRecovery} from './gadgetStock.js';
 import {loadMarketBackdrop} from './art.js';
-import {settleHunt,buyPreparation,restCrew,discardAwayWeapons,homewardGuns,sceneGuns,leaveAtScene,blameGang,choosePapers,tradeWithNexo,decideLooseEnd,settleRent,travelTo,travelHome,changeBlade,changeMask,changeSupply,crewCraft,crewGunsmith,repairShopKnown,changeArmor,commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,lostContractRecoveryStatus,recoverLostContract,corruptContractRecoveryStatus,recoverCorruptContract,identifyEquipmentUnit,maintainEquipmentUnit,renameEquipmentUnit,changeMagazines,tagEquipmentUnit,upgradeEquipmentUnit,convertEquipmentCaliber,quoteMercenaryTreatment,treatMercenary,readMercenaryClinicPatients,quoteStoredCompanyHire,signStoredCompanyHire,readCompanyBriefing,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,tradeWithBroker,sellWeaponUnit,crossHome,raidFacts,settleRaid,recordCampaignTrust,layLowNight} from './economy.js';
+import {settleHunt,shareWith,buyPreparation,restCrew,discardAwayWeapons,homewardGuns,sceneGuns,leaveAtScene,blameGang,choosePapers,tradeWithNexo,decideLooseEnd,settleRent,travelTo,travelHome,changeBlade,changeMask,changeSupply,crewCraft,crewGunsmith,repairShopKnown,changeArmor,commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,lostContractRecoveryStatus,recoverLostContract,corruptContractRecoveryStatus,recoverCorruptContract,identifyEquipmentUnit,maintainEquipmentUnit,renameEquipmentUnit,changeMagazines,tagEquipmentUnit,upgradeEquipmentUnit,convertEquipmentCaliber,quoteMercenaryTreatment,treatMercenary,readMercenaryClinicPatients,quoteStoredCompanyHire,signStoredCompanyHire,readCompanyBriefing,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,tradeWithBroker,sellWeaponUnit,crossHome,raidFacts,settleRaid,recordCampaignTrust,layLowNight} from './economy.js';
 import {readAudioPreferences,writeAudioPreferences,audioChannelEnabled} from './audioPreferences.js';
 import {planMagazines,changeSpares} from './magazines.js';
 import {deploymentRoundNeeds,applyDeploymentRounds,deploymentRoundSummary,unarmedOperatives,carriedRoundsEvidence} from './deploymentRounds.js';
@@ -1781,7 +1781,7 @@ function hunterBelow(record,then=()=>{},asked=false){
  const facts=huntFacts(record);if(!facts||!asked&&!facts.news||document.getElementById('hunt'))return false;
  openHunt({facts,balance:record.balance,settle:choice=>{const r=settleHunt(deploymentStorage(),record.settled,choice);tone(r.accepted?300:125);return r;},done:()=>{renderEconomyBalance();lastStatus='';sync();showBase();then();}});return true;
 }
-el('whereabouts').addEventListener('click',e=>{if(e.target.closest?.('.hunt-warning'))hunterBelow(readEconomy(deploymentStorage()),()=>{},true);});
+el('whereabouts').addEventListener('click',e=>{if(e.target.closest?.('.crew-news'))el('open-personnel-selection').click();else if(e.target.closest?.('.hunt-warning'))hunterBelow(readEconomy(deploymentStorage()),()=>{},true);});
 function openAwayDisposal(){
  const w=readEconomy(deploymentStorage());if(!w.away||w.issued!==w.settled||document.getElementById('away-disposal'))return;
  const dialog=document.createElement('dialog');dialog.id='away-disposal';dialog.className='heat-city-dialog';const title=document.createElement('h2');title.textContent='Deshacerse del hierro · '+w.away.city;const form=document.createElement('div'),selected=new Set();
@@ -1966,6 +1966,7 @@ el('hub-lay-low').onclick=()=>{const night=layLowNight(deploymentStorage());el('
  const personnel=createPersonnelView(el,()=>({roster:readRoster(deploymentStorage()),career:readCareer(deploymentStorage()),wallet:readEconomy(deploymentStorage())}),{
   quote:id=>briefing&&!personnelResumeBlocked?quoteStoredCompanyHire(deploymentStorage(),id):{ok:false},
   hire:(id,quote)=>briefing&&!personnelResumeBlocked?signStoredCompanyHire(deploymentStorage(),id,quote):{accepted:false},
+  share:(id,cost)=>{const r=briefing&&!personnelResumeBlocked?shareWith(deploymentStorage(),id,cost):{accepted:false};tone(r.accepted?300:125);if(r.accepted){renderEconomyBalance();lastStatus='';sync();}return r;},
   onFunds:updateCrewPurses,photo:id=>['Vega','Echo'].includes(id)?portraitCopy({name:id}):null
  });
  el('open-personnel-selection').onclick=()=>{

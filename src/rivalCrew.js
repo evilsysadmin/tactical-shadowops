@@ -3,6 +3,7 @@
 // once they have a taste for the crew's work one of them may be inside already,
 // in a borrowed uniform, the night the crew does hurry. Nothing here is stored:
 // it all follows from the jobs that went and from how the meetings ended.
+import {turncoats} from './loyalty.js';
 import {rushLeft} from './rushJobs.js';
 export const RIVALS=Object.freeze({name:'Los Puntuales',ids:Object.freeze(['mirlo','salitre']),chance:55});
 const SIGN=Object.freeze({mirlo:'mirlo',salitre:'salitre'});
@@ -10,7 +11,7 @@ const mix=text=>{let h=2166136261;for(const ch of text)h=Math.imul(h^ch.charCode
 const faces=record=>record?.mercenary?.faces??{},dead=(record,id)=>faces(record)[id]?.end==='dead';
 export const rivalsLeft=record=>RIVALS.ids.filter(id=>!dead(record,id));
 // The crew only knows of them once they have been beaten to something.
-export const rivalsKnown=record=>!!(record?.rush?.gone?.length||RIVALS.ids.some(id=>faces(record)[id]));
+export const rivalsKnown=record=>!!(record?.rush?.gone?.length||turncoats(record).length||RIVALS.ids.some(id=>faces(record)[id]));
 export const whoElse=record=>rivalsKnown(record)&&rivalsLeft(record).length?RIVALS.name:'otra gente';
 // One of them, if tonight's job is one they wanted as well.
 export function rivalTonight(record,job,run){
@@ -40,5 +41,6 @@ export function rivalMessages(record,titleOf=()=>null){
   if(MET[id][met.end])out.push({from:SIGN[id],run:met.run+.5,text:MET[id][met.end]});
   else if(met.end==='dead'&&left.length===1)out.push({from:SIGN[left[0]],run:met.run+.5,text:ALONE[left[0]]});
  }
+ for(const t of turncoats(record))if(left.length)out.push({from:SIGN[left[0]],run:t.run,text:t.name+' ya está con nosotros. Dice que aquí se cobra a su hora. Le hemos puesto silla.'});
  return out.sort((a,b)=>a.run-b.run);
 }

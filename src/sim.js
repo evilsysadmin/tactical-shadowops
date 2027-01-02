@@ -55,7 +55,7 @@ import {bestCoverSpot,shelterAt,braceAt} from './coverSpot.js';
 import {COVER_ME,guardPinned} from './coverMe.js';
 import {WATCH,cornerOf,covers,crosses,holdsFire,startWatch,watchedRoute,watching} from './rivalWatch.js';
 import {MELEE,BRAWL,meleeOdds,resolveMelee,brawlOdds,resolveBrawl} from './melee.js';
-import {reflexFactor,paceFactor} from './enemyRanks.js';
+import {wildAim,reflexFactor,paceFactor} from './enemyRanks.js';
 import {initiativeOrder,initiativeLine,guardActs,guardSlot} from './initiative.js';
 import {CIVILIAN,CIVILIAN_ITEMS,CIVILIAN_EXTRAS,civilianCash,createCivilians,validCivilians,stepCivilians,scareCivilian} from './civilians.js';
 import {INTIMIDATE,givesUp,intimidateChance} from './intimidate.js';
@@ -2034,7 +2034,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(hostile&&wear.jam&&rivalJams(source,wear.jam))return false;
   const weapon=hostile?null:activeWeapon(source.loadout),distance=dist(source,target);
   const protection=attackProtection(geometry,source,target);
-  const profile=shotProfile({distance,optimal:hostile?guardFireRange(source):weaponRange(source),handling:(weapon??enemyWeaponModel(source))?.handling,recoil:(weapon??enemyWeaponModel(source))?.recoil,skill:(source.skills??source.ability)?.marksmanship,cover:protection.kind,crouched:source.crouch,round:volleyRound,scatter:isScatter(hostile?enemyWeaponModel(source):weapon),modifier:(hostile?0:reachBonus(source.loadout.weapon,distance,weaponRange(source)))-wear.hit-aimWound(source)-(hostile||reaction?0:kickOn(source))-(hostile&&reaction?WATCH.penalty:0)-(hostile&&turnMode&&guardPinned(source,state.turn.round)?COVER_ME.hitPenalty:0)});
+  const profile=shotProfile({distance,optimal:hostile?guardFireRange(source):weaponRange(source),handling:(weapon??enemyWeaponModel(source))?.handling,recoil:(weapon??enemyWeaponModel(source))?.recoil,skill:(source.skills??source.ability)?.marksmanship,cover:protection.kind,crouched:source.crouch,round:volleyRound,scatter:isScatter(hostile?enemyWeaponModel(source):weapon),modifier:(hostile?0:reachBonus(source.loadout.weapon,distance,weaponRange(source)))-wear.hit-aimWound(source)-(hostile||reaction?0:kickOn(source))-(hostile&&reaction?WATCH.penalty:0)-(hostile?wildAim(source,distance):0)-(hostile&&turnMode&&guardPinned(source,state.turn.round)?COVER_ME.hitPenalty:0)});
   const baseDamage=Math.round((hostile?enemyGameDamage(source):weapon.damage*round.damage*(spec?.damageScale??1))*wear.damage*profile.damageMultiplier);
   if(!Number.isSafeInteger(state.combatRollSeed))state.combatRollSeed=Math.floor(Math.random()*4294967296);
   const hit=aimed?aimed.hit:gameShotRoll(state.combatRollSeed,state.shotCount,3)<profile.hitChance;

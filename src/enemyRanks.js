@@ -29,3 +29,8 @@ export function rankFacts(guards){
 }
 // Who the squad is looking at: kind and, in a seeded encounter, how good.
 export const rivalLabel=guard=>[guard?.profile?.name,rankById(guard?.rank)?.name].filter(Boolean).join(' · ');
+// Having a gun is not knowing how to use it. People nobody ever taught shoot at
+// the shape once it is further than across a table; the best of them learned.
+export const WILD_AIM=Object.freeze({from:2,hit:18});
+const UNTAUGHT=new Set(['thug','gang-soldier','biker','militia','zealot']);
+export function wildAim(guard,distance){return UNTAUGHT.has(guard?.profile?.id)&&guard.rank!=='elite'&&distance>WILD_AIM.from?WILD_AIM.hit:0;}

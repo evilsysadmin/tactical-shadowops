@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'wild-aim',kind:'improvement',text:'Los matones, moteros y milicianos sin instrucción disparan a bulto desde lejos. De cerca, y sus mejores tiradores, siguen siendo peligrosos.'},
  {id:'words-apart',kind:'fix',text:'En pleno tiroteo, el daño, las penalizaciones y lo que dice cada uno ya no se pisan: se colocan para poder leerse.'},
  {id:'wall-tops',kind:'improvement',text:'Los muros vistos desde arriba toman el color de cada sitio: madera en la villa, tierra en la mina, caoba en el hotel.'},
  {id:'briefing-fits',kind:'fix',text:'En la ficha del encargo, con gente contratada, los dos operativos vuelven a verse enteros sin tener que bajar.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'clean-floor',kind:'improvement',text:'La zona a la que podéis llegar ya no tapa el suelo: un borde de luz marca el límite y los materiales se ven.'},
  {id:'impact-seen',kind:'improvement',text:'Al disparar apuntando se ve llegar la bala y el impacto de cerca. Los fallos se anuncian sobre el rival, y lo que sale de un cajón sube a la vista.'},
  {id:'rival-watch',kind:'new',text:'Los rivales curtidos se apostan y disparan a quien cruce su línea en vuestro turno. Su cono ámbar avisa; el humo, un tiro o un rodeo lo anulan.'},
- {id:'mission-clock',kind:'new',text:'Un reloj discreto cuenta el tiempo dentro de cada golpe: «1:15 desde la entrada». El parte final también lo recoge.'},
 ]);

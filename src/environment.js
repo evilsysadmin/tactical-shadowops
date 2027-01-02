@@ -2,6 +2,7 @@
 // Floor zones and lights come from the map data (maps/*.json); calls without
 // a scenario id get Black Envelope.
 import {resolveLevel,zoneAt} from './levels.js';
+import {plainThreshold} from './wallStyles.js';
 import {bakeMaterialEnvironment,floorMaterial,wallMaterial,MATERIALS} from './environmentAtlas.js';
 export function floorKind(x,y,scenario){return zoneAt(resolveLevel(scenario),x,y);}
 export function tileNoise(x,y,salt=0){let n=Math.imul(x+19,374761393)^Math.imul(y+31,668265263)^Math.imul(salt+1,1274126177);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296;}
@@ -184,7 +185,7 @@ export function drawEnvironment(g,sim,S,{materials=false}={}){
   if(materials){
    // Retain a little of the room palette under the texture and preserve
    // all authored lighting and collision overlays.
-   const door=cell(x,y)==='+';
+   const door=cell(x,y)==='+'&&!plainThreshold(scenario?.id);
    if(door||!g.siteMaterial?.(scenario?.id,kind,bx,by,S,S,.72))g.material(floorMaterial(kind,x,y,door),bx,by,S,S,.72);
   }
   g.fillStyle(detail,tileNoise(x,y)*.08);g.fillRect(bx,by,S,S);

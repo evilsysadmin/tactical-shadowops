@@ -1,4 +1,5 @@
 import {assetUrl} from './assetUrl.js';
+import {WALL_ATLAS_KEY,WALL_ATLAS_PATH} from './wallStyles.js';
 // Approved generated 4x3 material atlas, independently cropped to 80px cells.
 // Only the baked renderer consumes this artwork; gameplay never sees its pixels.
 export const ENVIRONMENT_ATLAS_KEY='environment-materials-v1';
@@ -42,6 +43,7 @@ export function siteFloorMaterial(site,kind){
 export function preloadEnvironmentAtlas(scene,base='/'){
  const root=base.replace(/\/?$/,'/');
  scene.load.image(ENVIRONMENT_ATLAS_KEY,assetUrl(root+ENVIRONMENT_ATLAS_PATH));
+ scene.load.image(WALL_ATLAS_KEY,assetUrl(root+WALL_ATLAS_PATH));
  scene.load.image(SITE_ATLAS_KEY,assetUrl(root+SITE_ATLAS_PATH));
 }
 // Adapter for the four existing environment drawing primitives. The atlas and

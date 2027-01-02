@@ -6,8 +6,8 @@ export function doorVisual(door,doorTime){
  const state=door.open?'open':fraction>0?'opening':'closed';
  return {state,fraction,length:36*(1-fraction),color:state==='open'?0x78d4ac:state==='opening'?0xf0c16b:0xc7815b};
 }
-export function drawDoor(g,door,vertical,S,doorTime){
- const {state,length,color}=doorVisual(door,doorTime);drawRaisedDoor(g,{x:door.x,y:door.y,vertical,state,length,color},S);
+export function drawDoor(g,door,vertical,S,doorTime,style=null){
+ const {state,length,color}=doorVisual(door,doorTime);drawRaisedDoor(g,{x:door.x,y:door.y,vertical,state,length,color,style},S);
 }
 export function ambientPulse(time,reduced=false){return reduced?.5:.5+.5*Math.sin(time*2.1);}
 // Objective readiness, not a promise that both operatives are already in range.

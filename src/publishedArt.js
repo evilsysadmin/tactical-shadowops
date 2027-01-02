@@ -308,6 +308,7 @@ export const PUBLISHED_ART=Object.freeze({
  "art/environment/obstacles-v1.webp":"ecc0bfd3d1",
  "art/environment/obstacles-v2.webp":"47f14270fb",
  "art/environment/site-materials-v1.webp":"ba2623d0aa",
+ "art/environment/wall-materials-v1.webp":"cd004f03f8",
  "art/gear/card.webp":"6a5061c0ef",
  "art/gear/cuchillo.webp":"e82d03249b",
  "art/gear/kit-v1.webp":"bb036ec9cd",

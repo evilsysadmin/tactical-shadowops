@@ -1,7 +1,7 @@
 // Taking aim without leaving the field: the camera leans in until the rival is
 // big enough to choose where, and goes back afterwards. Pure numbers; the
 // drawing stays in main.js.
-export const LEAN=Object.freeze({figure:215,most:5.2,ms:260,hold:780,height:.43});
+export const LEAN=Object.freeze({figure:215,most:5.2,ms:260,hold:780,knock:Object.freeze({figure:128,hold:640}),height:.43});
 const ease=t=>1-(1-t)**3;
 // `box` is the drawn rival in world units. Gives the camera and where the
 // rival ends up on the canvas, both known before anything moves.

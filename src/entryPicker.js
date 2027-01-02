@@ -11,7 +11,7 @@ export function renderEntryPicker(canvas,{entries,current,home,word,allowed,pick
   const px=at.x*cell,right=px>w*.62;b.style.left=(right?px+cell*.5:px-cell*.5)+'px';b.style.top=at.y*cell+'px';b.dataset.side=right?'right':'left';b.onclick=()=>{if(!on)pick(id);};box.append(b);
  };
  box.replaceChildren();add(null,{x:home.x+1.6,y:home.y},'Puerta','Entráis por donde vais a salir');
- for(const e of entries)add(e.id,e,(e.roof?'Tragaluz':word)+' · '+e.room.charAt(0)+e.room.slice(1).toLowerCase(),e.roof?'Caéis junto al trabajo y lejos de la salida. El cristal se oye y la cuerda lleva su tiempo':'Entráis por aquí; la salida sigue en su sitio');
+ for(const e of entries)add(e.id,e,e.roof?'Tragaluz':word+' · '+e.room.charAt(0)+e.room.slice(1).toLowerCase(),e.roof?'Caéis junto al trabajo y lejos de la salida. El cristal se oye y la cuerda lleva su tiempo':'Entráis por aquí; la salida sigue en su sitio');
  if(held!==null)[...box.children].find(b=>b.dataset.entry===held||b.getAttribute('aria-pressed')==='true')?.focus({preventScroll:true});
  return entries.length;
 }

@@ -1,7 +1,7 @@
 import {planWalker} from './missionPlan.js';
 import {weaponDefinition} from './loadout.js';
-import {heatIn} from './heat.js';
 import {normalizeBlamed} from './framing.js';
+import {hunterTonight} from './bounty.js';
 import {rivalTonight} from './rivalCrew.js';
 // People with a name. Now and then one of them is on duty where the crew has
 // been sent, and nobody warned them. Whoever walks away remembers it; whoever
@@ -28,7 +28,7 @@ export const FACES=Object.freeze([
 export const GRUDGE_CHANCE=14,GRUDGE_MOST=40;
 export const seeksOut=face=>face.side==='hunter'||face.side.startsWith('of-');
 export const faceById=id=>FACES.find(f=>f.id===id)??null;
-export const FACE_FROM=12,FACE_CHANCE=28,HUNTED_AT=50,HUNTER_CHANCE=45,FACE_REST=3,HUNTER_STARTS=4,HUNTER_EVERY=3;
+export const FACE_FROM=12,FACE_CHANCE=28,HUNTED_AT=50,FACE_REST=3,HUNTER_STARTS=4,HUNTER_ARRIVES=6,HUNTER_EVERY=3;
 const ENDS=Object.freeze(['up','down','dead']);
 const draw=(run,salt)=>{let n=(Math.imul(run+1,0x9e3779b1)^Math.imul(salt+7,0x85ebca6b))>>>0;n=Math.imul(n^(n>>>15),0x5bd1e995);n=Math.imul(n^(n>>>13),0x27d4eb2f);return (n^(n>>>16))>>>0;};
 export function normalizeFaces(raw,settled){
@@ -42,8 +42,9 @@ export function faceTonight(record,job,run){
  const pick=(list,salt)=>{const old=list.filter(f=>known[f.id]),from=old.length&&draw(run,salt)%2?old:list;return from.length?from[draw(run,salt+1)%from.length]:null;};
  const angry=Object.entries(normalizeBlamed(state.blamed)).map(([gang,times],i)=>draw(run,11+i)%100<Math.min(GRUDGE_MOST,times*GRUDGE_CHANCE)?pick(free('of-'+gang),21+i):null).find(Boolean);
  const other=rivalTonight(record,job,run);if(other&&!angry)return {id:other,last:known[other]?.end??null};
- const hunter=angry??(heatIn(state,job)>=HUNTED_AT&&draw(run,1)%100<HUNTER_CHANCE?pick(free('hunter'),2):null);
- const face=hunter??(draw(run,4)%100<FACE_CHANCE?pick(free(job.tier==='street'||job.crew==='bikers'?'street':'paid'),5):null);
+ // Whoever is on the trail comes in from the street, in his own time.
+ const trail=hunterTonight(record,run);if(trail&&!angry)return {id:trail,last:known[trail]?.end??null,arrives:true};
+ const face=angry??(draw(run,4)%100<FACE_CHANCE?pick(free(job.tier==='street'||job.crew==='bikers'?'street':'paid'),5):null);
  return face?{id:face.id,last:known[face.id]?.end??null}:null;
 }
 // Takes the place of one of those on duty, never of the man the job is about.
@@ -58,9 +59,16 @@ export function plantFace(state,tonight){
  const slots=Object.fromEntries(Object.entries(holder.bodySlots?.equipment??{}).filter(([k])=>!k.startsWith('weapons:')));
  holder.bodySlots={...holder.bodySlots,equipment:{...slots,['weapons:'+face.gun]:weapon.category==='pistols'?'holster':'hands'}};
  holder.face={id:face.id,...(tonight.last?{last:tonight.last}:{}),...(seeksOut(face)?{hunter:true}:{})};
+ if(tonight.arrives){holder.face.arrives=HUNTER_ARRIVES;holder.outside=true;Object.assign(holder,{x:.5,y:.5,points:[[0,0]],index:0,route:[]});}
  return holder;
 }
 export const hunterDue=(guard,round)=>guard?.face?.hunter===true&&guard.hp>0&&!guard.outside&&round>=HUNTER_STARTS&&(round-HUNTER_STARTS)%HUNTER_EVERY===0;
+export const hunterComing=(guard,round)=>guard?.outside===true&&guard.hp>0&&Number.isSafeInteger(guard.face?.arrives)?guard.face.arrives-round:null;
+// Said one turn before: a car at the door. Then his name, while he stands.
+export function hunterNotice(state){
+ const g=(state?.guards??[]).find(o=>o.face?.arrives&&o.hp>0&&!o.surrendered);if(!g)return '';
+ return g.outside?hunterComing(g,state.turn?.round??0)<=1?'UN COCHE EN LA ENTRADA':'':faceById(g.face.id).name.toUpperCase()+' OS BUSCA';
+}
 export function faceLine(guard){const face=faceById(guard?.face?.id);return face?guard.face.last==='down'?face.down:guard.face.last==='up'?face.up:face.first:null;}
 // How it ended, if they ever got to know about each other.
 export function faceOutcome(state){

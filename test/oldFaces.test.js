@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {SIDE_JOBS,bindSideJob,normalizeMercenary,settleSideJob} from '../src/mercenarySideJobs.js';
-import {FACES,FACE_FROM,FACE_REST,HUNTED_AT,HUNTER_STARTS,faceById,faceLine,faceOutcome,faceTonight,hunterDue,normalizeFaces,plantFace} from '../src/oldFaces.js';
+import {FACES,FACE_FROM,FACE_REST,HUNTER_STARTS,faceById,faceLine,faceOutcome,faceTonight,hunterDue,normalizeFaces,plantFace} from '../src/oldFaces.js';
 import {encounterTier} from '../src/encounterTier.js';
 import {scenarioById} from '../src/scenarios.js';
 import {missionReport} from '../src/report.js';
@@ -20,8 +20,8 @@ test('now and then somebody with a name is there, never for beginners, errands o
  assert.deepEqual(faceTonight(record(40),paid,9),faceTonight(record(40),paid,9));
 });
 test('hunters only go where the crew is being looked for',()=>{
- const count=heat=>runs.filter(r=>faceById(faceTonight(record(40,{heat:{Londres:heat}}),paid,r)?.id)?.side==='hunter').length;
- assert.equal(count(HUNTED_AT-1),0);assert.ok(count(HUNTED_AT)>100);
+ const count=hunt=>runs.filter(r=>faceById(faceTonight(record(40,{heat:{Londres:90},...(hunt?{hunt}:{})}),paid,r)?.id)?.side==='hunter').length;
+ assert.equal(count(null),0);assert.ok(count({id:'recibo',near:2,since:1,city:'Londres'})>100);
 });
 test('the dead stay dead, and nobody turns up twice in a row',()=>{
  const faces=Object.fromEntries(FACES.filter(f=>f.side==='paid').map((f,i)=>[f.id,{run:20,end:i?'dead':'up'}])),w=record(40,{faces},20);

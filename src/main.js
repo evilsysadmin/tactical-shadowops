@@ -87,7 +87,7 @@ import {renderSquadStock} from './squadStockView.js';
 import {createNexoServices} from './nexoServices.js';
 import {jammerDeploymentPlan,jammerRecoveryEvidence,lootedJammerRecovery} from './gadgetStock.js';
 import {loadMarketBackdrop} from './art.js';
-import {buyPreparation,restCrew,discardAwayWeapons,homewardGuns,sceneGuns,leaveAtScene,blameGang,choosePapers,tradeWithNexo,decideLooseEnd,settleRent,travelTo,travelHome,changeBlade,changeMask,changeSupply,crewCraft,crewGunsmith,repairShopKnown,changeArmor,commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,lostContractRecoveryStatus,recoverLostContract,corruptContractRecoveryStatus,recoverCorruptContract,identifyEquipmentUnit,maintainEquipmentUnit,renameEquipmentUnit,changeMagazines,tagEquipmentUnit,upgradeEquipmentUnit,convertEquipmentCaliber,quoteMercenaryTreatment,treatMercenary,readMercenaryClinicPatients,quoteStoredCompanyHire,signStoredCompanyHire,readCompanyBriefing,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,tradeWithBroker,sellWeaponUnit,crossHome,raidFacts,settleRaid,recordCampaignTrust,layLowNight} from './economy.js';
+import {settleHunt,buyPreparation,restCrew,discardAwayWeapons,homewardGuns,sceneGuns,leaveAtScene,blameGang,choosePapers,tradeWithNexo,decideLooseEnd,settleRent,travelTo,travelHome,changeBlade,changeMask,changeSupply,crewCraft,crewGunsmith,repairShopKnown,changeArmor,commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,lostContractRecoveryStatus,recoverLostContract,corruptContractRecoveryStatus,recoverCorruptContract,identifyEquipmentUnit,maintainEquipmentUnit,renameEquipmentUnit,changeMagazines,tagEquipmentUnit,upgradeEquipmentUnit,convertEquipmentCaliber,quoteMercenaryTreatment,treatMercenary,readMercenaryClinicPatients,quoteStoredCompanyHire,signStoredCompanyHire,readCompanyBriefing,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,tradeWithBroker,sellWeaponUnit,crossHome,raidFacts,settleRaid,recordCampaignTrust,layLowNight} from './economy.js';
 import {readAudioPreferences,writeAudioPreferences,audioChannelEnabled} from './audioPreferences.js';
 import {planMagazines,changeSpares} from './magazines.js';
 import {deploymentRoundNeeds,applyDeploymentRounds,deploymentRoundSummary,unarmedOperatives,carriedRoundsEvidence} from './deploymentRounds.js';
@@ -166,6 +166,8 @@ import {rideHome} from './homewardDialog.js';
 import {openFrameScene} from './frameDialog.js';
 import {GANGS,gunOwner} from './framing.js';
 import {openRaid} from './raidDialog.js';
+import {openHunt} from './huntDialog.js';
+import {huntFacts} from './bounty.js';
 import {openTravel,openedCrate} from './travelDialog.js';
 import {renderWhereabouts} from './whereabouts.js';
 import {HOME_ZONE,MOTELS,ZONES} from './travel.js';
@@ -260,7 +262,7 @@ import {rousedRival} from './rivalMotion.js';
 import {coverLabel,drawCoverShield,bracedAngle} from './coverSpot.js';
 import {createBrokerMarket} from './brokerMarketView.js';
 import {BROKERS,brokerById,brokerIn,newBrokers} from './brokers.js';
-import {FACE_WORDS,faceById,faceLine,faceTonight,plantFace} from './oldFaces.js';
+import {FACE_WORDS,hunterNotice,faceById,faceLine,faceTonight,plantFace} from './oldFaces.js';
 import {gaitOf,paintGaitButton} from './gaitButton.js';
 import {GLOVES,applyGloves,glovesOdd} from './gloves.js';
 import {MASK,applyMasks,masksLeft,masksWorn,normalizeMasks} from './balaclava.js';
@@ -1767,9 +1769,16 @@ el('hideout-archive').onclick=()=>openPressDrawer(oldPapers().map(tellDay));
 el('hideout-loose').onclick=()=>openLooseEnd(looseEnd(readEconomy(deploymentStorage())),{decide:(id,choice)=>{const made=decideLooseEnd(deploymentStorage(),id,choice);tone(made.accepted?300:125);return made;},done:()=>{renderEconomyBalance();lastStatus='';sync();el('open-contract-board')?.focus?.();}});
 el('hideout-letter').onclick=()=>openRentLetter({read:()=>readEconomy(deploymentStorage()),pay:(months,cost)=>{const r=settleRent(deploymentStorage(),months,cost);tone(r.accepted?300:125);renderEconomyBalance();sync();},done:()=>{lastStatus='';sync();}});
 function policeAtTheDoor(record,then){
- const facts=raidFacts(record);if(!facts.due)return false;
+ const facts=raidFacts(record);if(!facts.due)return hunterBelow(record,then);
  openRaid({facts,balance:record.balance,settle:(choice,saved)=>{const r=settleRaid(deploymentStorage(),record.settled,choice,saved);tone(r.accepted?300:125);return r;},done:()=>{restoreFiniteDeployment(sim,readDeployment(deploymentStorage()),readEconomy(deploymentStorage()));writeDeployment(deploymentStorage(),sim);renderEconomyBalance();lastStatus='';sync();showBase();then();}});return true;
 }
+// Somebody waits in the street: shown once each time he gets closer, and
+// again whenever the crew looks out of the window.
+function hunterBelow(record,then=()=>{},asked=false){
+ const facts=huntFacts(record);if(!facts||!asked&&!facts.news||document.getElementById('hunt'))return false;
+ openHunt({facts,balance:record.balance,settle:choice=>{const r=settleHunt(deploymentStorage(),record.settled,choice);tone(r.accepted?300:125);return r;},done:()=>{renderEconomyBalance();lastStatus='';sync();showBase();then();}});return true;
+}
+el('whereabouts').addEventListener('click',e=>{if(e.target.closest?.('.hunt-warning'))hunterBelow(readEconomy(deploymentStorage()),()=>{},true);});
 function openAwayDisposal(){
  const w=readEconomy(deploymentStorage());if(!w.away||w.issued!==w.settled||document.getElementById('away-disposal'))return;
  const dialog=document.createElement('dialog');dialog.id='away-disposal';dialog.className='heat-city-dialog';const title=document.createElement('h2');title.textContent='Deshacerse del hierro · '+w.away.city;const form=document.createElement('div'),selected=new Set();
@@ -1781,7 +1790,7 @@ function openAwayDisposal(){
  dispose.type=close.type=contact.type=sell.type='button';dispose.textContent='Tirar al río';close.textContent='Cerrar';sell.textContent='Entregar al contacto';close.onclick=()=>dialog.close();dispose.onclick=()=>commit(false);sell.onclick=()=>commit(true);contact.textContent=broker?'Llamar a '+broker.name:'';contact.hidden=!broker;contact.onclick=()=>{called=true;contact.hidden=true;refresh();};refresh();dialog.append(title,form,dispose,contact,offer,sell,close);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove());dialog.showModal();
 }
 function comeHome(then=()=>{}){
- const record=readEconomy(deploymentStorage());if(!briefing||['homeward','raid','frame-scene'].some(id=>document.getElementById(id)))return false;
+ const record=readEconomy(deploymentStorage());if(!briefing||['homeward','raid','hunt','frame-scene'].some(id=>document.getElementById(id)))return false;
  const scene=record.mercenary?.scene,left=scene?sceneGuns(record):[];
  if(left.length||scene?.gang){openFrameScene({scene,guns:left,blamed:record.mercenary.blamed,gang:()=>{const r=blameGang(deploymentStorage(),scene.run);if(r.accepted&&r.held)blame(deploymentStorage(),scene.run,GANGS[r.gang].name);tone(r.accepted?300:125);return r;},leave:serial=>{const r=leaveAtScene(deploymentStorage(),scene.run,serial);if(r.accepted&&r.held)blame(deploymentStorage(),scene.run,gunOwner(r.gun).name);tone(r.accepted?300:125);return r;},done:()=>{restoreFiniteDeployment(sim,readDeployment(deploymentStorage()),readEconomy(deploymentStorage()));writeDeployment(deploymentStorage(),sim);lastStatus='';sync();if(!comeHome(then))then();}});return true;}
  if(!record.mercenary?.homeward)return policeAtTheDoor(record,then);
@@ -2134,7 +2143,7 @@ function sync(){
  const turns=s.mode==='turns',turnReady=!turns||s.turn.stage==='player';
  announceField();
  const phase=briefing?(selectingMission?'SELECCIÓN':'BRIEFING'):s.phase==='won'?'ÉXITO':s.phase==='failed'?'FALLIDA':turns?'TURNO '+s.turn.round+' · '+(s.turn.stage==='enemy'?'ENEMIGO':turnReady?'ESCUADRA'+(s.turn.order&&s.turn.order[s.turn.slot].members.length<s.agents.length?' · '+turnOwners(s).toUpperCase():''):'ACCIÓN'):s.paused?'PAUSA TÁCTICA':'EN CURSO';
- const status=statusSegments({message:s.message,phase:[phase,...(!briefing&&s.phase==='active'?[raidCountdown(s),policeCountdown(s),siegeLabel(s,s.turn?.round),planCountdown(s),alarmCountdown()]:[])].filter(Boolean).join(' · '),seconds:Math.floor(s.time),state:s,demands:!briefing&&s.phase==='active'?contractTally(sideJob,s):''});
+ const status=statusSegments({message:s.message,phase:[phase,...(!briefing&&s.phase==='active'?[raidCountdown(s),policeCountdown(s),hunterNotice(s),siegeLabel(s,s.turn?.round),planCountdown(s),alarmCountdown()]:[])].filter(Boolean).join(' · '),seconds:Math.floor(s.time),state:s,demands:!briefing&&s.phase==='active'?contractTally(sideJob,s):''});
  const marked=s.agents.filter(a=>a.waiting||a.holdAt),ready=marked.filter(a=>a.waiting).length,holds=agents.filter(a=>a.waiting||a.holdAt).length;
  const nearby=[...sim.doors.values()].filter(d=>sim.canReachDoor(d.x,d.y)),label=doorLabel(nearby),units=s.agents.map(a=>[a.hp,operativeState(a,s.mode),a.exposure>.05,a.ap,!!a.overwatch,a.loadout.magazine,a.loadout.reserve,a.loadout.weapon,a.loadout.slots[a.loadout.activeSlot].accessory??null,nextRound(a.loadout.slots[a.loadout.activeSlot])?.quality??null,a.loadout.slots[a.loadout.activeSlot].magazineRounds?.length??null]);
  const currentSight=active&&turns?sim.currentWatch():[],visibleNames=currentSight.flatMap((source,i)=>source.guards+source.cameras?[s.agents[i].name]:[]);
@@ -2149,10 +2158,10 @@ function sync(){
  const lootTip=s.selected===-1?'Selecciona un operativo':lootReady?[lootPlan.canSelect?'Elegir material':'Saquear cuerpo',turns&&lootPlan.ap?lootPlan.ap+' AP':'',lootPlan.rounds?lootPlan.rounds+' unidades':'',lootPlan.keycard?'Tarjeta':'',lootPlan.medkit?'Botiquín':'',lootPlan.choices.map(o=>o.name).join(' · ')].filter(Boolean).join(' · '):active&&lootPlan?.reason==='capacity'?'Carga insuficiente: '+(lootPlan.load.current+lootPlan.load.added)+'/'+lootPlan.load.capacity+' u':active&&lootPlan?.reason==='budget'?'AP insuficientes para saquear':active&&lootPlan?.reason==='phase'?'Espera tu turno':'Acércate a un cuerpo sin registrar';
  if(lootButton.title!==lootTip)lootButton.title=lootButton.dataset.tip=lootTip;
  refreshTouchOrders();followMobileRoom();refreshMobileMapZoom();refreshAllyLocator();
- const snapshot=JSON.stringify([s.guards.filter(g=>g.heist).map(heistMark),raidCountdown(s),policeCountdown(s),siegeLabel(s,s.turn?.round),s.plan?planCountdown(s)+planObjective(s):'',alarmCountdown(),touchPhone.matches,touchOrders.armed,s.keycards,radioDue,closeQuarters,status,s.selected,s.agents.map(a=>a.gait).join(),quiet,mixed,appendMode,s.carrier,s.eliminateAll?s.guards.filter(g=>g.hp>0).length:'',marked.length,ready,holds,label,nearby.length,units,currentSight,s.compromised,s.lockdown,s.mode,s.turn?.stage,s.agents.map(operativeCallsign),s.intel?.collected,s.intel?.room,intelHidden(s),intelRoundsRemaining(s),activePowerEvent(s)?.label,initialStandby,queued,panMode,s.paused]);if(snapshot===lastStatus)return;lastStatus=snapshot;
+ const snapshot=JSON.stringify([s.guards.filter(g=>g.heist).map(heistMark),raidCountdown(s),policeCountdown(s),hunterNotice(s),siegeLabel(s,s.turn?.round),s.plan?planCountdown(s)+planObjective(s):'',alarmCountdown(),touchPhone.matches,touchOrders.armed,s.keycards,radioDue,closeQuarters,status,s.selected,s.agents.map(a=>a.gait).join(),quiet,mixed,appendMode,s.carrier,s.eliminateAll?s.guards.filter(g=>g.hp>0).length:'',marked.length,ready,holds,label,nearby.length,units,currentSight,s.compromised,s.lockdown,s.mode,s.turn?.stage,s.agents.map(operativeCallsign),s.intel?.collected,s.intel?.room,intelHidden(s),intelRoundsRemaining(s),activePowerEvent(s)?.label,initialStandby,queued,panMode,s.paused]);if(snapshot===lastStatus)return;lastStatus=snapshot;
  syncFieldPortraits();
  el('mission-phase').textContent=phase;el('mission-phase').parentElement.dataset.alert=String(s.compromised||s.phase==='failed');{const captive=(s.rescue?.name??'Informante').toUpperCase();el('mission-objective').textContent=(s.plan?planObjective(s):s.eliminateAll?(s.guards.every(g=>g.hp<=0)?'ZONA DESPEJADA · VOLVED':'ZONA DE COMBATE · QUEDAN '+s.guards.filter(g=>g.hp>0).length):s.rescueOnly?(s.rescue.hp<=0?captive+' · PERDIDO':s.rescue.extracted?captive+' · A SALVO':!s.rescue.released?'LOCALIZA AL '+captive:s.rescue.leader===null?captive+' SIN ESCOLTA · '+s.rescue.hp+' HP':'ESCOLTA · '+s.agents[s.rescue.leader].name+' · '+s.rescue.hp+' HP'):(s.siege&&!siegeDone(s)?'AGUANTAD EN '+s.siege.room.toUpperCase():s.carrier===null?'EXPEDIENTE PENDIENTE':'EXPEDIENTE RECUPERADO'))+(sideJob?.requiresBreaker?' · '+(s.security?.breakers?.some(b=>b.id===sideJob.requiresBreaker.id&&b.hacked===true)?'APAGÓN ACTIVO':'APAGÓN PENDIENTE'):'')+(sideJob?.requiresComputer?' · '+(s.security?.computers?.some(c=>c.id===sideJob.requiresComputer.id&&c.hacked===true)?'DATOS DESCARGADOS':'DATOS PENDIENTES'):'')+(activePowerEvent(s)?' · AVERÍA ELÉCTRICA':'');}missionIntel.dataset.carrier=String(s.rescueOnly?!!s.rescue?.released&&s.rescue.hp>0&&s.rescue.leader!==null:s.carrier!==null);el('mission-lockdown').hidden=!s.lockdown;el('mission-radio').hidden=!radioDue;el('mission-radio').textContent=radioDue;el('mission-keycard').hidden=!s.keycards;
- const deadline=el('mission-deadline'),countdown=[extractionCountdown(s),raidCountdown(s),policeCountdown(s),siegeLabel(s,s.turn?.round),planCountdown(s)].filter(Boolean).join(' · ');deadline.hidden=!countdown;deadline.textContent=countdown;deadline.toggleAttribute('data-police-coming',!!s.police&&s.police.left!==null&&!s.police.arrived);
+ const deadline=el('mission-deadline'),countdown=[extractionCountdown(s),raidCountdown(s),policeCountdown(s),hunterNotice(s),siegeLabel(s,s.turn?.round),planCountdown(s)].filter(Boolean).join(' · ');deadline.hidden=!countdown;deadline.textContent=countdown;deadline.toggleAttribute('data-police-coming',!!s.police&&s.police.left!==null&&!s.police.arrived);
  const intel=el('mission-secondary');intel.dataset.required=String(!!sim.level?.requiresIntel);intel.dataset.collected=String(!!s.intel?.collected);intel.hidden=!s.intel||intelHidden(s);intel.textContent=s.intel?(s.intel.collected?'INTEL RECUPERADA'+(sim.level?.requiresIntel&&s.carrier===null?' · EXPEDIENTE PENDIENTE':' · EXTRAE'):intelExpired(s)?'INTEL OPCIONAL · CADUCADA':(sim.level?.requiresIntel?'INTEL OBLIGATORIA · ':'INTEL OPCIONAL · ')+(s.intel.carried?'LA LLEVA UN CIVIL':s.intel.room.toUpperCase())+(intelRoundsRemaining(s)!=null?' · '+intelRoundsRemaining(s)+' RONDAS':'')):'';
  const heistLine=el('mission-heist'),wantedPieces=briefing?[]:s.guards.filter(g=>g.heist);heistLine.hidden=!wantedPieces.length;heistLine.textContent=wantedPieces.map(heistMark).join(' / ').toUpperCase();el('field-heist').hidden=heistLine.hidden;el('field-heist').textContent=heistLine.textContent;
  document.body.dataset.mode=s.mode;document.body.dataset.lockdown=String(!!s.lockdown);el('turn-help').hidden=!turns;

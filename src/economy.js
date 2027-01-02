@@ -1,3 +1,4 @@
+import {huntChoice} from './bounty.js';
 import {evenSupplies,moveSupply,normalizeSupplies} from './fieldSupplies.js';
 import {normalizeRush,passTime} from './rushJobs.js';
 import {nightHours,normalizeClock} from './gameClock.js';
@@ -671,6 +672,13 @@ export function settleRaid(storage,run,choice,saved=null){
  const next=sanitizeEconomy({...left,balance:record.balance-(choice==='pay'?facts.price:0),mercenary:{...record.mercenary,heat,raided:run}});
  if(!next.weaponInstances||next.weaponInstances.items.length!==left.weaponInstances.items.length)return reject('invalid-ledger');
  return writeEconomy(storage,next)?{accepted:true,record:next,taken,paid:choice==='pay'?facts.price:0}:reject('storage');
+}
+
+// Whoever is on the crew's trail: paid, fooled or left waiting, in one write.
+export function settleHunt(storage,run,choice){
+ const record=readEconomy(storage);if(record.settled!==run)return {accepted:false,reason:'stale',record};
+ const made=huntChoice(record,choice);if(!made.accepted)return made;
+ const next=sanitizeEconomy(made.record);return writeEconomy(storage,next)?{...made,record:next}:{accepted:false,reason:'storage',record};
 }
 
 // The credit debit and dossier entitlement share one durable wallet write.

@@ -65,7 +65,7 @@ import {STALK,armed,behind,stalkRoute,stalkStretch,stalks,unseen} from './rivalS
 import {STEEL_REACH,resolveSteel,steelLoot,steelOf} from './rivalSteel.js';
 import {policeForce} from './policeForce.js';
 import {POLICE_GANG,callPolice,advancePolice,createPolice,policeGuards,validPolice} from './police.js';
-import {hunterDue} from './oldFaces.js';
+import {hunterComing,hunterDue} from './oldFaces.js';
 import {joined,turnWheel} from './errands.js';
 import {planWalker,planShort,TAIL_REACH,TAIL_CLOSE,WALKS,handsOn,SWOOPS,HUNT_PACE,validPlan,createPlan,createCharges,validPlanSnapshot,chargesLeft,planMark,planDone,planHaul,planDelivered,advancePlan,panicPlan} from './missionPlan.js';
 import {createSiege,siegeDone,advanceSiege,waveGuards} from './siege.js';
@@ -1760,7 +1760,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  function openRaid(){
   const raid=state.raid,gate=doors.get(key(...raid.gate));raid.arrived=true;raid.left=0;
   if(gate){gate.locked=false;gate.open=true;gate.progress=0;gate.openedBy='guard';state.doorEvents++;}
-  for(const g of state.guards)if(g.outside){delete g.outside;g.raider=true;}
+  for(const g of state.guards)if(g.outside&&!g.face?.arrives){delete g.outside;g.raider=true;}
   notify('¡Se abre el portón! La banda de la calle ya está dentro.');huntSquad(state.guards.filter(g=>g.raider));
  }
  function takeObjective(i){
@@ -1791,14 +1791,18 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  }
  // Somebody rang. They arrive in a few turns, at the door the squad came in by.
  function ringPolice(who){if(callPolice(state))notify(who+'. '+policeForce().name+', en '+state.police.left+' turnos.');}
- function openPolice(){
+ // Free ground around the way in, nearest first, for whoever comes from the street.
+ function streetSpots(){
   const door={x:exitTile.x+.5,y:exitTile.y+.5},alive=state.agents.filter(a=>a.hp>0),spots=[];
   for(let y=Math.max(0,exitTile.y-4);y<=Math.min(h-1,exitTile.y+4);y++)for(let x=Math.max(0,exitTile.x-4);x<=Math.min(w-1,exitTile.x+4);x++){
    const p=center(x,y);if(!clearTravel(p,p)||doorAt(x,y)||alive.some(a=>dist(a,p)<2.2)||state.guards.some(g=>!g.outside&&g.hp>0&&dist(g,p)<.8))continue;
    const way=dist(p,door)<.1?[]:path({...p},door);if(way===null||way===undefined||dist(p,door)>=.1&&!way.length)continue;
    spots.push({p,far:dist(p,door)});
   }
-  spots.sort((a,b)=>a.far-b.far);const people=policeGuards(state).filter(g=>g.outside);
+  return spots.sort((a,b)=>a.far-b.far);
+ }
+ function openPolice(){
+  const spots=streetSpots(),people=policeGuards(state).filter(g=>g.outside);
   // The door is taken: they wait for room and try again next turn.
   if(spots.length<people.length)return false;
   people.forEach((g,i)=>{delete g.outside;g.raider=true;Object.assign(g,spots[i].p);g.points=[[Math.floor(spots[i].p.x),Math.floor(spots[i].p.y)]];g.index=0;});
@@ -1821,6 +1825,13 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  function failPlan(line){state.phase='failed';state.planFailed=true;notify(line);}
  // Somebody paid to find the crew does not wait at his post.
  function hunterRound(){
+  const late=state.guards.find(o=>hunterComing(o,state.turn.round)!==null),left=late?hunterComing(late,state.turn.round):null;
+  if(left===1)notify('Un coche se ha parado en la entrada. No es de la casa.');
+  else if(left!==null&&left<=0){
+   const spot=streetSpots()[0];if(!spot)return;
+   delete late.outside;Object.assign(late,spot.p);late.points=[[Math.floor(spot.p.x),Math.floor(spot.p.y)]];late.index=0;late.route=[];late.face.started=true;
+   notify(late.profile.name+' ha entrado por vuestra puerta. Viene a por vosotros.');huntSquad([late]);return;
+  }
   const g=state.guards.find(o=>hunterDue(o,state.turn.round));if(!g||g.engaged||guardDisrupted(g,state.turn.round))return;
   if(!g.face.started){g.face.started=true;notify('Alguien más os busca esta noche, y no trabaja para la casa.');}
   huntSquad([g]);

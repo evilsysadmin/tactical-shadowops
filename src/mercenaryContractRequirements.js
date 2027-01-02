@@ -12,6 +12,7 @@ export function contractRequirements(job){
  if(job?.requiresBreaker)labels.push('Mantener el apagón de '+job.requiresBreaker.label+' hasta la extracción');
  if(job?.requiresNeutralized)labels.push('Dejar fuera de combate a '+job.requiresNeutralized+' rivales');
  if(job?.requiresDead)labels.push('Que no se levanten: '+job.requiresDead+' muertos');
+ if(job?.showdown)labels.push('Que Los Puntuales no salgan de pie');
  if(job?.requiresNoDead)labels.push('Que no muera nadie');
  if(job?.requiresHeadshots)labels.push('Que quede claro: '+job.requiresHeadshots+' disparos a la cabeza');
  if(job?.requiresUntouched)labels.push('No tocar a nadie');
@@ -30,6 +31,7 @@ export function contractTally(job,state){
  if(job.requiresNeutralized)rows.push(['Tumbados',down,job.requiresNeutralized]);
  if(job.requiresDead)rows.push(['Muertos',dead,job.requiresDead]);
  if(job.requiresHeadshots)rows.push(['A la cabeza',Number(state.headshots)||0,job.requiresHeadshots]);
+ if(job.showdown){const all=(state.guards??[]).filter(g=>g.face?.duel);rows.push(['Los Puntuales',all.filter(g=>g.hp<=0).length,all.length]);}
  const text=rows.map(([label,n,need])=>label+' '+Math.min(n,need)+'/'+need),broken=[];
  if(job.requiresNoDead&&dead)broken.push('Ha muerto alguien');
  if(job.requiresUntouched&&down)broken.push('Habéis tocado a alguien');
@@ -48,6 +50,7 @@ export function unmetContractRequirements(job,report){
  if(job?.requiresBreaker&&(!Array.isArray(report?.disabledBreakers)||!report.disabledBreakers.includes(job.requiresBreaker.id)))missing.push('el apagón de '+job.requiresBreaker.label+' no seguía activo al extraer');
  if(job?.requiresNeutralized&&!(report?.neutralized>=job.requiresNeutralized))missing.push('menos de '+job.requiresNeutralized+' rivales fuera de combate');
  if(job?.requiresDead&&!(report?.dead>=job.requiresDead))missing.push('alguno vivirá para contarlo: menos de '+job.requiresDead+' muertos');
+ if(job?.showdown&&report?.duel?.up!==0)missing.push('Los Puntuales siguen en pie');
  if(job?.requiresNoDead&&report?.dead>0)missing.push('ha muerto gente');
  if(job?.requiresHeadshots&&!(report?.headshots>=job.requiresHeadshots))missing.push('el mensaje no quedó claro: menos de '+job.requiresHeadshots+' disparos a la cabeza');
  if(job?.requiresIntel&&report?.intelSecured!==true)missing.push('falta la inteligencia requerida');

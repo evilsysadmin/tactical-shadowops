@@ -66,7 +66,7 @@ import {STALK,armed,behind,stalkRoute,stalkStretch,stalks,unseen} from './rivalS
 import {STEEL_REACH,resolveSteel,steelLoot,steelOf} from './rivalSteel.js';
 import {policeForce} from './policeForce.js';
 import {POLICE_GANG,callPolice,advancePolice,createPolice,policeGuards,validPolice} from './police.js';
-import {hunterComing,hunterDue} from './oldFaces.js';
+import {coversMate,hunterComing,hunterDue} from './oldFaces.js';
 import {HUSH_AP,PULLS_BACK,SHOUT_REACH,advanceCaptive,captiveAwake,captiveMark,hushCaptive,hushOdds,startCaptive,validCaptive} from './captive.js';
 import {joined,turnWheel} from './errands.js';
 import {planWalker,planShort,TAIL_REACH,TAIL_CLOSE,WALKS,handsOn,SWOOPS,HUNT_PACE,validPlan,createPlan,createCharges,validPlanSnapshot,chargesLeft,planMark,planDone,planHaul,planDelivered,advancePlan,panicPlan} from './missionPlan.js';
@@ -1880,6 +1880,9 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    delete late.outside;Object.assign(late,spot.p);late.points=[[Math.floor(spot.p.x),Math.floor(spot.p.y)]];late.index=0;late.route=[];late.face.started=true;
    notify(late.profile.name+' ha entrado por vuestra puerta. Viene a por vosotros.');huntSquad([late]);return;
   }
+  // They named the place, so they do not sit and wait: they come together.
+  const pair=state.guards.filter(o=>o.face?.duel&&hunterDue(o,state.turn.round)&&!o.engaged&&!guardDisrupted(o,state.turn.round));
+  if(pair.length){if(!pair[0].face.started)notify('Un silbido, y otro que contesta. Ya saben que habéis llegado.');for(const g of pair){g.face.started=true;g.alerted=true;}huntSquad(pair);return;}
   const g=state.guards.find(o=>hunterDue(o,state.turn.round));if(!g||g.engaged||guardDisrupted(g,state.turn.round))return;
   if(!g.face.started){g.face.started=true;notify('Alguien más os busca esta noche, y no trabaja para la casa.');}
   huntSquad([g]);
@@ -2121,6 +2124,8 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
     g.tacticalStep=null;
    }
    if(turnMode&&stalk(g,dt))continue;
+   // One moves while the other keeps the place in his sights, turn and turn about.
+   if(turnMode&&g.mode==='investigate'&&g.lastSeen&&coversMate(g,state.guards,state.turn.round)&&!guardDisrupted(g,state.turn.round)&&!guardPinned(g,state.turn.round)&&!state.agents.some(a=>a.hp>0&&sees(g,a))&&(g.watch||startWatch(g,cornerOf(g,path(g,g.lastSeen),clearSight)??g.lastSeen,state.turn.round,state.agents.some(a=>a.hp>0&&clearSight(a,g)))))continue;
    if(turnMode&&g.backed!=null&&state.turn.round-g.backed<=BACK.holds&&!state.agents.some(a=>a.hp>0&&sees(g,a))){if(g.lastSeen&&!g.watch&&!startWatch(g,cornerOf(g,path(g,g.lastSeen),clearSight)??g.lastSeen,state.turn.round,g.backedSeen===true))g.angle=Math.atan2(g.lastSeen.y-g.y,g.lastSeen.x-g.x);continue;}
    if(g.engaged){const candidates=state.rescue?.released&&state.rescue.hp>0?[...state.agents,state.rescue]:state.agents;const target=chooseGuardTarget({...geometry,sight:clearSight},g,candidates,{range:guardReach(g),turnBased:turnMode,escort:state.rescue});if(target){g.mode="combat";g.route=[];g.lastSeen={x:target.x,y:target.y};
     if(turnMode&&g.tacticalRound!==state.turn.round&&g.cooldown===0){
@@ -2139,14 +2144,14 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
       fire(g,target,true);g.cooldown=ENEMY_SECONDS+1;if(state.phase==='failed')return;continue;
      }
      const blocked=p=>[...candidates,...state.guards].some(o=>o!==g&&o.hp>0&&dist(o,p)<.6);
-     const flank=mayFlank(g,state.turn.round)&&!shaken&&!guardDisrupted(g,state.turn.round)&&g.hp>FLANK.hp?flankRoute({...geometry,sight:clearSight},g,target,p=>path(g,p),{range:guardReach(g),occupied:blocked}):null;
+     const flank=!g.face?.duel&&mayFlank(g,state.turn.round)&&!shaken&&!guardDisrupted(g,state.turn.round)&&g.hp>FLANK.hp?flankRoute({...geometry,sight:clearSight},g,target,p=>path(g,p),{range:guardReach(g),occupied:blocked}):null;
      if(flank){
       const again=g.flank&&state.turn.round-g.flank.round===1;
       if(!again&&state.agents.some(a=>a.hp>0&&clearSight(a,g)))notify((g.profile?.name??'Un rival')+' no dispara: os está buscando el costado.');
       g.flank={round:state.turn.round,walks:again?g.flank.walks+1:1,done:flank.done};g.tacticalStep='flank';g.route=flank.route;g.cooldown=ENEMY_SECONDS+1;
       move(g,GUARD_TACTICS.speed*paceFactor(g)*FLANK.pace,dt);continue;
      }
-     const dive=mayDive(g,state.turn.round)&&!guardDisrupted(g,state.turn.round)?diveRoute({...geometry,sight:clearSight},g,target,p=>path(g,p),{range:guardReach(g),occupied:blocked}):null;
+     const dive=!g.face?.duel&&mayDive(g,state.turn.round)&&!guardDisrupted(g,state.turn.round)?diveRoute({...geometry,sight:clearSight},g,target,p=>path(g,p),{range:guardReach(g),occupied:blocked}):null;
      if(dive){
       g.dive=state.turn.round;g.diving=!dive.done;g.tacticalStep='dive';g.route=dive.route;
       move(g,GUARD_TACTICS.speed*paceFactor(g)*DIVE.pace,dt);continue;

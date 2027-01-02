@@ -2,7 +2,7 @@
 // list with its odds, damage and cost. It lays out the validated buttons of the
 // order menu and never clones or bypasses their handlers.
 import {ORDER_SHORT} from './mobileRadial.js';
-const LEAD=['hush','hack-device','door','vent','camera-shot','camera-jam','rescue-escort','rescue-treatment','subdue','frisk','revive','search','rummage','rummage-tidy','drag','drop','finish','disguise','carry','set-down','hide-enter','hide-stash','hide-exit','select','dossier','move','find-cover','cover-me','suppress'];
+const LEAD=['hush','hack-device','door','listen','vent','camera-shot','camera-jam','rescue-escort','rescue-treatment','subdue','frisk','revive','search','rummage','rummage-tidy','drag','drop','finish','disguise','carry','set-down','hide-enter','hide-stash','hide-exit','select','dossier','move','find-cover','cover-me','suppress'];
 const EXTRA={overwatch:'Vigilar','find-cover':'Cubrirse',reload:'Recargar'};
 const FIGHT=['takedown','brawl','intimidate','knockout'];
 // Rows are what the target is for; the rest waits as small buttons below.

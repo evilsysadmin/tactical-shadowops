@@ -8,7 +8,8 @@ const RECOIL=Object.freeze({'cobre-9':14,'beretta-92fs-22':8,'glock17-22':8,
  m4a1:34,'scar-l':32,g36c:38,ak47:60,vz58:56,sks:48,'zabala-12':94,r870:80,spas12:70,
  'mustang-380':50,'bersa-380':40,'beretta-84':30,m1911:58,p220:50,glock21:48,'python-357':60,gp100:56,'sw-19':78,'sw-29':88,redhawk:82,'deagle-44':90,p38:42,luger:38,hipower:38,'mark-2':6,
  c96:66,webley:40,saa:64,fn1910:40,'astra-600':54,'sw-36':64,glock19:42,p320:38,hk45:46,cz75:34,p22:8,'lcp-380':54,
- 'star-s':42,'astra-cub':30,'mab-d':34,'beretta-70':32,'zastava-70':36,'ballester':62,'llama-38':50,'taurus-82':54});
+ 'star-s':42,'astra-cub':30,'mab-d':34,'beretta-70':32,'zastava-70':36,'ballester':62,'llama-38':50,'taurus-82':54,
+ 'p99':37,'usp-compact':44,'px4':26,'fn509':40,'cz-p10':34,'p365':56});
 export const AVERAGE_RECOIL=40;
 export const hasOwnRecoil=id=>Object.hasOwn(RECOIL,id);
 export const recoilOf=id=>hasOwnRecoil(id)?RECOIL[id]:AVERAGE_RECOIL;

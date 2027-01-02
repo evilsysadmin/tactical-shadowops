@@ -17,6 +17,7 @@
  body[data-deployment=deployed][data-desktop-hud=hidden] .initiative-strip{top:var(--under-squad,176px);left:12px;}
  body[data-deployment=deployed]:not([data-desktop-hud=hidden]) #status .status-phase{display:none;}
  body[data-deployment=deployed] #status .status-phase{flex:none;padding:1px 8px;border-radius:2px;background:#d9b36f;color:#1d170c;font:400 12px/1.5 'Depot Stencil',Impact,sans-serif;letter-spacing:.04em;}
+ body[data-deployment=deployed] #status .status-demands{flex:none;padding:1px 8px;border-radius:2px;background:#22323a;color:#f0cf86;font-weight:700;font-size:12px;}
  body[data-deployment=deployed] #status :is(.status-detection,.status-alert){flex:none;padding:1px 8px;border-radius:2px;background:#8c2a16;color:#ffe9d6;font-weight:700;font-size:12px;}
  @media (min-width:1200px){
   /* One below another in the order they act. The gold one is acting now. */

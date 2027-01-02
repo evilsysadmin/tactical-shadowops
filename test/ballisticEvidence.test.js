@@ -8,3 +8,9 @@ test('casework distinguishes two identical guns and a field-recovered weapon',()
  assert.ok(ballisticDelay(6,1)>ballisticDelay(6,6));assert.equal(ballisticDelay(6,0),null);assert.deepEqual(normalizeBallisticEvidence([...rows,{...rows[0],left:7}],run),rows);
  const owned=new Set([11,12,13]);assert.deepEqual(settleBallisticEvidence(rows,[],5,owned).matched,[13]);assert.deepEqual(settleBallisticEvidence(rows,[],6,owned).matched,[]);assert.deepEqual(settleBallisticEvidence(rows,[],7,owned).matched,[11]);
 });
+test('what stays on the floor is told in plain words',async()=>{
+ const {casingNote}=await import('../src/ballisticEvidence.js'),name=r=>'P #'+r.serial;
+ assert.equal(casingNote([],1,name),'');
+ assert.equal(casingNote([{serial:1,left:8,matchAt:1},{serial:2,left:7,matchAt:1}],1,name),'Se quedaron allí 15 casquillos. La policía ya tiene la huella de P #1 y P #2.');
+ assert.equal(casingNote([{serial:1,left:1,matchAt:3}],1,name),'Se quedó allí un casquillo. Con P #1 tardarán más.');
+});

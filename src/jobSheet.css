@@ -66,3 +66,4 @@
  #move-preview :is(.readout-distance,.readout-remaining,.readout-safe,.readout-hint,.readout-quiet,.readout-noise),#move-preview .readout-sep:has(+ :is(.readout-distance,.readout-remaining,.readout-safe,.readout-hint,.readout-quiet,.readout-noise)){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
  #move-preview[data-attack=true],#move-preview:has(.readout-cost):not(:has(.readout-bad,.readout-danger,.readout-partial,.readout-action)){opacity:0;}
 }
+#predeployment-screen #mission-briefing #briefing-demands{color:#8c2a16;font-weight:700}

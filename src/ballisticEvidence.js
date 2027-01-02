@@ -43,3 +43,10 @@ export function settleBallisticEvidence(previous,rows,run,owned){
  const evidence=normalizeBallisticEvidence([...rows,...(previous??[])],run),matched=evidence.filter(row=>row.matchAt===run&&owned.has(row.serial)).map(row=>row.serial);
  return {evidence,matched:[...new Set(matched)]};
 }
+
+// What the crew left on the floor, said the way they would say it.
+const listed=names=>names.length>1?names.slice(0,-1).join(', ')+' y '+names.at(-1):names[0];
+export function casingNote(rows,run,nameOf){
+ if(!rows?.length)return '';const left=rows.reduce((n,r)=>n+r.left,0),known=rows.filter(r=>r.matchAt<=run).map(nameOf),later=rows.filter(r=>r.matchAt>run).map(nameOf);
+ return (left===1?'Se quedó allí un casquillo.':'Se quedaron allí '+left+' casquillos.')+(known.length?' La policía ya tiene la huella de '+listed(known)+'.':'')+(later.length?' Con '+listed(later)+' tardarán más.':'');
+}

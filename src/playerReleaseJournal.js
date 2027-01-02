@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'fame-costs',kind:'improvement',text:'La fama cuesta: en los encargos caros la escuadra se lleva su parte y el sobre del mes incluye tapadera y silencio.'},
  {id:'rivals-notice',kind:'new',text:'Si registráis un mueble, el que pase lo verá revuelto. Por 1 AP más se deja como estaba. Y ahora dicen qué han visto.'},
  {id:'takedown-seen',kind:'improvement',text:'Los derribos y las peleas a golpes se ven: embestida, golpe y caída, con la cámara acercándose un instante.'},
  {id:'wall-materials',kind:'improvement',text:'Cada sitio tiene sus paredes y sus puertas: estuco, mármol, ladrillo, adobe, chapa… y madera donde vive gente.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'continue-home',kind:'fix',text:'«Continuar» lleva siempre a la guarida, no al tablón de operaciones libres.'},
  {id:'traits-landscape',kind:'fix',text:'Con el móvil apaisado ya se puede elegir el pasado de Vega y Echo: el botón de empezar no tapa las cartas.'},
  {id:'guided-first-job',kind:'new',text:'En partida nueva, Vega y Echo os van contando el primer golpe sobre la marcha. Se apaga con una casilla o con «Ya me apaño».'},
- {id:'roomier-market',kind:'improvement',text:'En el mercado manda el género: armas más grandes y más por página, y quien vende ocupa menos.'},
 ]);

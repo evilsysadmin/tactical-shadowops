@@ -435,7 +435,7 @@ export function sideJobQuote(record,id,terms='standard'){
  if(!job)return null;
  if(terms==='standard')return {fee:job.pay,terms};
  // Once trusted, the client may pay for the trip instead of a better fee.
- if(terms==='travel')return !record.away&&clientConcessionStatus(record,job.client).advance&&jobExpenses(job).total>0?{fee:job.pay,terms}:null;
+ if(terms==='travel')return !record.away&&clientConcessionStatus(record,job.client).advance&&jobRoute(job)?{fee:job.pay,terms}:null;
  if(terms!=='negotiated'||!clientConcessionStatus(record,job.client).negotiated)return null;
  return {fee:Math.floor(job.pay*1.2),terms};
 }

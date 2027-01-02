@@ -32,15 +32,21 @@ export const jobRoute=job=>{const site=jobSite(job);return site&&site.city!==HOM
 export const HIDING=2,MOST=.45;
 export const gunBribe=(id,watch)=>weaponDefinition(id)&&watch>0?Math.max(1,Math.round((100-concealmentOf(id))/10*watch*HIDING)):0;
 export const carriedGuns=choices=>Object.values(choices??{}).flatMap(row=>[row?.primary,row?.secondary]).filter(id=>typeof id==='string'&&!!weaponDefinition(id));
+// Nobody risks their neck for a pat on the back. Small jobs stay whole in the
+// safe; the better the pay, the more of it goes to the people who did the work.
+export const SHARE_FROM=550,SHARE_MORE=900;
+export const crewShare=fee=>Math.floor(Math.max(0,Math.min(fee,SHARE_MORE)-SHARE_FROM)*.35+Math.max(0,fee-SHARE_MORE)*.65)||0;
 export function jobExpenses(job,guns=[],{fee=job?.pay??0,terms='standard',away=null,wallet=null}={}){
- const route=jobRoute(job),cut=exchangeCut(job,fee,wallet),zero={way:route?.way??null,travel:0,palms:0,hiding:0,cut,total:cut};if(!route||away===route.city)return zero;
+ const route=jobRoute(job),cut=exchangeCut(job,fee,wallet),share=crewShare(fee-cut),zero={way:route?.way??null,travel:0,palms:0,hiding:0,cut,share,total:cut+share};if(!route||away===route.city)return zero;
  // The client's people buy the tickets and make the calls. Your guns stay your problem.
  const covered=terms==='travel',cap=Math.floor(fee*MOST);
  const travel=covered?0:Math.min(route.fare,cap),palms=covered?0:Math.min(route.palms,cap-travel);
  const hiding=Math.min(guns.reduce((sum,id)=>sum+gunBribe(id,route.watch),0),cap-travel-palms);
- return {...zero,travel,palms,hiding,total:travel+palms+hiding+cut};
+ // What is shared out is what is left once the trip is paid.
+ const spoils=crewShare(fee-travel-palms-hiding-cut);
+ return {...zero,travel,palms,hiding,share:spoils,total:travel+palms+hiding+cut+spoils};
 }
-export const expenseItems=(job,costs,changer=null)=>[[jobRoute(job)?.way?'Viaje · '+jobRoute(job).way:'Viaje',costs?.travel],['Sobornos',costs?.palms],['Aduanas',costs?.hiding],['Control',costs?.stop],[changer?'Comisión · '+changer:'Comisión del cambio',costs?.cut]].filter(([,v])=>v>0).map(([label,v])=>({label,credits:-v}));
+export const expenseItems=(job,costs,changer=null)=>[[jobRoute(job)?.way?'Viaje · '+jobRoute(job).way:'Viaje',costs?.travel],['Sobornos',costs?.palms],['Aduanas',costs?.hiding],['Control',costs?.stop],[changer?'Comisión · '+changer:'Comisión del cambio',costs?.cut],['Reparto entre la escuadra',costs?.share]].filter(([,v])=>v>0).map(([label,v])=>({label,credits:-v}));
 // A saved bill is only believed inside the limits this file can produce.
 export function normalizeExpenses(raw,fee){
  const row={};let total=0;for(const key of ['travel','palms','hiding']){const v=raw?.[key];if(v===undefined)continue;if(!Number.isSafeInteger(v)||v<0)return null;if(v)row[key]=v;total+=v;}
@@ -49,5 +55,6 @@ export function normalizeExpenses(raw,fee){
  const stop=raw?.stop;if(stop!==undefined){if(!Number.isSafeInteger(stop)||stop<0||stop>Math.floor(fee*.3))return null;if(stop){row.stop=stop;total+=stop;}}
  // Whoever changes the money takes a slice of the whole fee, not of the trip.
  const cut=raw?.cut;if(cut!==undefined){if(!Number.isSafeInteger(cut)||cut<0||cut>Math.floor(fee*MOST_CUT))return null;if(cut){row.cut=cut;total+=cut;}}
+ const share=raw?.share;if(share!==undefined){if(!Number.isSafeInteger(share)||share<0||share>crewShare(fee))return null;if(share){row.share=share;total+=share;}}
  return total?row:null;
 }

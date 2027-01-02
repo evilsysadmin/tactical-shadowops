@@ -27,11 +27,11 @@ test('small guns are cheaper to hide than long ones',()=>{
  assert.deepEqual(carriedGuns({Vega:{primary:'mp5',secondary:'sidearm'},Echo:{primary:null,secondary:'sidearm'}}),['mp5','sidearm','sidearm']);
 });
 test('the bill never eats the job, whatever is carried',()=>{
- for(const j of SIDE_JOBS){const bill=jobExpenses(j,Array(8).fill('mp5'));assert.ok(bill.total-bill.cut<=j.pay*MOST,j.id);assert.ok(bill.total<=j.pay*(MOST+MOST_CUT),j.id);assert.equal(bill.total,bill.travel+bill.palms+bill.hiding+bill.cut);assert.equal(expenseItems(j,bill).reduce((n,i)=>n-i.credits,0),bill.total);}
+ for(const j of SIDE_JOBS){const bill=jobExpenses(j,Array(8).fill('mp5'));const trip=bill.total-bill.share;assert.ok(trip-bill.cut<=j.pay*MOST,j.id);assert.ok(trip<=j.pay*(MOST+MOST_CUT),j.id);assert.ok(bill.total<j.pay*.9,j.id);assert.equal(trip,bill.travel+bill.palms+bill.hiding+bill.cut);assert.equal(expenseItems(j,bill).reduce((n,i)=>n-i.credits,0),bill.total);}
 });
 test('the bill is fixed on departure, survives a save and is only paid on success',()=>{
  const record={issued:0,settled:0,mercenary:{reputation:100}},bound=bindSideJob(record,{id:far.id,scenario:far.scenario},1,['mp5','sidearm']);assert.equal(bound.ok,true);
- const saved=JSON.parse(JSON.stringify(bound.state)),state=normalizeMercenary(saved,1,0),bill=jobExpenses(far,['mp5','sidearm'],{fee:askedPay(record,far)});assert.deepEqual(state.active.costs,{travel:bill.travel,palms:bill.palms,hiding:bill.hiding,cut:bill.cut});
+ const saved=JSON.parse(JSON.stringify(bound.state)),state=normalizeMercenary(saved,1,0),bill=jobExpenses(far,['mp5','sidearm'],{fee:askedPay(record,far)});assert.deepEqual(state.active.costs,{travel:bill.travel,palms:bill.palms,hiding:bill.hiding,cut:bill.cut,...(bill.share?{share:bill.share}:{})});
  const report={success:true,funding:'salvage',clean:true,shots:0,intelSecured:true,computers:['computer-security'],computerIds:['computer-security']};
  const lost=settleSideJob({issued:1,settled:0,mercenary:state},1,{...report,success:false},{id:far.id,scenario:far.scenario});assert.equal(lost.payment.total,0);assert.deepEqual(lost.payment.items,[]);
  const near=job('rook-docks'),go=bindSideJob(record,{id:near.id,scenario:near.scenario},1,['sidearm']),won=settleSideJob({issued:1,settled:0,mercenary:go.state},1,report,{id:near.id,scenario:near.scenario});

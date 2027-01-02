@@ -1353,10 +1353,10 @@ function renderCompanyBriefing(anchor){
  if(stored===null){if(companyBriefingPanel)companyBriefingPanel.hidden=true;return;}
  if(!companyBriefingPanel){
   const fieldset=document.createElement('fieldset');fieldset.id='company-briefing-lineup';fieldset.className='briefing-note';
-  const legend=document.createElement('legend');legend.textContent='Quién sale a la misión';fieldset.append(legend);
+  const legend=document.createElement('legend');legend.textContent='Quién sale';fieldset.append(legend);
   for(let i=0;i<2;i++){
    const label=document.createElement('label'),select=document.createElement('select');
-   select.id='company-seat-'+i;label.htmlFor=select.id;label.append('Plaza '+(i+1)+' ',select);fieldset.append(label);
+   select.id='company-seat-'+i;label.htmlFor=select.id;select.setAttribute('aria-label','Plaza '+(i+1));label.append(select);fieldset.append(label);
    select.onchange=()=>{
     if(!briefing||!companyChoice)return;
     companyChoice.selectedIds[i]=select.value||null;renderEconomyBalance();sync();
@@ -1383,7 +1383,7 @@ function renderCompanyBriefing(anchor){
   select.value=ids[i]??'';
  }
  const valid=new Set(ids).size===2&&ids.every(id=>stored.candidates.some(row=>row.serviceId===id));
- el('company-briefing-status').textContent=valid?'Quienes no salgan se quedan en reserva.':'Elige dos operativos distintos.';
+ el('company-briefing-status').textContent=valid?'':'Elige dos operativos distintos.';
  const history=el('company-pair-history'),historyText=valid?companyPairLabel(companyPairSummary(ids,career)):'';
  if(history.textContent!==historyText)history.textContent=historyText;
  history.hidden=!historyText;

@@ -65,3 +65,9 @@
 #personnel-archive .personnel-mood{margin:2px 0;font-style:italic;font-weight:700;color:#4a3a1c;}#personnel-archive .personnel-mood:is([data-trust='0'],[data-trust='1'],[data-trust='2'],[data-trust='3']){color:#9c2414;}.personnel-gone .personnel-photo{filter:grayscale(1) brightness(.6);}
 #personnel-archive .personnel-companions summary{color:#3d5560;}
 #personnel-archive [data-share]{width:100%;margin:2px 0 6px;color:#f4e6c4;background:#3b2c17;border:1px solid #5d4524;}#personnel-archive [data-share]:disabled{opacity:1;color:#6b5936;background:none;border-style:dashed;}
+/* Who goes tonight takes one line: the plan below needs the room. */
+#company-briefing-lineup{display:flex;align-items:center;gap:8px;min-width:0;margin:0;padding:0;border:0;}
+#company-briefing-lineup[hidden]{display:none;}
+#company-briefing-lineup legend{float:left;padding:0;font-size:12px;opacity:.8;}
+#company-briefing-lineup select{min-height:32px;padding:2px 6px;font:inherit;font-size:14px;color:#f1e6cc;background:#14222b;border:1px solid #4d6470;border-radius:3px;}
+#company-briefing-lineup p{margin:0;font-size:12px;}#company-briefing-lineup p:empty{display:none;}

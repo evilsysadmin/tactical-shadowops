@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'briefing-fits',kind:'fix',text:'En la ficha del encargo, con gente contratada, los dos operativos vuelven a verse enteros sin tener que bajar.'},
  {id:'puntuales-showdown',kind:'new',text:'Los Puntuales se cansan de dejar notas: quien ya se los haya cruzado y tenga nombre recibirá una cita. Una noche, los dos.'},
  {id:'fame-costs',kind:'improvement',text:'La fama cuesta: en los encargos caros la escuadra se lleva su parte y el sobre del mes incluye tapadera y silencio.'},
  {id:'rivals-notice',kind:'new',text:'Si registráis un mueble, el que pase lo verá revuelto. Por 1 AP más se deja como estaba. Y ahora dicen qué han visto.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'mission-clock',kind:'new',text:'Un reloj discreto cuenta el tiempo dentro de cada golpe: «1:15 desde la entrada». El parte final también lo recoge.'},
  {id:'field-aim',kind:'improvement',text:'Apuntar ya no abre otra imagen: la cámara se acerca y eliges dónde darle sobre el propio rival. Al señalarlo ves acierto y daño encima de él.'},
  {id:'continue-home',kind:'fix',text:'«Continuar» lleva siempre a la guarida, no al tablón de operaciones libres.'},
- {id:'traits-landscape',kind:'fix',text:'Con el móvil apaisado ya se puede elegir el pasado de Vega y Echo: el botón de empezar no tapa las cartas.'},
 ]);

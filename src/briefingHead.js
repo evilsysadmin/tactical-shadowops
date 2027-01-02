@@ -19,7 +19,7 @@ export function renderFunds(line,balance,extra=''){
 }
 export function renderJobNote(note,{client,title,fee,brief,terms=[]}){
  const doc=note.ownerDocument,stamp=JSON.stringify([client,title,fee,brief,terms]);note.dataset.note='job';if(note.dataset.stamp===stamp&&note.querySelector('.job-note'))return;note.dataset.stamp=stamp;
- const tag=make(doc,'button','job-note-tag'),sheet=make(doc,'div','job-note');tag.type='button';tag.setAttribute('aria-expanded','false');
+ const tag=make(doc,'button','job-note-tag'),sheet=make(doc,'div','job-note');tag.type='button';tag.title=client+' · '+title;tag.setAttribute('aria-expanded','false');
  tag.append(createClientPortrait(client,doc),make(doc,'strong','',client+' · '+title),make(doc,'b','',fee+' €'));
  tag.onclick=()=>tag.setAttribute('aria-expanded',String(tag.getAttribute('aria-expanded')!=='true'));tag.onblur=()=>tag.setAttribute('aria-expanded','false');
  sheet.append(make(doc,'p','','«'+brief+'»'),...terms.map(t=>make(doc,'p','job-note-terms',t)));note.replaceChildren(tag,sheet);

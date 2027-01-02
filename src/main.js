@@ -1473,7 +1473,7 @@ function renderCompanyBriefing(anchor){
  }
  const valid=new Set(ids).size===2&&ids.every(id=>stored.candidates.some(row=>row.serviceId===id));
  el('company-briefing-status').textContent=valid?'':'Elige dos operativos distintos.';
- const history=el('company-pair-history'),historyText=valid?companyPairLabel(companyPairSummary(ids,career)):'';
+ const history=el('company-pair-history'),historyText=valid?companyPairLabel(companyPairSummary(ids,career)):'';el('company-briefing-lineup').title=historyText;
  if(history.textContent!==historyText)history.textContent=historyText;
  history.hidden=!historyText;
  if(valid&&sim.state.agents.some((agent,i)=>attributeServiceIdentity(agent)!==ids[i])){

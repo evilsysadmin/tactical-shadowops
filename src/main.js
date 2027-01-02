@@ -141,6 +141,7 @@ import {showClinicPhoto} from './clinicPhoto.js';
 import {mountHideoutDock,paintDockAvatar} from './hideoutDock.js';
 import {stampDeploymentTraits} from './deploymentTraits.js';
 import {barkFor,BARK_SECONDS,civilianBark} from './barks.js';
+import {spreadWords} from './fieldWords.js';
 import {guardThreatState,guardLook,guardIntent} from './guardThreatVisual.js';
 import {PERKS} from './perks.js';
 import {NOISE,NOISE_VISIBLE,SMOKE,BLEED} from './noise.js';
@@ -2395,6 +2396,13 @@ function murmur(s,observed){
   // Beside the speaker, on whichever side there is room, never over the other.
   const x=m.agent.x*S,far=x+S*.5+m.text.width*wordScale()>view.x+(viewportW/2-insets.right)/view.zoom;m.text.setOrigin(far?1:0,.5).setPosition(x+(far?-S*.5:S*.5),m.agent.y*S-S*.2).setScale(wordScale()).setAlpha(Math.min(1,left/.5));}
 }
+// Everything written over the field gives way to what matters more.
+function partWords(){
+ if(!premiumScene||briefing||lean)return;
+ const figures=new Set(pops.map(p=>p.node)),nodes=[...figures,...riseNodes.values(),...barks.map(b=>b.text),...murmurs.map(m=>m.text)].filter(n=>n?.scene&&n.visible&&n.alpha>.05);if(nodes.length<2&&!nodes[0]?.climb)return;
+ const climbs=spreadWords(nodes.map((n,i)=>{const b=n.getBounds();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,fixed:figures.has(n),held:n.climb??0};}),camera.worldView.y);
+ nodes.forEach((n,i)=>{n.climb=climbs[i];if(climbs[i])n.y+=climbs[i];});
+}
 function updateBarks(s,observed){
  if(!premiumScene)return;
  if(!briefing)murmur(s,observed);
@@ -2772,7 +2780,7 @@ function render(){fieldArt();ensureWalkArt(sim.state.agents);ensureIdleArt([...s
  const planned=pendingPlanWaypoint(sim);if(!briefing&&planned){overlay.lineStyle(2,0xe3c88e,.9);overlay.strokeCircle(planned.x*S,planned.y*S,10);overlay.lineBetween(planned.x*S-5,planned.y*S,planned.x*S+5,planned.y*S);overlay.lineBetween(planned.x*S,planned.y*S-5,planned.x*S,planned.y*S+5);}
  drawReach(observed);if(reachGfx?.scene)reachGfx.setVisible(!lean);drawMovePreview();
  renderFieldObject();
- updateBarks(s,observed);
+ updateBarks(s,observed);partWords();
  const visible=String([...observed].filter(g=>g.hp>0).length);if(el('game').dataset.visibleGuards!==visible)el('game').dataset.visibleGuards=visible;
  const count=String(actorSprites.size);if(el('game').dataset.spriteActors!==count)el('game').dataset.spriteActors=count;
 }

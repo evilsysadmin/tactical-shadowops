@@ -59,6 +59,7 @@ import {renderNightBack} from './nightStory.js';
 import {createAimView,figureImage} from './aimView.js';
 import {LEAN,glide,leanIn,targetTag} from './fieldAim.js';
 import './fieldAim.css';
+import {clockFace,insideSeconds,runClock} from './missionClock.js';
 import {createBodyPicker,bodiesInReach,needsBodyChoice} from './bodyPicker.js';
 import {renderDiscardControls} from './carriedLootDiscard.js';
 import {missionEquipmentUse} from './equipmentUse.js';
@@ -764,6 +765,14 @@ function placeTargetTag(){
  }
  const spot=screenBox([target]),r=el('game').getBoundingClientRect(),low=spot.top-r.top<110;tagNode.hidden=false;tagNode.classList.toggle('below',low);
  tagNode.style.transform='translate(-50%,'+(low?'0':'-100%')+') translate('+Math.round(spot.x-r.left)+'px,'+Math.round((low?spot.bottom+6:spot.top-4)-r.top)+'px)';
+}
+// How long they have been inside, quietly, under the line of the turn.
+const clockNode=document.createElement('div');clockNode.id='mission-clock';clockNode.hidden=true;clockNode.innerHTML='<b></b> desde la entrada';el('game').append(clockNode);
+let clockShown=null,clockSim=null;
+function turnClock(ms){
+ const on=!briefing&&document.body.dataset.deployment==='deployed'&&sim.state.phase==='active';if(clockNode.hidden===on)clockNode.hidden=!on;if(!on){clockShown=null;return;}
+ if(clockSim!==sim){clockSim=sim;clockShown=null;}
+ clockShown=runClock(clockShown,insideSeconds(sim.state),ms,reducedMotion.matches);const face=clockFace(clockShown);if(clockNode.firstChild.textContent!==face)clockNode.firstChild.textContent=face;
 }
 function openAimedShot(enemy){
  const a=sim.selection()[0],target=sim.state.guards[enemy];
@@ -1656,7 +1665,7 @@ function showReport(){
  el('report-rank').dataset.unranked=String(!report.success);
  el('report-score').textContent=report.score+' pts';
  el('report-full-details').open=false;
- el('report-time-metric').textContent=report.seconds+' s';
+ el('report-time-metric').textContent=clockFace(insideSeconds(sim.state))+' dentro';
  const operativeRows=operativeContributions(sim.state,report);
  // Report actual HP; the scoring ledger separately uses normalized health.
  const squadHealth=operativeRows.reduce((total,row)=>total+row.health,0);
@@ -2884,4 +2893,4 @@ function handleTap(p){if(sessionLocked())return;if(sim.state.phase!=='active'||(
  clearPreview();
 }
 const ok=behind()||sim.order(x,y,sim.state.mode!=='turns'&&(appendMode||p.event?.shiftKey),true);if(ok&&sim.state.mode==='realtime'&&initialStandby&&sim.state.paused&&sim.selection().some(a=>a.route.length)){initialStandby=false;sim.state.paused=false;}pulses.push({x,y,ok,at:visualTime});tone(ok?390:125);sync();}}sync();},update(_,ms){const updateStarted=performance.now();if(sessionLocked()){frameClock.reset(updateStarted);publishFrameDiagnostics(frameDiagnostics.suspend());return;}visualTime+=Math.min(ms/1000,.1);pulses=pulses.filter(p=>visualTime-p.at<.45);{const fresh=[...combatFx.capture(sim.state.shots,visualTime),...blowFx.capture(sim.state.blow?[sim.state.blow]:[],visualTime)];feelSquadHits(fresh);popDamage(fresh);}frameClock.advance(performance.now(),dt=>{if(!briefing)sim.tick(dt);{const fresh=[...combatFx.capture(sim.state.shots,visualTime),...blowFx.capture(sim.state.blow?[sim.state.blow]:[],visualTime)];feelSquadHits(fresh);popDamage(fresh);}},document.hidden);if((movePreview&&!movePreviewAvailable())||(attackPreview&&!previewAvailable()))clearPreview();hoverQueue.flush(performance.now(),point=>{hoverField(point.x,point.y,point.alt);inspectFieldObject(point.x,point.y);});if(sim.state.shotCount!==lastShot){lastShot=sim.state.shotCount;shotAudio.consume(sim.state.shots,audio,effectsOn(),shot=>(shot.from.x/sim.w*2-1)*.7,effectsLevel());}// Footsteps, voices, doors and security devices come from actual state changes.
-const tension=sim.state.lockdown?1:sim.state.guards.some(g=>g.hp>0&&(g.mode==='combat'||g.mode==='suspect'))?.72:sim.state.compromised?.24:0;musicAudio.update(audio,musicOn()&&!briefing&&!document.hidden,tension,musicLevel());weatherAudio.update(audio,sim.state.sky,{enabled:effectsOn()&&!briefing&&!document.hidden&&sim.state.phase==='active',covered:underRoof(),now:visualTime,volume:effectsLevel()});distantAudio.update(audio,{now:visualTime,scenario:sim.scenario,dogs:sim.state.guards.some(g=>g.dog),calm:tension===0&&sim.state.sky!=='storm',enabled:effectsOn()&&!briefing&&!document.hidden&&sim.state.phase==='active',volume:effectsLevel()});const cues=wetSteps(cueTracker.collect(sim.state),sim.state.sky,c=>skyAt.has(Math.floor(c.x)+','+Math.floor(c.y)));fieldAudio.play(cues,audio,effectsOn()&&!briefing&&!document.hidden,cue=>(cue.x/sim.w*2-1)*.75,effectsLevel());lastWarningEvent=sim.state.warningEvents;lastDoorEvent=sim.state.doorEvents;if(sim.state.events.length!==lastEvent){lastEvent=sim.state.events.length;tone(sim.state.phase==='failed'?110:sim.state.phase==='won'?800:620);}updateAngles(Math.min(ms/1000,.1));advanceMobileRoomTransition(ms);if(!stepLean())advanceDesktopCombatCamera(ms);render();placeTargetTag();sync();showReport();publishFrameDiagnostics(frameDiagnostics.sample(updateStarted,performance.now()-updateStarted,!document.hidden&&!briefing&&!selectingMission));}}}),pacer,()=>({calm:stillField(),weather:!briefing&&!!sim.state.sky&&sim.state.sky!=='clear'}));
+const tension=sim.state.lockdown?1:sim.state.guards.some(g=>g.hp>0&&(g.mode==='combat'||g.mode==='suspect'))?.72:sim.state.compromised?.24:0;musicAudio.update(audio,musicOn()&&!briefing&&!document.hidden,tension,musicLevel());weatherAudio.update(audio,sim.state.sky,{enabled:effectsOn()&&!briefing&&!document.hidden&&sim.state.phase==='active',covered:underRoof(),now:visualTime,volume:effectsLevel()});distantAudio.update(audio,{now:visualTime,scenario:sim.scenario,dogs:sim.state.guards.some(g=>g.dog),calm:tension===0&&sim.state.sky!=='storm',enabled:effectsOn()&&!briefing&&!document.hidden&&sim.state.phase==='active',volume:effectsLevel()});const cues=wetSteps(cueTracker.collect(sim.state),sim.state.sky,c=>skyAt.has(Math.floor(c.x)+','+Math.floor(c.y)));fieldAudio.play(cues,audio,effectsOn()&&!briefing&&!document.hidden,cue=>(cue.x/sim.w*2-1)*.75,effectsLevel());lastWarningEvent=sim.state.warningEvents;lastDoorEvent=sim.state.doorEvents;if(sim.state.events.length!==lastEvent){lastEvent=sim.state.events.length;tone(sim.state.phase==='failed'?110:sim.state.phase==='won'?800:620);}updateAngles(Math.min(ms/1000,.1));advanceMobileRoomTransition(ms);if(!stepLean())advanceDesktopCombatCamera(ms);render();placeTargetTag();turnClock(ms);sync();showReport();publishFrameDiagnostics(frameDiagnostics.sample(updateStarted,performance.now()-updateStarted,!document.hidden&&!briefing&&!selectingMission));}}}),pacer,()=>({calm:stillField(),weather:!briefing&&!!sim.state.sky&&sim.state.sky!=='clear'}));

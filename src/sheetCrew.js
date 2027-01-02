@@ -5,12 +5,13 @@ import {rackVisualIdentity,mountRackDisplayArt} from './rackWeaponArt.js';
 // The two who are going, clipped under the job sheet with what they carry.
 // Touching one opens the bench; whoever is ready just leaves.
 const make=(doc,tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
-export function crewLine(agent){
+// `loaded` is what the warehouse can really give the gun; without it, a full belt.
+export function crewLine(agent,loaded=null){
  const slot=agent.loadout?.slots?.primary,gun=weaponDefinition(slot?.weapon);
- return gun?{gun:gun.name,rounds:(slot.magazine??0)+(slot.reserve??0),hurt:agent.hp<agent.maxHp}:{gun:'Sin arma',rounds:null,hurt:agent.hp<agent.maxHp};
+ return gun?{gun:gun.name,rounds:loaded??(slot.magazine??0)+(slot.reserve??0),hurt:agent.hp<agent.maxHp}:{gun:'Sin arma',rounds:null,hurt:agent.hp<agent.maxHp};
 }
-export function renderSheetCrew(host,agents,{portrait=()=>null,open}){
- const lines=agents.map(crewLine),stamp=JSON.stringify([lines,agents.map(a=>[operativeCallsign(a),a.hp,a.loadout?.slots?.primary?.weapon,a.loadout?.slots?.primary?.accessory,!!portrait(a)])]);if(host.dataset.stamp===stamp)return;host.dataset.stamp=stamp;
+export function renderSheetCrew(host,agents,{portrait=()=>null,open,loaded=[]}){
+ const lines=agents.map((a,i)=>crewLine(a,loaded[i]??null)),stamp=JSON.stringify([lines,agents.map(a=>[operativeCallsign(a),a.hp,a.loadout?.slots?.primary?.weapon,a.loadout?.slots?.primary?.accessory,!!portrait(a)])]);if(host.dataset.stamp===stamp)return;host.dataset.stamp=stamp;
  const doc=host.ownerDocument;
  host.replaceChildren(...agents.map((a,i)=>{
   const {gun,rounds,hurt}=lines[i],b=make(doc,'button','sheet-operative'),photo=make(doc,'span','sheet-photo'),source=portrait(a),art=make(doc,'span','depot-rack-sprite'),words=make(doc,'span','sheet-words');b.type='button';photo.setAttribute('aria-hidden','true');

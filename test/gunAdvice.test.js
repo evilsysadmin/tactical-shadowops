@@ -44,3 +44,10 @@ test('two street thugs do not call for a cannon: a .22 and nobody hears a thing'
  const thugs=n=>guards(n).map(g=>({...g,profile:{id:STREET_ENEMY_PROFILES[0].id}})),said=ask({guards:thugs(2)},1);
  assert.equal(weaponDefinition(said[0].model).caliber,'.22 LR');assert.ok(said.every(a=>['.22 LR','.25 ACP','.32 ACP','9 × 18 mm'].includes(weaponDefinition(a.model).caliber)),JSON.stringify(said));
 });
+test('a good gun in pieces is mentioned, not taken, until somebody fixes it',()=>{
+ const wallet=condition=>({weaponInstances:{items:[{serial:1,model:'kyonshang',condition:85},{serial:2,model:'baby-25',condition:85},{serial:3,model:'cz75',condition}]}}),crowd={guards:guards(7)};
+ const sick=ask(crowd,2,wallet(20)),well=ask(crowd,2,wallet(90));
+ assert.ok(sick.every(a=>a.model!=='cz75'));assert.equal(sick.filter(a=>a.wish).length,1,'said once, not by both');assert.equal(sick[0].wish.serial,3);assert.match(sick[0].wish.text,/CZ 75, pero está hecha polvo/);
+ assert.equal(well[0].model,'cz75');assert.ok(well.every(a=>!a.wish));
+ assert.ok(ask(crowd,2,{weaponInstances:{items:[{serial:3,model:'cz75',condition:20}]}})[0].model==='cz75','there is nothing else');
+});

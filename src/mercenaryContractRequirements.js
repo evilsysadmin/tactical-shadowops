@@ -19,6 +19,23 @@ export function contractRequirements(job){
  if(job?.requiresClean)labels.push('Extracción limpia: sin disparos ni contacto hostil confirmado');
  return labels;
 }
+// What the client wants beyond the objective everybody can see, in the briefing.
+export function extraDemands(job){
+ if(!job)return '';const own=contractRequirements({...job,rescue:null,plan:null,siege:false,combat:false});
+ return own.length?'Para cobrar: '+own.map(t=>t[0].toLowerCase()+t.slice(1)).join('; ')+'.':'';
+}
+// The same demands counted during the job, so nobody walks out one short.
+export function contractTally(job,state){
+ if(!job||!state)return '';const rows=[],down=Number(state.neutralized)||0,dead=(state.guards??[]).filter(g=>g.dead).length;
+ if(job.requiresNeutralized)rows.push(['Tumbados',down,job.requiresNeutralized]);
+ if(job.requiresDead)rows.push(['Muertos',dead,job.requiresDead]);
+ if(job.requiresHeadshots)rows.push(['A la cabeza',Number(state.headshots)||0,job.requiresHeadshots]);
+ const text=rows.map(([label,n,need])=>label+' '+Math.min(n,need)+'/'+need),broken=[];
+ if(job.requiresNoDead&&dead)broken.push('Ha muerto alguien');
+ if(job.requiresUntouched&&down)broken.push('Habéis tocado a alguien');
+ if(job.requiresClean&&(state.compromised||state.playerShots>0))broken.push('Ya no es limpio');
+ return [...text,...broken].join(' · ');
+}
 export function unmetContractRequirements(job,report){
  const missing=[];
  if(job?.rescue&&(report?.rescued?.id!==job.rescue.id||!Number.isFinite(report?.rescued?.hp)||report.rescued.hp<=0||report.rescued.hp>100))missing.push('el '+who(job)+' no fue extraído con vida');

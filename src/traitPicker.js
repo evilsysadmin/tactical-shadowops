@@ -21,7 +21,7 @@ export function openTraitPicker({photo=()=>null,onDone,onCancel=()=>{}}){
   };return b;
  });
  table.append(...cards);
- const go=make('button','trait-go','Empezar');go.type='button';go.dataset.traitsDone='';go.onclick=()=>{dialog.close();dialog.remove();onDone({...chosen});};
+ const go=make('button','trait-go','Empezar');go.type='button';go.dataset.traitsDone='';go.onclick=()=>{dialog.close();dialog.remove();onDone({...chosen},guide.checked);};
  const back=make('button','trait-back','Volver');back.type='button';back.onclick=()=>{dialog.close();dialog.remove();onCancel();};
  dialog.addEventListener('cancel',e=>{e.preventDefault();back.click();});
  function draw(){
@@ -29,5 +29,5 @@ export function openTraitPicker({photo=()=>null,onDone,onCancel=()=>{}}){
   cards.forEach(b=>{const holder=FOUNDER_IDS.find(n=>chosen[n]===b.dataset.trait);b.setAttribute('aria-pressed',String(!!holder));b.lastChild.textContent=holder??'';});
   go.disabled=!FOUNDER_IDS.every(n=>chosen[n]);
  }
- const foot=make('div','trait-foot');foot.append(back,go);dialog.append(title,people[0],table,people[1],foot);draw();document.body.append(dialog);dialog.showModal();cards[0].focus();return dialog;
+ const foot=make('div','trait-foot'),told=make('label','trait-guide'),guide=make('input');guide.type='checkbox';guide.checked=true;guide.dataset.guide='';told.append(guide,'Que nos lo vayan contando en el primer golpe');foot.append(back,told,go);dialog.append(title,people[0],table,people[1],foot);draw();document.body.append(dialog);dialog.showModal();cards[0].focus();return dialog;
 }

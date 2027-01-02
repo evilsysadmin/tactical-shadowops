@@ -12,6 +12,8 @@ import {DOG} from './securityDog.js';
 import {openInfiltrationPlanner} from './infiltrationPlannerView.js';
 import {chooseEntry,entryOf,entryPoints,entryWord} from './entryPoints.js';
 import {renderEntryPicker} from './entryPicker.js';
+import {nightLine,readGuide,roomLine,startNight,wordSpot,writeGuide} from './firstNight.js';
+import './firstNight.css';
 import {crewTalk,startTalk} from './crewTalk.js';
 import './entryPicker.css';
 import {infiltrationEntryClear,applyInfiltrationPlan,pendingPlanWaypoint} from './infiltrationPlan.js';
@@ -162,7 +164,7 @@ import {borderStop,stopChance} from './borderStop.js';
 import {meetPatrol} from './borderStopDialog.js';
 import {papersButton} from './papersButton.js';
 import {papersWorn} from './passports.js';
-import {heatIn} from './heat.js';
+import {heatIn,heatLevel,normalizeHeat} from './heat.js';
 import {rideHome} from './homewardDialog.js';
 import {openFrameScene} from './frameDialog.js';
 import {GANGS,gunOwner} from './framing.js';
@@ -2062,13 +2064,13 @@ for(const id of ['open-stock-selection','open-stock-briefing'])el(id).onclick=op
 // New game: wipe this squad's progress (keeping audio preferences), mark the
 // fresh start so an account copy is replaced rather than offered back, and
 // land in the hideout with the starter squad.
-const pickTraits=done=>{const dialog=openTraitPicker({photo:name=>FOUNDER_PHOTOS+'/'+name.toLowerCase()+'-portrait.webp',onDone:done});dialog.style.setProperty('--menu-art','url("'+MAIN_MENU_ART+'")');};
+const pickTraits=done=>{const dialog=openTraitPicker({photo:name=>FOUNDER_PHOTOS+'/'+name.toLowerCase()+'-portrait.webp',onDone:(choice,told)=>{writeGuide(deploymentStorage(),{on:told,done:[]});done(choice);guide=null;}});dialog.style.setProperty('--menu-art','url("'+MAIN_MENU_ART+'")');};
 function startNewGame(choice){
- const storage=deploymentStorage(),previous=abandoning;
+ const storage=deploymentStorage(),previous=abandoning,told=readGuide(storage);
  abandoning=true;
  const result=resetLocalProgress(storage);
  if(!result.ok){abandoning=previous;return result;}
- if(choice)startWithTraits(storage,choice);
+ if(choice){startWithTraits(storage,choice);writeGuide(storage,told);}
  try{storage.setItem(FRESH_START_KEY,JSON.stringify({at:Date.now()}));}catch{}
  void navigateWithParams(new URLSearchParams());
  return result;
@@ -2109,7 +2111,7 @@ function openMainMenu(){
     try{storage.setItem(FRESH_START_KEY,JSON.stringify({at:Date.now()}));}catch{}
     void navigateWithParams(new URLSearchParams());return result;
    }},options:mainMenuOptions,
-  onNewGame:startNewGame,pickTraits,onContinue:choice=>{if(!choice){if(titleResume&&briefing){replacingSave=true;void navigateWithParams(titleResume);}titleResume=null;return;}const out=startWithTraits(storage,choice);if(!out.accepted)return;career=out.career;refreshPreparationCareer(sim);refreshSquadStats();lastStatus='';sync();}});
+  onNewGame:startNewGame,pickTraits,onContinue:choice=>{if(!choice){if(titleResume&&briefing){replacingSave=true;void navigateWithParams(titleResume);}else el('free-operations').open=false;titleResume=null;return;}const out=startWithTraits(storage,choice);if(!out.accepted)return;career=out.career;refreshPreparationCareer(sim);refreshSquadStats();lastStatus='';sync();}});
  document.getElementById('main-menu')?.addEventListener('close',()=>{if(!replacingSave)comeHome();});
 }
 const menuReturn=document.createElement('button');menuReturn.type='button';menuReturn.id='open-main-menu';menuReturn.textContent='Menú principal';
@@ -2131,6 +2133,7 @@ function renderCampaignSupplyPreview(node,rows){
  node.replaceChildren(...rows.map(r=>{const row=document.createElement('div'),name=document.createElement('strong'),ammo=document.createElement('span'),med=document.createElement('span'),ammoIcon=document.createElement('i');row.className='briefing-supply-row';name.textContent=r.name;ammo.className='prep-supply-item';med.className='prep-supply-item';ammoIcon.className='prep-ammo-art';ammoIcon.setAttribute('aria-hidden','true');ammo.append(ammoIcon,r.rounds+' munición');med.append(prepItemArt('consumables','medkit'),r.medkits+(r.medkits===1?' botiquín':' botiquines'));row.append(name,ammo,med);return row;}));
 }
 function sync(){
+ roomHint();
  if(briefing)renderDeployBill();
  planButton.textContent=infiltrationPlans.has(sim)?'Plan preparado':'Plan de infiltración';
  const waypoint=pendingPlanWaypoint(sim);planOrderButton.hidden=briefing||!waypoint;planOrderButton.disabled=!sim.canOrderMove();
@@ -2271,7 +2274,32 @@ function lightTheNight(s,geometry){
 }
 // The two of them, under their breath. The line follows whoever says it.
 const crewTalks=new WeakMap(),murmurs=[];
+// The first nights, with somebody telling how it goes (firstNight.js).
+let guide=null,lesson=null,hint=null;const nights=new WeakMap();
+const theGuide=()=>guide??=readGuide(deploymentStorage());
+function teach(s,observed){
+ const told=theGuide();if(!told.on){lesson?.node.destroy();lesson=null;return false;}
+ if(!nights.has(s))nights.set(s,startNight());
+ const line=nightLine(nights.get(s),told,sim,visualTime,{sees:g=>observed.has(g),learnt:()=>writeGuide(deploymentStorage(),told)});
+ if(lesson&&lesson.key!==line?.key){lesson.node.destroy();lesson=null;}
+ if(!line)return false;
+ lesson??={key:line.key,node:premiumScene.add.text(0,0,line.text,{fontFamily:'system-ui,sans-serif',fontSize:'14px',color:'#fff3d2',backgroundColor:'#2b1d0ef2',padding:{x:10,y:7},wordWrap:{width:270}}).setDepth(9)};
+ const m=line.agent,w=camera.worldView,px=w.width/Math.max(1,el('game').clientWidth),[x,y]=wordSpot({x:m.x*S,y:m.y*S},{w:lesson.node.width,h:lesson.node.height},s.agents.filter(a=>a!==m).map(a=>({x:a.x*S,y:a.y*S})),{x:w.x+230*px,y:w.y+50*px,w:w.width-240*px,h:w.height-110*px},S);lesson.node.setOrigin(0,0).setPosition(x,y);return true;
+}
+function roomHint(){
+ const told=theGuide();let line=null;
+ if(briefing&&told.on){const w=readEconomy(deploymentStorage()),c=readMercenaryClinicPatients(deploymentStorage());line=roomLine(told,selectingMission?'hub':'briefing',w,{rounds:Object.values(w.ammoStock??{}).reduce((n,v)=>n+(Number.isFinite(v)?v:Object.values(v??{}).reduce((m,k)=>m+(Number(k)||0),0)),0),hurt:Array.isArray(c)&&c.some(p=>p.hp<p.maxHp*.8||p.limbs),heat:heatLevel(normalizeHeat(w.mercenary?.heat)[HOME.city]??0)});}
+ if(hint&&hint.dataset.key!==line?.key){hint.remove();hint=null;}
+ if(!line||hint)return;
+ hint=document.createElement('aside');hint.className='crew-hint';hint.dataset.key=line.key;hint.dataset.place=selectingMission?'hub':'briefing';
+ const words=document.createElement('p'),who=document.createElement('strong'),ok=document.createElement('button'),hush=document.createElement('button');who.textContent=line.name;words.append(who,' '+line.text);
+ ok.type=hush.type='button';ok.textContent='Vale';hush.textContent='Ya me apaño';
+ ok.onclick=()=>{told.done.push(line.key);writeGuide(deploymentStorage(),told);roomHint();};hush.onclick=()=>{told.on=false;writeGuide(deploymentStorage(),told);roomHint();};
+ hint.append(words,ok,hush);document.body.append(hint);
+}
+const hushMurmurs=()=>{for(const m of murmurs.splice(0))m.text.destroy();};
 function murmur(s,observed){
+ if(teach(s,observed))return hushMurmurs();
  if(!crewTalks.has(s))crewTalks.set(s,startTalk());
  const line=crewTalk(crewTalks.get(s),sim,visualTime,{sees:g=>observed.has(g),entry:!!entryOf(sim)});
  if(line){for(const m of murmurs)m.until=Math.min(m.until,visualTime+.3);murmurs.push({agent:line.agent,until:visualTime+line.seconds,text:premiumScene.add.text(0,0,line.text,{fontFamily:'monospace',fontSize:'11px',fontStyle:'italic',color:'#c9f3e2',backgroundColor:'#0e2a29e6',padding:{x:5,y:3}}).setOrigin(.5,1).setDepth(6)});}

@@ -120,7 +120,7 @@ import Phaser from 'phaser';
 import {makeFrameClock} from './frameClock.js';
 import {makeFrameDiagnostics} from './frameDiagnostics.js';
 import {makeHoverQueue} from './hoverPreview.js';
-import {makeCombatFx,drawCombatFx,actorCombatFrame,squadHitSeverity,damagePops,popFrame,stackPops} from './combatFx.js';
+import {makeCombatFx,drawCombatFx,actorCombatFrame,squadHitSeverity,damagePops,missPops,popFrame,stackPops} from './combatFx.js';
 import {DOG_CELL,DOG_ART_SIZE,dogMotionFrame} from './securityDogArt.js';
 import {routeRemainder,dashSegments} from './movePreviewVisual.js';
 import {makeShotAudio} from './combatAudio.js';
@@ -277,7 +277,7 @@ import {GLOVES,applyGloves,glovesOdd} from './gloves.js';
 import {MASK,applyMasks,masksLeft,masksWorn,normalizeMasks} from './balaclava.js';
 import {SUPPLIES,SUPPLY_IDS,applySupplies,normalizeSupplies,suppliesLeft} from './fieldSupplies.js';
 import {gameNow,jobHours,startedAt,wallClock} from './gameClock.js';
-import {drawerCash,drawerValuables} from './rummage.js';
+import {drawerCash,drawerValuables,findPops} from './rummage.js';
 import {DOZE_SIGHT,nightTonight,plantNight} from './nightEvents.js';
 import {breakLabel,breakSight,chatLine,onBreak,plantBreaks} from './guardBreaks.js';
 import {drawBreak} from './guardBreakView.js';
@@ -526,13 +526,24 @@ function founderPortrait(agent){
 // A squad member taking real damage shakes the camera a little (not under
 // reduced motion) and pulses the field edge red.
 let pops=[];
+// Words on the field stop growing once the camera is close.
+const wordScale=()=>1/Math.max(1,(view?.zoom??1)/1.8)**.7;
 function popDamage(fresh){
  if(!premiumScene)return;
- for(const pop of stackPops(damagePops(fresh,visualTime),pops))pops.push({...pop,node:premiumScene.add.text(0,0,pop.text,{fontFamily:'Depot Stencil,Impact,sans-serif',fontSize:pop.critical?'19px':'15px',color:pop.critical?'#ffd84d':pop.hostile?'#ff9a86':'#fff1cf',stroke:'#120c08',strokeThickness:4}).setOrigin(0,.5).setDepth(7).setAlpha(0)});
+ for(const pop of stackPops([...damagePops(fresh,visualTime),...missPops(fresh,visualTime,shot=>shot.targetKind==='rescue'?sim.state.rescue:(shot.hostile?sim.state.agents:sim.state.guards)[shot.targetIndex])],pops))pops.push({...pop,node:premiumScene.add.text(0,0,pop.text,{fontFamily:'Depot Stencil,Impact,sans-serif',fontSize:pop.critical?'19px':pop.miss?'12px':'15px',color:pop.miss?'#c9cfca':pop.critical?'#ffd84d':pop.hostile?'#ff9a86':'#fff1cf',stroke:'#120c08',strokeThickness:4}).setOrigin(0,.5).setDepth(7).setAlpha(0)});
  while(pops.length>12)pops.shift().node.destroy();
 }
 function movePops(){
- pops=pops.filter(pop=>{const f=popFrame(pop,visualTime,reducedMotion.matches);if(f.done){pop.node.destroy();return false;}pop.node.setPosition(pop.x*S+24,pop.y*S+14-f.rise).setAlpha(f.alpha).setScale(f.scale);return true;});
+ popFinds();const near=wordScale();
+ pops=pops.filter(pop=>{const f=popFrame(pop,visualTime,reducedMotion.matches);if(f.done){pop.node.destroy();return false;}pop.node.setPosition(pop.x*S+24,pop.y*S+14-f.rise).setAlpha(f.alpha).setScale(f.scale*near);return true;});
+}
+// What came out of a drawer comes up from it.
+let openDrawers=null,drawerSim=null;
+function popFinds(){
+ const list=sim.state.drawers;if(!premiumScene||briefing||!list){openDrawers=null;return;}
+ const open=list.map(d=>!!d.open);if(drawerSim!==sim||!openDrawers||openDrawers.length!==open.length){drawerSim=sim;openDrawers=open;return;}
+ const now=open.map((o,i)=>o&&!openDrawers[i]?list[i]:null).filter(Boolean);openDrawers=open;
+ for(const d of now.slice(0,2))for(const find of findPops(d,visualTime))pops.push({...find,node:premiumScene.add.text(0,0,find.text,{fontFamily:'Depot Stencil,Impact,sans-serif',fontSize:'15px',color:find.color,stroke:'#120c08',strokeThickness:4}).setOrigin(.5,.5).setDepth(7).setAlpha(0)});
 }
 // What weighs on each of them, rising over their heads (risingConditions.js).
 const rises=makeRises(),riseNodes=new Map();
@@ -747,6 +758,8 @@ function leanOver(target){
 // True while the camera belongs to the aim, going in or coming back.
 function stepLean(){
  if(!lean)return false;
+ // The shot is seen landing before the camera leaves him.
+ if(!aimDialog.open&&lean.to!==lean.home&&performance.now()<(lean.until??0)&&sim.state.phase==='active')return true;
  if(!aimDialog.open&&lean.to!==lean.home)lean={...lean,from:view,to:lean.home,at:performance.now()};
  const g=glide(lean.from,lean.to,performance.now()-lean.at,reducedMotion.matches);if(view.x!==g.view.x||view.y!==g.view.y||view.zoom!==g.view.zoom)paintView(g.view);
  el('game').dataset.combatCameraMoving=String(!g.done);
@@ -785,7 +798,7 @@ function openAimedShot(enemy){
  const spot=screenBox([target]),live=leanOver(target);
  aimView.open({...(live??{art:rivalFigure(target),at:{x:spot.x,y:spot.bottom}}),caption:a.name+' · '+equipmentSlotLabel(slot),unknown:isUnidentifiedSlot(slot),disrupted:guardDisrupted(target,sim.state.turn?.round),
   quote:zone=>validTarget()?sim.previewAimedAttack(enemy,zone):null,
-  fire:zone=>{const ok=validTarget()&&sim.aimedAttack(enemy,zone);tone(ok?480:125);if(ok)sync();return ok;}});
+  fire:zone=>{const ok=validTarget()&&sim.aimedAttack(enemy,zone);if(ok&&lean)lean.until=performance.now()+LEAN.hold;tone(ok?480:125);if(ok)sync();return ok;}});
 }
 const touchPhone=window.matchMedia(PHONE_QUERY),touchOrders=createTouchOrderMode();
 const touchOrderButton=document.createElement('button');touchOrderButton.type='button';touchOrderButton.id='touch-orders';touchOrderButton.className='action';touchOrderButton.hidden=true;
@@ -2372,7 +2385,7 @@ function murmur(s,observed){
  for(let i=murmurs.length-1;i>=0;i--){const m=murmurs[i],left=m.until-visualTime;
   if(left<=0||!s.agents.includes(m.agent)||m.agent.hp<=0||m.agent.downed){m.text.destroy();murmurs.splice(i,1);continue;}
   // Beside the speaker, on whichever side there is room, never over the other.
-  const x=m.agent.x*S,far=x+S*.5+m.text.width>view.x+(viewportW/2-insets.right)/view.zoom;m.text.setOrigin(far?1:0,.5).setPosition(x+(far?-S*.5:S*.5),m.agent.y*S-S*.2).setAlpha(Math.min(1,left/.5));}
+  const x=m.agent.x*S,far=x+S*.5+m.text.width*wordScale()>view.x+(viewportW/2-insets.right)/view.zoom;m.text.setOrigin(far?1:0,.5).setPosition(x+(far?-S*.5:S*.5),m.agent.y*S-S*.2).setScale(wordScale()).setAlpha(Math.min(1,left/.5));}
 }
 function updateBarks(s,observed){
  if(!premiumScene)return;
@@ -2388,7 +2401,7 @@ function updateBarks(s,observed){
   barks.push({guard:c,civilian:true,text:premiumScene.add.text(0,0,line,{fontFamily:'monospace',fontSize:'11px',color:'#ffe0a3',backgroundColor:'#101a20e0',padding:{x:4,y:2}}).setOrigin(.5,1).setDepth(6),until:visualTime+BARK_SECONDS});});
  for(let i=barks.length-1;i>=0;i--){const b=barks[i],left=b.until-visualTime;
   if(left<=0||(b.civilian?!s.civilians?.includes(b.guard)||b.guard.mode==='subdued'||!squadObservesGuard(sim,b.guard):!s.guards.includes(b.guard)||b.guard.hp===0||!observed.has(b.guard))){b.text.destroy();barks.splice(i,1);continue;}
-  b.text.setPosition(b.guard.x*S,b.guard.y*S-S*.62).setAlpha(Math.min(1,left/.5));}
+  b.text.setPosition(b.guard.x*S,b.guard.y*S-S*.62).setScale(wordScale()).setAlpha(Math.min(1,left/.5));}
 }
 function drawSmoke(g,s){
  g.clear();
@@ -2749,7 +2762,7 @@ function render(){fieldArt();ensureWalkArt(sim.state.agents);ensureIdleArt([...s
  if(s.paused&&s.phase==='active'){gfx.lineStyle(3,0x6ebeb1,.5);gfx.strokeRect(2,2,W-4,H-4);}if(s.phase!=='active'){gfx.lineStyle(5,s.phase==='won'?0x70e0aa:0xdf7466);gfx.strokeRect(3,3,W-6,H-6);}
  gfx=base;
  const planned=pendingPlanWaypoint(sim);if(!briefing&&planned){overlay.lineStyle(2,0xe3c88e,.9);overlay.strokeCircle(planned.x*S,planned.y*S,10);overlay.lineBetween(planned.x*S-5,planned.y*S,planned.x*S+5,planned.y*S);overlay.lineBetween(planned.x*S,planned.y*S-5,planned.x*S,planned.y*S+5);}
- drawReach(observed);drawMovePreview();
+ drawReach(observed);if(reachGfx?.scene)reachGfx.setVisible(!lean);drawMovePreview();
  renderFieldObject();
  updateBarks(s,observed);
  const visible=String([...observed].filter(g=>g.hp>0).length);if(el('game').dataset.visibleGuards!==visible)el('game').dataset.visibleGuards=visible;

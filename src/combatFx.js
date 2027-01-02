@@ -123,6 +123,15 @@ export function damagePops(fresh,now){
  }
  return out;
 }
+// A volley that touched nobody says so once, over whoever it was meant for.
+export function missPops(fresh,now,spotOf){
+ const tried=new Map();
+ for(const shot of fresh??[]){
+  if(shot.blow||!Number.isInteger(shot.targetIndex)||shot.targetIndex<0)continue;
+  const key=(shot.hostile?'a':'g')+shot.targetIndex,was=tried.get(key);tried.set(key,{shot,hit:was?.hit||shot.actualDamage>0||shot.impact==='actor'});
+ }
+ return [...tried.values()].filter(t=>!t.hit).flatMap(({shot})=>{const spot=spotOf(shot);return spot?[{x:spot.x,y:spot.y,at:now+FLIGHT,order:0,hostile:!!shot.hostile,miss:true,critical:false,text:'FALLA'}]:[];});
+}
 // A new figure goes above the ones still hanging over the same person.
 export function stackPops(fresh,live){
  const out=[];

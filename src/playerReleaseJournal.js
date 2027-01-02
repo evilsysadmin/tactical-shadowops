@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'impact-seen',kind:'improvement',text:'Al disparar apuntando se ve llegar la bala y el impacto de cerca. Los fallos se anuncian sobre el rival, y lo que sale de un cajón sube a la vista.'},
  {id:'rival-watch',kind:'new',text:'Los rivales curtidos se apostan y disparan a quien cruce su línea en vuestro turno. Su cono ámbar avisa; el humo, un tiro o un rodeo lo anulan.'},
  {id:'mission-clock',kind:'new',text:'Un reloj discreto cuenta el tiempo dentro de cada golpe: «1:15 desde la entrada». El parte final también lo recoge.'},
  {id:'field-aim',kind:'improvement',text:'Apuntar ya no abre otra imagen: la cámara se acerca y eliges dónde darle sobre el propio rival. Al señalarlo ves acierto y daño encima de él.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'hush-key',kind:'improvement',text:'Cuando el hombre al que os lleváis vivo se pone a gritar, la tecla T y su botón lo duermen otra vez, sin buscarlo en el menú.'},
  {id:'distant-sounds',kind:'new',text:'Mientras todo está en calma, a veces se oye la noche de fuera: un perro, un tren de mercancías, la tele de alguien. Suena una vez y se calla.'},
  {id:'crew-loyalty',kind:'new',text:'Los fichajes llevan la cuenta: si cobran tarde o vuelven heridos piden más, y un día se van. Podéis darles su parte. Hay quien acaba con la competencia.'},
- {id:'skylight',kind:'new',text:'En algunos edificios ya se entra por el tragaluz: caéis junto al trabajo y lejos de la salida. El cristal se oye, salvo que llueva.'},
 ]);

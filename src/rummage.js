@@ -38,6 +38,14 @@ export function noteText(state,drawer){
 }
 export const findName=id=>Object.hasOwn(FINDS,id??'')?FINDS[id]:'';
 const opened=state=>(Array.isArray(state?.drawers)?state.drawers:[]).filter(d=>d?.open===true&&drawerPiece(d));
+// The same find, as it comes up over the furniture.
+export function findPops(d,now){
+ const out=[],add=(text,color)=>out.push({x:d.x-.5,y:d.y-.15,at:now+out.length*.22,order:out.length,critical:false,text,color});
+ if(d.cash>0)add('+'+d.cash+' €','#9fe6a5');
+ if(d.find==='tip')add('Una nota','#f3ead2');else if(d.find&&findName(d.find))add(findName(d.find).replace(/^./,c=>c.toUpperCase()),'#ffd27a');
+ if(!out.length)add('Nada','#aab2ad');
+ return out;
+}
 export const drawerCash=state=>opened(state).reduce((n,d)=>n+(Number.isSafeInteger(d.cash)&&d.cash>0?Math.min(d.cash,drawerPiece(d).cash[1]):0),0);
 export const drawerValuables=state=>opened(state).flatMap(d=>Object.hasOwn(VALUABLES,d.find??'')?[d.find]:[]);
 export const validDrawers=(list,expected)=>Array.isArray(list)&&list.length===expected?.length&&list.every((d,i)=>d?.x===expected[i].x&&d.y===expected[i].y&&d.frame===expected[i].frame&&typeof d.open==='boolean'&&(d.cash===undefined||Number.isSafeInteger(d.cash)&&d.cash>=0)&&(d.find===undefined||Object.hasOwn(FINDS,d.find)));

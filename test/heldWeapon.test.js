@@ -15,7 +15,7 @@ test('nobody down, surrendered or unarmed shows a weapon',()=>{
 });
 test('every weapon a crew can carry is in the sheet',()=>{
  assert.ok(existsSync(new URL('../public/art/enemies/held-weapons.webp',import.meta.url)));
- assert.equal(heldFrames(520,900).length,75);assert.equal(heldFrames(512,240),null);
+ assert.equal(heldFrames(520,1020).length,81);assert.equal(heldFrames(512,240),null);
  for(const tier of ['street','bikers','professional','warband'])for(let seed=1;seed<40;seed++)for(let i=0;i<8;i++)for(const role of ['baseline','reinforcement']){
   const id=createEnemyProfile(i,{tier,seed,role})?.inventory.equipment.find(e=>e.group==='weapons')?.id;if(id)assert.ok(heldFrame(id),tier+' '+id);
  }

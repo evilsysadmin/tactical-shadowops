@@ -289,3 +289,9 @@ repainted with SDXL img2img on the local ComfyUI; indoor floors are SDXL
 textures (`floors*.py`); open ground, rails and rugs are drawn by the composers
 (`villa.py`, `ware.py`, `biker.py`, `four_paint.py`, `five_paint.py`,
 `seven_paint.py`). `refit.py` keeps the grid and the furniture list together.
+
+## 2027-01-02 — Six modern pistols
+
+- Context: `art/weapons/generated/<id>.webp` and `art/weapons/rack/<id>-rack-v1.webp` for p99, usp-compact, px4, fn509, cz-p10 and p365, and their cells in `art/enemies/held-weapons.webp` (520×1020).
+- Generator: local ComfyUI, `sd_xl_base_1.0.safetensors`, image-to-image at denoise .42–.55, seed 5, from the game's own HK45, USP, CZ 75, Glock 19 and P320 with new proportions and colours on a blue backdrop.
+- Outcome: false lettering on the slides painted out. They live in `public-remote/`, as the other handguns.

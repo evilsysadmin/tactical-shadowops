@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'modern-pistols',kind:'new',text:'Seis pistolas modernas para cuadrillas con nombre: Walther P99, USP Compact, Px4 Storm, FN 509, CZ P-10 y SIG P365, cada una con su carácter.'},
  {id:'wrecked-gun-advice',kind:'new',text:'Vega y Echo avisan si tenéis un arma ideal para el trabajo pero hecha polvo. Y Rook estrena cara.'},
  {id:'calm-field',kind:'improvement',text:'La sombra de lo que no veis es suave, los daños ya no se pisan y el juego pinta menos cuando nada se mueve: el portátil se calienta menos.'},
  {id:'demands-in-sight',kind:'fix',text:'Lo que pide el cliente para pagar sale en el briefing y se va contando durante la misión. Las balas de cada uno son las que hay de verdad.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'crew-talk',kind:'new',text:'Vega y Echo se hablan en voz baja durante la misión: del frío, del perro, del susto. Cada cual a su manera.'},
  {id:'recruit-faces',kind:'improvement',text:'Los reclutas estrenan retrato, con la misma luz que Vega y Echo.'},
  {id:'other-ways-in',kind:'new',text:'En el plano del briefing se elige por dónde entrar: la puerta o una ventana. La salida no se mueve, así que pensad la vuelta.'},
- {id:'living-hideout',kind:'improvement',text:'La guarida respira: las lámparas parpadean, las pantallas se mueven, hay polvo en el aire y el café humea.'},
 ]);

@@ -12,13 +12,15 @@ const caliberByWeapon=Object.freeze({service:'9 × 19 mm',sidearm:'9 × 19 mm',k
  ucp:'4,6 × 30 mm',cpw:'4,6 × 30 mm',m4a1:'5,56 × 45 mm',g36c:'5,56 × 45 mm',sks:'7,62 × 39 mm',vz58:'7,62 × 39 mm',spas12:'Cal. 12',
  'mustang-380':'.380 ACP','bersa-380':'.380 ACP','beretta-84':'.380 ACP',m1911:'.45 ACP',p220:'.45 ACP',glock21:'.45 ACP','python-357':'.357 Magnum',gp100:'.357 Magnum','sw-19':'.357 Magnum','sw-29':'.44 Magnum',redhawk:'.44 Magnum','deagle-44':'.44 Magnum',p38:'9 × 19 mm',luger:'9 × 19 mm',hipower:'9 × 19 mm','mark-2':'.22 LR',
  c96:'7,62 × 25 mm',webley:'.38 Special',saa:'.357 Magnum',fn1910:'.380 ACP','astra-600':'9 × 19 mm','sw-36':'.38 Special',glock19:'9 × 19 mm',p320:'9 × 19 mm',hk45:'.45 ACP',cz75:'9 × 19 mm',p22:'.22 LR','lcp-380':'.380 ACP',
- 'star-s':'.380 ACP','astra-cub':'.25 ACP','mab-d':'.32 ACP','beretta-70':'.32 ACP','zastava-70':'.32 ACP','ballester':'.45 ACP','llama-38':'.38 Special','taurus-82':'.38 Special'});
+ 'star-s':'.380 ACP','astra-cub':'.25 ACP','mab-d':'.32 ACP','beretta-70':'.32 ACP','zastava-70':'.32 ACP','ballester':'.45 ACP','llama-38':'.38 Special','taurus-82':'.38 Special',
+ 'p99':'9 × 19 mm','usp-compact':'9 × 19 mm','px4':'9 × 19 mm','fn509':'9 × 19 mm','cz-p10':'9 × 19 mm','p365':'9 × 19 mm'});
 // How each one sits in the hand before its recoil counts (recoil.js).
 // Provisional gameplay estimates, not measured manufacturer specifications.
 const handlingByWeapon=Object.freeze({service:60,sidearm:62,kyonshang:48,glock17:65,p226:62,usp:58,mp5:70,uzi:52,p90:68,mp7:70,'veil-4':55,'cobre-9':45,'torque-38':55,'rata-9':50,'star-bm':56,'beretta-81':58,'beretta-92fs-22':62,'glock17-22':65,'zabala-12':42,r870:56,ak47:46,'scar-l':66,'five-seven':68,tt33:50,makarov:60,'beretta-950':52,'baby-25':46,ppk:64,'sw-10':60,detective:58,cz82:62,aps:52,cz52:46,ppsh:44,'ruger-57':66,ucp:66,cpw:64,m4a1:64,g36c:70,sks:50,vz58:50,spas12:48,
  'mustang-380':50,'bersa-380':58,'beretta-84':62,m1911:60,p220:64,glock21:62,'python-357':62,gp100:64,'sw-19':50,'sw-29':54,redhawk:54,'deagle-44':44,p38:60,luger:58,hipower:64,'mark-2':70,
  c96:46,webley:58,saa:50,fn1910:56,'astra-600':52,'sw-36':60,glock19:68,p320:68,hk45:66,cz75:68,p22:66,'lcp-380':54,
- 'star-s':56,'astra-cub':48,'mab-d':56,'beretta-70':60,'zastava-70':54,'ballester':54,'llama-38':56,'taurus-82':56});
+ 'star-s':56,'astra-cub':48,'mab-d':56,'beretta-70':60,'zastava-70':54,'ballester':54,'llama-38':56,'taurus-82':56,
+ 'p99':70,'usp-compact':64,'px4':66,'fn509':69,'cz-p10':71,'p365':62});
 // Game balance, not ballistics: caliber and weapon profile both affect play.
 // A smaller round always hurts less:
 // .22 < .25 < .32 < .380 < 9 × 18 < 9 × 19 < .38 < .45 < .357 < .44.
@@ -136,6 +138,13 @@ export const ARMORY=Object.freeze([STANDARD_WEAPON,SECONDARY_WEAPON,STARTER_WEAP
  pistol('cz75','CZ 75',13,26,43,4.5),
  pistol('p22','Walther P22',10,20,30,3.8),
  pistol('lcp-380','Ruger LCP',6,12,31,2.8),
+ // The new polymer school: only for crews somebody already trusts.
+ pistol('cz-p10','CZ P-10 C',13,26,43,4.4),
+ pistol('p99','Walther P99',13,26,43,4.6),
+ pistol('usp-compact','HK USP Compact',12,24,43,4.1),
+ pistol('px4','Beretta Px4 Storm',15,30,42,4.3),
+ pistol('fn509','FN 509',15,30,45,4.8),
+ pistol('p365','SIG Sauer P365',9,18,38,3.3),
  // What people carry where they live (localGuns.js).
  pistol('star-s','Star Model S',8,16,31,3.6),
  pistol('astra-cub','Astra Cub',6,12,27,2.4),

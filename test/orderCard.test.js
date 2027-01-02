@@ -18,3 +18,7 @@ test('the card opens beside the target and always inside the window',()=>{
  for(const x of [0,300,700,1339])for(const y of [0,300,654]){const p=placeCard({x,y},size,view);assert.ok(p.left>=8&&p.left+372<=1332&&p.top>=8&&p.top+420<=647,[x,y]+'');}
  assert.ok(placeCard({x:300,y:300},size,view).left>300);assert.ok(placeCard({x:1200,y:300},size,view).left+372<1200);
 });
+test('going through a drawer is a row of its own, with what each way costs',async()=>{
+ const {orderRows}=await import('../src/orderCard.js'),{ORDER_SHORT}=await import('../src/mobileRadial.js');
+ const list=['move','rummage-tidy','rummage'].map(action=>({action,ok:true}));assert.deepEqual(orderRows(list).rows.map(r=>r.action),['rummage','rummage-tidy','move']);assert.ok(ORDER_SHORT.rummage.length<12&&ORDER_SHORT['rummage-tidy'].length<12);
+});

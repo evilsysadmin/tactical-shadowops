@@ -31,3 +31,20 @@ test('a save keeps what was opened, an old one brings nothing, a forged one is r
  const bad=JSON.parse(JSON.stringify(snap));bad.state.drawers[0].find='bazooka';assert.equal(make().restore(bad),false);
  d.cash=99999;assert.ok(drawerCash(s.state)<=MAX_DRAWER_CASH);assert.deepEqual(createDrawers([{x:1,y:1,frame:'sofa'}],1),[]);
 });
+// A patrolling rival two steps from where the drawer was opened, looking at it.
+function passerBy(s,d,front){
+ const g=s.state.guards.find(o=>o.hp>0&&!o.dog);for(const o of s.state.guards)if(o!==g)Object.assign(o,{hp:0,mode:'down',stashed:true,discovered:true,missed:true,route:[]});
+ for(const [dx,dy] of [[0,2],[2,0],[-2,0],[0,-2],[0,1],[1,0],[-1,0],[0,-1]]){const p={x:front.x+dx,y:front.y+dy};if((p.x!==d.x||p.y!==d.y)&&!s.geometry.blocked(p.x,p.y,'navigation')&&s.sight(p,front)){Object.assign(g,{...p,angle:Math.atan2(front.y-p.y,front.x-p.x),mode:'patrol',route:[],points:[[Math.floor(p.x),Math.floor(p.y)]],index:0,engaged:false});delete g.dozing;delete g.break;break;}}
+ for(const a of s.state.agents)Object.assign(a,{x:1.5,y:1.5,hidden:0,route:[]});return g;
+}
+const pass=s=>{s.endTurn();for(let i=0;i<4&&s.state.turn.stage==='enemy';i++)s.tick(.02);};
+test('whoever passes by sees the mess, unless it was left as it was',()=>{
+ for(const tidy of [false,true]){
+  const s=make(),{i,d,a}=give(s,'watch','desk'),front={x:a.x,y:a.y},ap=a.ap;assert.ok(s.rummage(0,i,tidy));assert.equal(a.ap,ap-(tidy?2:1));assert.equal(d.front!==undefined,!tidy);
+  const g=passerBy(s,d,front);pass(s);assert.equal(!!d.noticed,!tidy);assert.equal(g.why,tidy?undefined:'drawer');if(!tidy){assert.equal(g.mode,'investigate');assert.match(s.state.message,/registrado/);assert.ok(!g.alerted);}
+ }
+});
+test('a forced safe cannot be tidied and puts him on his guard; a save keeps it',()=>{
+ const s=make(),{i,d,a}=give(s,'watch','safe'),front={x:a.x,y:a.y};assert.equal(s.previewRummage(0,i,true),null);assert.ok(s.rummage(0,i));const g=passerBy(s,d,front);pass(s);assert.equal(g.why,'safe');assert.equal(g.alerted,true);
+ const snap=JSON.parse(JSON.stringify(s.snapshot()));assert.ok(make().restore(snap));snap.state.drawers[i].front={x:'a'};assert.equal(make().restore(snap),false);
+});

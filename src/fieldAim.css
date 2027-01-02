@@ -1,0 +1,24 @@
+/* Aiming on the field: the rival himself, with his parts lit where he stands. */
+#aimed-shot-dialog.on-field .aim-body{opacity:0;}
+#aimed-shot-dialog.on-field .aim-figure{filter:none;}
+#aimed-shot-dialog.on-field .aim-part{filter:brightness(1.55) sepia(.5) saturate(2.4) hue-rotate(-18deg);}
+#aimed-shot-dialog.on-field::backdrop{background:radial-gradient(circle at var(--ax,50%) var(--ay,43%),#0000 0 150px,#05090bb3 430px);}
+#aimed-shot-dialog.on-field .aim-figure::before{content:'';position:absolute;inset:-14px -26px;pointer-events:none;--c:#ffb45a;--l:20px;--w:2px;
+ background:linear-gradient(var(--c) 0 0) 0 0/var(--l) var(--w),linear-gradient(var(--c) 0 0) 0 0/var(--w) var(--l),linear-gradient(var(--c) 0 0) 100% 0/var(--l) var(--w),linear-gradient(var(--c) 0 0) 100% 0/var(--w) var(--l),linear-gradient(var(--c) 0 0) 0 100%/var(--l) var(--w),linear-gradient(var(--c) 0 0) 0 100%/var(--w) var(--l),linear-gradient(var(--c) 0 0) 100% 100%/var(--l) var(--w),linear-gradient(var(--c) 0 0) 100% 100%/var(--w) var(--l);background-repeat:no-repeat;animation:aim-close .26s ease-out;}
+@keyframes aim-close{from{inset:-70px -110px;opacity:0;}}
+#aimed-shot-dialog.on-field [data-aim-zone]{animation:aim-tag .2s .12s ease-out backwards;background:#0b1113e0;border:1px solid #c9c3aa3d;border-bottom-color:#c9c3aa88;}
+#aimed-shot-dialog.on-field footer{margin-top:14px;animation:aim-tag .2s .16s ease-out backwards;}
+@keyframes aim-tag{from{opacity:0;transform:translateY(6px);}}
+/* Over whoever is under the pointer. */
+#target-tag{position:absolute;left:0;top:0;z-index:5;display:grid;grid-template-columns:auto auto;align-items:center;justify-items:start;gap:0 7px;padding:4px 10px 6px;color:#e9e2cf;background:#0a1013e6;border-left:3px solid var(--tone,#ffcf70);border-radius:2px;box-shadow:0 4px 14px #000a;pointer-events:none;font:600 12px/1.25 system-ui,sans-serif;white-space:nowrap;}
+#target-tag[hidden]{display:none;}
+#target-tag b{font:400 27px/1 'Depot Stencil',Impact,sans-serif;color:var(--tone,#ffcf70);letter-spacing:.02em;}
+#target-tag span{grid-column:1/-1;}#target-tag em{grid-column:1/-1;font-style:normal;color:#ffcf70;}#target-tag em[hidden]{display:none;}
+#target-tag[data-tone=good]{--tone:#8fe0a8;}#target-tag[data-tone=fair]{--tone:#ffcf70;}#target-tag[data-tone=poor]{--tone:#ff8f74;}#target-tag[data-tone=off]{--tone:#9aa3a0;}#target-tag[data-tone=off] em{color:#ff9d85;}
+#target-tag .tag-cover{width:17px;height:20px;clip-path:polygon(0 0,100% 0,100% 58%,50% 100%,0 58%);background:#ffffff24;}
+#target-tag[data-cover=half] .tag-cover{background:linear-gradient(0deg,#ffcf70 50%,#ffffff24 50%);}#target-tag[data-cover=full] .tag-cover{background:#ff8f74;}#target-tag[data-cover=none] .tag-cover{display:none;}
+#target-tag small{grid-column:1/-1;font-size:11px;color:#b9c4bd;}#target-tag small[hidden]{display:none;}
+#target-tag u{grid-column:1/-1;position:relative;width:100%;min-width:92px;height:4px;margin-top:4px;background:#ffffff1f;text-decoration:none;}
+#target-tag u::before,#target-tag s{content:'';position:absolute;inset:0 auto 0 0;}#target-tag u::before{width:var(--hp);background:#ffe3a1;animation:tag-blink .9s ease-in-out infinite alternate;}#target-tag s{width:var(--after);background:#d2674c;}
+@keyframes tag-blink{to{opacity:.35;}}
+@media(prefers-reduced-motion:reduce){#target-tag u::before,#aimed-shot-dialog.on-field *,#aimed-shot-dialog.on-field .aim-figure::before{animation:none;}}

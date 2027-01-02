@@ -14,6 +14,14 @@ export function wallStyle(site,kind=null){
  const name=typeof site==='string'?SITES.find(([test])=>test.test(site))?.[1]??null:null;
  return BACK[name]?.[kind]??name;
 }
+// The cut of the wall seen from above: its body and the edge the lamp catches.
+// Dark in every place, so that people and floor stay in front.
+const TOPS=Object.freeze({
+ villa:['#302a22','232,214,180'],hotel:['#301f1e','226,178,140'],marble:['#2e2d2a','236,230,214'],brick:['#33231d','214,150,118'],block:['#24292b','214,222,220'],
+ lab:['#24323b','196,228,240'],olive:['#282d1f','206,214,164'],adobe:['#3a2e1f','236,202,148'],steel:['#1f2932','176,206,226'],office:['#1f282d','225,238,235']
+});
+const PLAIN_TOP=Object.freeze(['#1b2429','225,238,235']);
+export const wallTop=site=>{const s=wallStyle(site);return Object.hasOwn(TOPS,s??'')?TOPS[s]:PLAIN_TOP;};
 export function wallStrip(style,x){
  const row=WALL_ROWS.indexOf(style);if(row<0)return null;
  const part=WALL_STRIP.w/WALL_STRIP.squares;return [((x%WALL_STRIP.squares)+WALL_STRIP.squares)%WALL_STRIP.squares*part,row*WALL_STRIP.h,part,WALL_STRIP.h];

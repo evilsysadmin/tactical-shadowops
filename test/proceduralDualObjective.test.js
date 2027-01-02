@@ -64,3 +64,7 @@ test('intel first is valid; v3 still extracts with the dossier alone',()=>{
  const old=setup(42,3);
  pick(old,old.objective);extract(old);assert.equal(old.state.phase,'won');
 });
+test('papers the client insists on are not offered as an extra',async()=>{
+ const {scenarioById}=await import('../src/scenarios.js'),{briefingSummary}=await import('../src/briefingView.js'),sim=scenarioById('bank-v1').make({mode:'turns',contractRequiresIntel:true});
+ assert.match(briefingSummary(sim).optional,/^Si os da tiempo/);sim.contractIntel=true;assert.match(briefingSummary(sim).optional,/^Los otros papeles están en /);
+});

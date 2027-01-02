@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'distant-sounds',kind:'new',text:'Mientras todo está en calma, a veces se oye la noche de fuera: un perro, un tren de mercancías, la tele de alguien. Suena una vez y se calla.'},
  {id:'crew-loyalty',kind:'new',text:'Los fichajes llevan la cuenta: si cobran tarde o vuelven heridos piden más, y un día se van. Podéis darles su parte. Hay quien acaba con la competencia.'},
  {id:'skylight',kind:'new',text:'En algunos edificios ya se entra por el tragaluz: caéis junto al trabajo y lejos de la salida. El cristal se oye, salvo que llueva.'},
  {id:'captive-struggles',kind:'improvement',text:'Quien va vivo se despierta por el camino: grita, tira y hay que volver a dormirlo. Cada golpe dura menos y puede ser el último. El que se rinde, calla.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'career-pays',kind:'improvement',text:'Los encargos dejan de regalar ópticas y cargadores caros. Los papeles opcionales se cobran aparte y a una cuadrilla sin nombre no le ponen matones de más.'},
  {id:'weather-counts',kind:'new',text:'El tiempo ya cuenta: con niebla se ve menos al raso, vosotros y ellos, y en la nieve cruje cada paso y las huellas se siguen.'},
  {id:'rival-crew',kind:'new',text:'Los encargos que dejáis pasar los hace otra cuadrilla, y ahora tiene nombre: Los Puntuales. Escriben por el BBS, y alguno aparecerá.'},
- {id:'lighter-hideout',kind:'improvement',text:'La guarida y el briefing van mucho más ligeros: el ordenador trabaja menos y se calienta menos.'},
 ]);

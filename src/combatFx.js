@@ -119,7 +119,7 @@ export function damagePops(fresh,now){
  for(const shot of fresh??[]){
   if(!(shot.actualDamage>0))continue;
   const key=(shot.hostile?'a':'g')+shot.targetIndex,order=seen.get(key)??0;seen.set(key,order+1);
-  out.push({x:shot.to.x,y:shot.to.y,at:now+FLIGHT,order,hostile:!!shot.hostile,critical:shot.critical===true,text:shot.critical===true?'¡CRÍTICO! '+shot.actualDamage:String(shot.actualDamage)});
+  out.push({x:shot.to.x,y:shot.to.y,at:now+FLIGHT,order,hostile:!!shot.hostile,critical:shot.critical===true,text:shot.knock?'K.O.':shot.critical===true?'¡CRÍTICO! '+shot.actualDamage:String(shot.actualDamage)});
  }
  return out;
 }

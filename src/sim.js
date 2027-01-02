@@ -904,6 +904,11 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const reason=state.phase!=='active'?'inactive':!g?'none':aware?'aware':a.hack||a.dragging!=null||a.carrying!=null?'busy':turnMode&&!ready()?'phase':turnMode&&a.ap<ap?'budget':null;
   return {ok:reason===null,reason,ap,guard:g?state.guards.indexOf(g):-1,...(g?meleeOdds(a,g):{}),noiseRadius:NOISE.takedown*takedownNoiseFactor(a.skills)};
  }
+ // For the eyes only: who struck whom, and what came of it.
+ const nextBlow=()=>state.blowCount=Math.max(state.blowCount??0,state.swings??0)+1;
+ function showBlow(from,to,{damage=0,downed=false,blunt=true,hostile=false,knock=false}={}){
+  state.blow={id:nextBlow(),blow:true,blunt,hostile,...(knock?{knock:true}:{}),sourceIndex:(hostile?state.guards:state.agents).indexOf(from),targetIndex:(hostile?state.agents:state.guards).indexOf(to),from:{x:from.x,y:from.y},to:{x:to.x,y:to.y},impact:damage?'actor':'none',actualDamage:damage,downed};
+ }
  function takedown(index=state.selected){
   const plan=previewTakedown(index);if(!plan?.ok)return false;
   const a=state.agents[index],g=state.guards[plan.guard];
@@ -914,11 +919,11 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   state.scuffles=(state.scuffles||0)+1;
   const {result,blow}=plan.chance>=100?{result:'clean',blow:0}:resolveMelee(plan.chance,state.combatRollSeed,state.shotCount*31+state.scuffles);
   if(result==='fail'){
-   const taken=Math.min(blow,Math.max(0,a.hp-1));a.hp-=taken;a.record.damageTaken+=taken;blowCover(a,'has dado la cara.');
+   const taken=Math.min(blow,Math.max(0,a.hp-1));a.hp-=taken;a.record.damageTaken+=taken;showBlow(g,a,{damage:taken,hostile:true});blowCover(a,'has dado la cara.');
    g.alerted=true;g.engaged=true;g.mode='combat';g.route=[];g.lastSeen={x:a.x,y:a.y};g.angle=Math.atan2(a.y-g.y,a.x-g.x);state.compromised=true;
    emitNoise(a,MELEE.scuffle,'takedown',g);notify(a.name+': derribo fallido. '+(g.profile?.name??'El rival')+' se revuelve: −'+taken+' de salud y ya te ha visto.');return true;
   }
-  g.hp=0;g.mode='down';g.route=[];g.engaged=false;g.lastSeen=null;g.downSpot={x:g.x,y:g.y};
+  showBlow(a,g,{damage:g.hp,downed:true,knock:true});g.hp=0;g.mode='down';g.route=[];g.engaged=false;g.lastSeen=null;g.downSpot={x:g.x,y:g.y};
   state.neutralized++;a.record.neutralizations++;a.record.takedowns=(a.record.takedowns||0)+1;
   if(result==='scuffle'){emitNoise(a,MELEE.scuffle,'takedown',g);notify(a.name+': '+(g.profile?.name??'el rival')+' cae, pero ha habido forcejeo y ruido.');return true;}
   emitNoise(a,plan.noiseRadius,'takedown',g);notify(a.name+': '+(g.dog?'perro neutralizado':'vigilante neutralizado')+' en silencio.');return true;
@@ -979,7 +984,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(!Number.isSafeInteger(state.combatRollSeed))state.combatRollSeed=Math.floor(Math.random()*4294967296);
   state.scuffles=(state.scuffles||0)+1;
   const {hit,damage}=resolveBrawl(plan,state.combatRollSeed,state.shotCount*31+state.scuffles),name=g.profile?.name??'El rival',before=g.hp;
-  g.hp=Math.max(0,g.hp-damage);a.record.damageDealt+=before-g.hp;emitNoise(a,MELEE.scuffle,'takedown',g);
+  g.hp=Math.max(0,g.hp-damage);a.record.damageDealt+=before-g.hp;showBlow(a,g,{damage:before-g.hp,downed:g.hp===0,blunt:!plan.blade,knock:g.hp===0&&!plan.blade});emitNoise(a,MELEE.scuffle,'takedown',g);
   if(g.hp===0){if(plan.blade&&dies({blade:true},state.combatRollSeed,state.shotCount*31+state.scuffles))g.dead=true;g.mode='down';g.route=[];g.engaged=false;g.lastSeen=null;g.downSpot={x:g.x,y:g.y};delete g.fleeing;state.neutralized++;a.record.neutralizations++;notify(a.name+': '+name+(g.dead?' cae muerto.':' cae a golpes.'));return true;}
   g.alerted=true;g.engaged=true;g.mode='combat';g.route=[];g.lastSeen={x:a.x,y:a.y};g.angle=Math.atan2(a.y-g.y,a.x-g.x);state.compromised=true;
   notify(a.name+(hit?': golpe a '+name+' · −'+damage+' de salud.':': '+name+' esquiva el golpe.'));return true;
@@ -2000,7 +2005,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(!Number.isSafeInteger(state.combatRollSeed))state.combatRollSeed=Math.floor(Math.random()*4294967296);
   state.swings=(state.swings??0)+1;
   const steel=steelOf(source),captive=target===state.rescue,shield=captive?null:wornArmor(target),away=dist(source,target),thrown=away>STEEL_REACH,blow=resolveSteel(source,target,shield?.id??null,state.combatRollSeed,state.shotCount*31+state.swings,{distance:away,back:!captive&&behind(source,target),covered:thrown&&attackProtection(geometry,source,target).kind!=='none'}),the=/^(Machete|Bate|Cuchillo|Puño)/.test(steel.name)?'el ':'la ',name=source.profile?.name??'Un rival',before=target.hp;
-  const mark=(actualDamage,downed)=>{state.blow={id:state.swings,blow:true,...(thrown?{thrown:true}:{}),blunt:!steel.blade,hostile:true,sourceIndex:state.guards.indexOf(source),targetIndex:state.agents.indexOf(target),from:{x:source.x,y:source.y},to:{x:target.x,y:target.y},impact:actualDamage?'actor':'none',actualDamage,downed};};
+  const mark=(actualDamage,downed)=>{state.blow={id:nextBlow(),blow:true,...(thrown?{thrown:true}:{}),blunt:!steel.blade,hostile:true,sourceIndex:state.guards.indexOf(source),targetIndex:state.agents.indexOf(target),from:{x:source.x,y:source.y},to:{x:target.x,y:target.y},impact:actualDamage?'actor':'none',actualDamage,downed};};
   if(thrown)source.thrown=(source.thrown??0)+1;
   emitNoise(source,MELEE.scuffle,'takedown',target);
   if(!blow.hit){mark(0,false);notify(thrown?name+' lanza un cuchillo a '+target.name+' y falla.':target.name+' esquiva '+the+steel.name.toLowerCase()+' de '+name.toLowerCase()+'.');return true;}

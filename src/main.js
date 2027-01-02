@@ -750,23 +750,22 @@ function spriteArt(target){
  return {art,flip:sprite.flipX,key:sprite.texture.key+'|'+frame.name,box:{x:left+(sprite.flipX?frame.realWidth-x-w:x)*kx,y:top+(frame.y+art.box.y*frame.cutHeight)*ky,w:w*kx,h:art.box.h*frame.cutHeight*ky}};
 }
 let lean=null;
-function leanOver(target){
+function leanOver(target,figure=LEAN.figure,hold=0){
  const drawn=camera&&spriteArt(target);if(!drawn)return null;
- const r=el('game').querySelector('canvas').getBoundingClientRect(),kx=r.width/viewportW,ky=r.height/viewportH,to=leanIn(drawn.box,{w:viewportW,h:viewportH},ky,Math.min(LEAN.figure,innerHeight*.42));
- lean={home:lean?.home??view,from:view,to:to.view,at:performance.now(),target,key:drawn.key};
+ const r=el('game').querySelector('canvas').getBoundingClientRect(),kx=r.width/viewportW,ky=r.height/viewportH,to=leanIn(drawn.box,{w:viewportW,h:viewportH},ky,Math.min(figure,innerHeight*.42));
+ lean={home:lean?.home??view,from:view,to:to.view,at:performance.now(),until:performance.now()+hold,target,key:drawn.key};
  return {art:drawn.art,flip:drawn.flip,over:{x:r.left+to.box.x*kx,y:r.top+to.box.y*ky,w:to.box.w*kx,h:to.box.h*ky}};
 }
 // True while the camera belongs to the aim, going in or coming back.
 function stepLean(){
  if(!lean)return false;
  // The shot is seen landing before the camera leaves him.
- if(!aimDialog.open&&lean.to!==lean.home&&performance.now()<(lean.until??0)&&sim.state.phase==='active')return true;
- if(!aimDialog.open&&lean.to!==lean.home)lean={...lean,from:view,to:lean.home,at:performance.now()};
+ if(!aimDialog.open&&lean.to!==lean.home&&(performance.now()>=(lean.until??0)||sim.state.phase!=='active'))lean={...lean,from:view,to:lean.home,at:performance.now()};
  const g=glide(lean.from,lean.to,performance.now()-lean.at,reducedMotion.matches);if(view.x!==g.view.x||view.y!==g.view.y||view.zoom!==g.view.zoom)paintView(g.view);
  el('game').dataset.combatCameraMoving=String(!g.done);
  if(g.done&&lean.to===lean.home){lean=null;return false;}
  if(aimDialog.open&&g.done){const s=actorSprites.get(lean.target),key=s?s.texture.key+'|'+s.frame.name:lean.key;if(key!==lean.key){lean.key=key;aimView.repaint(spriteArt(lean.target)?.art);}}
- return !g.done||aimDialog.open;
+ return !g.done||aimDialog.open||lean.to!==lean.home;
 }
 // What a shot at the rival under the pointer is worth, right over him.
 const tagNode=document.createElement('div');tagNode.id='target-tag';tagNode.hidden=true;tagNode.setAttribute('aria-hidden','true');
@@ -790,6 +789,12 @@ function turnClock(ms){
  const on=!briefing&&document.body.dataset.deployment==='deployed'&&sim.state.phase==='active';if(clockNode.hidden===on)clockNode.hidden=!on;if(!on){clockShown=null;return;}
  if(clockSim!==sim){clockSim=sim;clockShown=null;}
  clockShown=runClock(clockShown,insideSeconds(sim.state),ms,reducedMotion.matches);const face=clockFace(clockShown);if(clockNode.firstChild.textContent!==face)clockNode.firstChild.textContent=face;
+}
+// Somebody goes down in silence: the camera leans in to see it.
+function seeKnock(fresh){
+ const knock=fresh.find(f=>f.knock&&!f.hostile),target=knock&&sim.state.guards[knock.targetIndex];
+ if(!target||briefing||lean||touchPhone.matches||reducedMotion.matches||document.querySelector('dialog[open]'))return;
+ clearPreview();leanOver(target,LEAN.knock.figure,LEAN.knock.hold);
 }
 function openAimedShot(enemy){
  const a=sim.selection()[0],target=sim.state.guards[enemy];
@@ -2743,7 +2748,7 @@ function render(){fieldArt();ensureWalkArt(sim.state.agents);ensureIdleArt([...s
  for(const a of selected)drawAgentRoute(gfx,a,true,S);
  heldWeapons.begin();
  for(const c of s.casings??[]){if(c.collected)continue;const x=c.x*S,y=c.y*S;overlay.fillStyle(0xd7b86d,.95);overlay.fillRect(x-3,y+10,3,7);overlay.lineStyle(1,0x151913,.9);overlay.strokeRect(x-3,y+10,3,7);}
- for(const g of s.guards){if(!observed.has(g)){actorSprites.get(g)?.setVisible(false);continue;}actor(g,g.mode==="suspect"||g.mode==="combat"?0xce7659:0x925a50,true);gfx=overlay;drawBodySearchMarker(gfx,g,S);if(bodyPicker.hover===g){gfx.lineStyle(3,0xffc766,.95);gfx.strokeCircle(g.x*S,g.y*S,24);}drawGuardThreat(gfx,g);if(onBreak(g))drawBreak(gfx,g,S,visualTime,reducedMotion.matches);drawHeistMark(gfx,g);if(g===planMark(s))drawPlanMark(gfx,g);if(g.hp>0&&g.tacticalStep){gfx.lineStyle(2,0x9ab9df,.85);gfx.strokeCircle(g.x*S,g.y*S,20);}if(s.mode==='turns'&&patrolHesitating(g,s.turn.round)){gfx.lineStyle(2,0xe5c47d,.95);gfx.strokeCircle(g.x*S,g.y*S,23);gfx.lineBetween(g.x*S,g.y*S-29,g.x*S,g.y*S-24);}if(s.mode==='turns'&&guardDisrupted(g,s.turn.round)){gfx.lineStyle(2,0xe5c47d,.95);gfx.lineBetween(g.x*S-8,g.y*S+23,g.x*S+8,g.y*S+23);}if(g.hp>0&&g.hp<100){gfx.fillStyle(0x131b20);gfx.fillRect(g.x*S-12,g.y*S+18,24,3);gfx.fillStyle(0xdb8b6b);gfx.fillRect(g.x*S-12,g.y*S+18,24*g.hp/100,3);}gfx=base;}
+ for(const g of s.guards){if(!observed.has(g)){actorSprites.get(g)?.setVisible(false);continue;}actor(g,g.mode==="suspect"||g.mode==="combat"?0xce7659:0x925a50,true);gfx=overlay;if(!lean)drawBodySearchMarker(gfx,g,S);if(bodyPicker.hover===g){gfx.lineStyle(3,0xffc766,.95);gfx.strokeCircle(g.x*S,g.y*S,24);}drawGuardThreat(gfx,g);if(onBreak(g))drawBreak(gfx,g,S,visualTime,reducedMotion.matches);drawHeistMark(gfx,g);if(g===planMark(s))drawPlanMark(gfx,g);if(g.hp>0&&g.tacticalStep){gfx.lineStyle(2,0x9ab9df,.85);gfx.strokeCircle(g.x*S,g.y*S,20);}if(s.mode==='turns'&&patrolHesitating(g,s.turn.round)){gfx.lineStyle(2,0xe5c47d,.95);gfx.strokeCircle(g.x*S,g.y*S,23);gfx.lineBetween(g.x*S,g.y*S-29,g.x*S,g.y*S-24);}if(s.mode==='turns'&&guardDisrupted(g,s.turn.round)){gfx.lineStyle(2,0xe5c47d,.95);gfx.lineBetween(g.x*S-8,g.y*S+23,g.x*S+8,g.y*S+23);}if(g.hp>0&&g.hp<100){gfx.fillStyle(0x131b20);gfx.fillRect(g.x*S-12,g.y*S+18,24,3);gfx.fillStyle(0xdb8b6b);gfx.fillRect(g.x*S-12,g.y*S+18,24*g.hp/100,3);}gfx=base;}
  for(const c of s.civilians??[]){
   const seen=squadObservesGuard(sim,c);civilianTag(c,seen);
   if(!seen){actorSprites.get(c)?.setVisible(false);continue;}
@@ -2936,5 +2941,5 @@ function handleTap(p){if(sessionLocked())return;if(sim.state.phase!=='active'||(
  }
  clearPreview();
 }
-const ok=behind()||sim.order(x,y,sim.state.mode!=='turns'&&(appendMode||p.event?.shiftKey),true);if(ok&&sim.state.mode==='realtime'&&initialStandby&&sim.state.paused&&sim.selection().some(a=>a.route.length)){initialStandby=false;sim.state.paused=false;}pulses.push({x,y,ok,at:visualTime});tone(ok?390:125);sync();}}sync();},update(_,ms){const updateStarted=performance.now();if(sessionLocked()){frameClock.reset(updateStarted);publishFrameDiagnostics(frameDiagnostics.suspend());return;}visualTime+=Math.min(ms/1000,.1);pulses=pulses.filter(p=>visualTime-p.at<.45);{const fresh=[...combatFx.capture(sim.state.shots,visualTime),...blowFx.capture(sim.state.blow?[sim.state.blow]:[],visualTime)];feelSquadHits(fresh);popDamage(fresh);}frameClock.advance(performance.now(),dt=>{if(!briefing)sim.tick(dt);{const fresh=[...combatFx.capture(sim.state.shots,visualTime),...blowFx.capture(sim.state.blow?[sim.state.blow]:[],visualTime)];feelSquadHits(fresh);popDamage(fresh);}},document.hidden);if((movePreview&&!movePreviewAvailable())||(attackPreview&&!previewAvailable()))clearPreview();hoverQueue.flush(performance.now(),point=>{hoverField(point.x,point.y,point.alt);inspectFieldObject(point.x,point.y);});if(sim.state.shotCount!==lastShot){lastShot=sim.state.shotCount;shotAudio.consume(sim.state.shots,audio,effectsOn(),shot=>(shot.from.x/sim.w*2-1)*.7,effectsLevel());}// Footsteps, voices, doors and security devices come from actual state changes.
+const ok=behind()||sim.order(x,y,sim.state.mode!=='turns'&&(appendMode||p.event?.shiftKey),true);if(ok&&sim.state.mode==='realtime'&&initialStandby&&sim.state.paused&&sim.selection().some(a=>a.route.length)){initialStandby=false;sim.state.paused=false;}pulses.push({x,y,ok,at:visualTime});tone(ok?390:125);sync();}}sync();},update(_,ms){const updateStarted=performance.now();if(sessionLocked()){frameClock.reset(updateStarted);publishFrameDiagnostics(frameDiagnostics.suspend());return;}visualTime+=Math.min(ms/1000,.1);pulses=pulses.filter(p=>visualTime-p.at<.45);{const fresh=[...combatFx.capture(sim.state.shots,visualTime),...blowFx.capture(sim.state.blow?[sim.state.blow]:[],visualTime)];feelSquadHits(fresh);popDamage(fresh);seeKnock(fresh);}frameClock.advance(performance.now(),dt=>{if(!briefing)sim.tick(dt);{const fresh=[...combatFx.capture(sim.state.shots,visualTime),...blowFx.capture(sim.state.blow?[sim.state.blow]:[],visualTime)];feelSquadHits(fresh);popDamage(fresh);seeKnock(fresh);}},document.hidden);if((movePreview&&!movePreviewAvailable())||(attackPreview&&!previewAvailable()))clearPreview();hoverQueue.flush(performance.now(),point=>{hoverField(point.x,point.y,point.alt);inspectFieldObject(point.x,point.y);});if(sim.state.shotCount!==lastShot){lastShot=sim.state.shotCount;shotAudio.consume(sim.state.shots,audio,effectsOn(),shot=>(shot.from.x/sim.w*2-1)*.7,effectsLevel());}// Footsteps, voices, doors and security devices come from actual state changes.
 const tension=sim.state.lockdown?1:sim.state.guards.some(g=>g.hp>0&&(g.mode==='combat'||g.mode==='suspect'))?.72:sim.state.compromised?.24:0;musicAudio.update(audio,musicOn()&&!briefing&&!document.hidden,tension,musicLevel());weatherAudio.update(audio,sim.state.sky,{enabled:effectsOn()&&!briefing&&!document.hidden&&sim.state.phase==='active',covered:underRoof(),now:visualTime,volume:effectsLevel()});distantAudio.update(audio,{now:visualTime,scenario:sim.scenario,dogs:sim.state.guards.some(g=>g.dog),calm:tension===0&&sim.state.sky!=='storm',enabled:effectsOn()&&!briefing&&!document.hidden&&sim.state.phase==='active',volume:effectsLevel()});const cues=wetSteps(cueTracker.collect(sim.state),sim.state.sky,c=>skyAt.has(Math.floor(c.x)+','+Math.floor(c.y)));fieldAudio.play(cues,audio,effectsOn()&&!briefing&&!document.hidden,cue=>(cue.x/sim.w*2-1)*.75,effectsLevel());lastWarningEvent=sim.state.warningEvents;lastDoorEvent=sim.state.doorEvents;if(sim.state.events.length!==lastEvent){lastEvent=sim.state.events.length;tone(sim.state.phase==='failed'?110:sim.state.phase==='won'?800:620);}updateAngles(Math.min(ms/1000,.1));advanceMobileRoomTransition(ms);if(!stepLean())advanceDesktopCombatCamera(ms);render();placeTargetTag();turnClock(ms);sync();showReport();publishFrameDiagnostics(frameDiagnostics.sample(updateStarted,performance.now()-updateStarted,!document.hidden&&!briefing&&!selectingMission));}}}),pacer,()=>({calm:stillField(),weather:!briefing&&!!sim.state.sky&&sim.state.sky!=='clear'}));

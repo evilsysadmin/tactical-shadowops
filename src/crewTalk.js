@@ -9,6 +9,7 @@ import {serviceIdentity} from './operativeIdentity.js';
 export const TALK=Object.freeze({gap:11,line:2.9,pause:.35});
 // Each exchange: who starts is whoever it happened to (or the first one).
 const SAY=Object.freeze({
+ roof:{Vega:['Con lo bien que se entra por una puerta.','Siete vidas tenía la cuerda.'],Echo:['Hemos hecho ruido. Poco, pero ruido.','Ya no se sube por ahí.'],any:['Abajo.','Que no miren al techo.']},
  window:{Vega:['La puerta era más cómoda.','Me he dejado media chaqueta ahí.'],Echo:['Entrada limpia. Sin estática.','Recordad por dónde se sale.'],any:['Dentro.','Ya estamos.']},
  rain:{Vega:['Odio la lluvia.','Al menos borra las pisadas.'],Echo:['Con este ruido no nos oyen ni pensar.','Lluvia. Buena cobertura.'],any:['Vaya noche.','Mejor mojados que vistos.']},
  snow:{Vega:['Estamos dejando un mapa en el suelo.','No me siento los pies.'],Echo:['Nieve. Todo suena más cerca.','Pisa donde piso yo.'],any:['Qué frío.','Las huellas. Ojo.']},
@@ -40,7 +41,7 @@ export function crewMoments(before,now,sim,sees,{entry=false}={}){
  if(now.got!==null&&before.got===null)all.push({key:'got',who:now.got});
  if(now.out>before.out)all.push({key:'down',who:s.selected});
  const calm=!s.lockdown&&s.guards.every(g=>g.hp<=0||g.mode!=='combat'&&g.mode!=='suspect');if(!calm)return all;
- if(entry)all.push({key:'window',who:0});
+ if(entry)all.push({key:s.roof?'roof':'window',who:0});
  if(s.sky==='rain'||s.sky==='storm')all.push({key:'rain',who:0});if(s.sky==='snow'||s.sky==='fog')all.push({key:s.sky,who:1});
  const seen=s.guards.filter(g=>g.hp>0&&sees(g)),dog=seen.find(g=>g.dog),idle=seen.find(g=>onBreak(g)||g.dozing);
  if(dog)all.push({key:'dog',who:0});if(idle)all.push({key:'idle',who:1});

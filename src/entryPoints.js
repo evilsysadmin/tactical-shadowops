@@ -5,6 +5,10 @@
 import {OPEN_COUNTRY} from './raisedView.js';
 // A quiet corner if there is one; failing that, one that is quiet enough.
 export const ENTRY_RULES=Object.freeze([{home:7,guard:4.5,seen:6.5,objective:6,walk:8},{home:6,guard:3.2,seen:4.9,objective:4.5,walk:6}].map(Object.freeze)),ENTRY_MOST=2,ENTRY_APART=7;
+// Through the glass overhead: next door to what they came for and a long way
+// from the exit. It is heard, and the rope eats into the first round.
+export const NO_ROOF=new Set([...OPEN_COUNTRY,'garage-v1','night-train-v1']);
+export const ROOF_RULE=Object.freeze({home:8,guard:3.4,seen:5.2,objective:2.5,walk:[4,11]}),ROOF_NOISE=5.5,ROOF_AP=3;
 const homes=new WeakMap(),chosen=new WeakMap(),found=new WeakMap();
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),spot=(x,y)=>({x:x+.5,y:y+.5});
 // Some nights begin where they begin.
@@ -39,7 +43,20 @@ export function entryPoints(sim,rooms=[]){
  };
  const picked=[],front=roomName([...rooms].sort((a,b)=>dist(a,home[0])-dist(b,home[0]))[0]?.text);
  for(const rule of ENTRY_RULES)for(const e of search(rule))if(picked.length<ENTRY_MOST&&picked.every(o=>dist(o,e)>=ENTRY_APART&&o.room!==e.room)&&e.room!==front)picked.push(Object.freeze(e));
+ const roof=skylight({sim,home,near,walk,people,eyes,rooms,picked});if(roof)picked.push(roof);
  found.set(sim,Object.freeze(picked));return found.get(sim);
+}
+function skylight({sim,home,near,walk,people,eyes,rooms,picked}){
+ if(NO_ROOF.has(sim.scenario))return null;
+ // No use climbing for what a window already gives.
+ const r=ROOF_RULE,most=Math.min(r.walk[1],...picked.map(e=>(walk.get(Math.floor(e.x)+','+Math.floor(e.y))??99)-1)),out=[],clear=(x,y)=>sim.cell(x,y)!=='#'&&!sim.doorAt(x,y)&&near.has(x+','+y)&&!sim.openAt?.(x,y)&&sim.clearTravel(spot(x,y),spot(x,y))&&people.every(p=>dist(p,spot(x,y))>=r.guard&&(dist(p,spot(x,y))>r.seen||!sim.sight(p,spot(x,y))))&&eyes.every(c=>dist(c,spot(x,y))>(c.range??4)+.5||!sim.sight(c,spot(x,y)));
+ for(let y=1;y<sim.h-1;y++)for(let x=1;x<sim.w-1;x++){
+  const p=spot(x,y),far=walk.get(x+','+y)??99;if(far<r.walk[0]||far>most||dist(p,home[0])<r.home||dist(p,sim.objective)<r.objective||picked.some(e=>dist(e,p)<3)||!clear(x,y))continue;
+  const mate=[[1,0],[0,1],[-1,0],[0,-1]].map(([u,v])=>[x+u,y+v]).find(([u,v])=>clear(u,v)&&sim.clearTravel(p,spot(u,v)));if(!mate)continue;
+  const room=[...rooms].filter(q=>sim.sight(p,q)||dist(p,q)<2).sort((a,b)=>dist(a,p)-dist(b,p))[0]??[...rooms].sort((a,b)=>dist(a,p)-dist(b,p))[0];
+  out.push({id:'roof-'+x+'-'+y,roof:true,x:p.x,y:p.y,spots:[p,spot(...mate)],room:roomName(room?.text),score:Math.min(8,dist(p,home[0]))*.4-far+Math.min(6,...people.map(q=>dist(q,p)))*.5});
+ }
+ return out.length?Object.freeze(out.sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id))[0]):null;
 }
 export const entryOf=sim=>chosen.get(sim)??null;
 export const entryWord=sim=>OPEN_COUNTRY.has(sim.scenario)?'Campo a través':sim.scenario==='night-train-v1'?'Ventanilla':'Ventana';
@@ -47,5 +64,6 @@ export const entryWord=sim=>OPEN_COUNTRY.has(sim.scenario)?'Campo a través':sim
 export function chooseEntry(sim,id,rooms=[]){
  const list=entryPoints(sim,rooms),entry=id===null?null:list.find(e=>e.id===id);if(entry===undefined||!homes.has(sim)||!sim.canConfigureArmory())return false;
  const spots=entry?.spots??homes.get(sim);sim.state.agents.forEach((a,i)=>{Object.assign(a,spots[i]);delete a.plannedWaypoint;a.route=[];});
+ if(entry?.roof)sim.state.roof={noise:ROOF_NOISE,ap:ROOF_AP};else delete sim.state.roof;
  if(entry)chosen.set(sim,entry);else chosen.delete(sim);return true;
 }

@@ -22,7 +22,7 @@ import {configureAccessory,equipmentSlotLabel} from './accessoryLoadout.js';
 import {alertDifficultyFactor,deploymentReserve,extractionRemaining} from './difficulty.js';
 import {intelAvailable,intelWindowNotice,extendIntelWindow,startIntelWindowOnPrimary} from './intelWindow.js';
 import {activePowerEvent,powerEventNotice,startPowerEventOnIntel} from './ambientEvent.js';
-import {RUMMAGE_REACH,createDrawers,drawerPiece,findName,noteText,validDrawers} from './rummage.js';
+import {RUMMAGE_REACH,SAME_MESS,TIDY_AP,createDrawers,drawerPiece,findName,noteText,validDrawers} from './rummage.js';
 import {DOZE_SIGHT,advanceNight,dozes,nightHush} from './nightEvents.js';
 import {advanceBreaks,breakHearing,breakSight,onBreak} from './guardBreaks.js';
 import {skyHush} from './weather.js';
@@ -874,17 +874,18 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   notify(a.name+': '+(found?found+(c.item==='pendrive'?'. Rutas de patrulla en el plano.':'.'):'no lleva nada útil.'));return true;
  }
  // Going through the furniture: one look each, and a forced safe is heard.
- function previewRummage(index=state.selected,target=null){
+ function previewRummage(index=state.selected,target=null,tidy=false){
   const a=state.agents[index];if(!turnMode||!a||a.hp<=0||!state.drawers)return null;
   const reach=d=>dist(d,a)<=RUMMAGE_REACH,i=target??state.drawers.map((d,n)=>n).filter(n=>!state.drawers[n].open&&reach(state.drawers[n])).sort((p,q)=>dist(state.drawers[p],a)-dist(state.drawers[q],a))[0]??-1;
-  const d=state.drawers[i],piece=drawerPiece(d);if(!piece)return null;
-  const reason=state.phase!=='active'?'inactive':d.open?'looted':!reach(d)?'none':a.hidden!=null||a.hack||a.dragging!=null||a.carrying!=null?'busy':!ready()?'phase':a.ap<piece.ap?'budget':null;
-  return {ok:reason===null,reason,ap:piece.ap,drawer:i,name:piece.name,noise:piece.noise??0};
+  const d=state.drawers[i],piece=drawerPiece(d);if(!piece||tidy&&piece.noise)return null;
+  const price=piece.ap+(tidy?TIDY_AP:0);
+  const reason=state.phase!=='active'?'inactive':d.open?'looted':!reach(d)?'none':a.hidden!=null||a.hack||a.dragging!=null||a.carrying!=null?'busy':!ready()?'phase':a.ap<price?'budget':null;
+  return {ok:reason===null,reason,ap:price,drawer:i,name:piece.name,noise:piece.noise??0};
  }
- function rummage(index=state.selected,target=null){
-  const plan=previewRummage(index,target);if(!plan?.ok)return false;
+ function rummage(index=state.selected,target=null,tidy=false){
+  const plan=previewRummage(index,target,tidy);if(!plan?.ok)return false;
   const a=state.agents[index],d=state.drawers[plan.drawer];if(!spend(a,plan.ap))return false;
-  d.open=true;leavePrint(state,a,'drawer:'+plan.drawer);clearHold(a);a.route=[];a.waypoints=[];a.target=null;a.angle=Math.atan2(d.y-a.y,d.x-a.x);
+  d.open=true;if(!tidy)d.front={x:a.x,y:a.y};leavePrint(state,a,'drawer:'+plan.drawer);clearHold(a);a.route=[];a.waypoints=[];a.target=null;a.angle=Math.atan2(d.y-a.y,d.x-a.x);
   if(plan.noise)emitNoise(d,plan.noise,'rummage');
   if(d.find==='keycard')state.keycards++;
   if(d.find==='routes')state.security.patrolsRevealed=true;
@@ -2182,7 +2183,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
     if(!state.lockdown&&state.security.alarms.some(p=>!p.hacked))triggerLockdown(held);
    }
    const target=state.agents.filter(a=>sees(g,a)).sort((a,b)=>dist(g,a)-dist(g,b))[0];
-   if(body&&!target){g.mode="investigate";g.searchTime=BODY_SEARCH;g.lastSeen={x:body.x,y:body.y};g.route=path(g,g.lastSeen)||[];continue;}
+   if(body&&!target){g.why='body';g.mode="investigate";g.searchTime=BODY_SEARCH;g.lastSeen={x:body.x,y:body.y};g.route=path(g,g.lastSeen)||[];continue;}
    // Visible physical camera damage is evidence, unlike a silent hack,
    // temporary interference or a local loss of power. Do not divert busy guards.
    if(!body&&!target&&g.mode==='patrol'){
@@ -2191,7 +2192,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
      const route=path(g,camera);if(!route?.length)continue;
      camera.damageNoticed=true;state.warningEvents++;
      g.mode='investigate';g.searchTime=BODY_SEARCH;g.lastSeen={x:camera.x,y:camera.y};g.route=route;g.checked=null;
-     notify('Un vigilante descubre una cámara destruida y va a revisar la zona.');
+     g.why='camera';notify('Un vigilante descubre una cámara destruida y va a revisar la zona.');
      break;
     }
     if(g.mode==='investigate')continue;
@@ -2202,8 +2203,17 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    // A door an operative left open catches a patrolling guard's eye: it walks
    // over, looks around and closes it on the way out.
    const ajar=!body&&!target&&!cloud&&g.mode==="patrol"?[...doors.values()].find(d=>d.open&&d.openedBy==='op'&&!d.noticed&&inView(g,center(d.x,d.y),BODY_SIGHT)):null;
-   if(ajar){ajar.noticed=true;g.closeDoor=key(ajar.x,ajar.y);g.mode="investigate";g.searchTime=NOISE_SEARCH;g.lastSeen=center(ajar.x,ajar.y);g.route=path(g,g.lastSeen)||[];notify("Un vigilante ve una puerta abierta y va a revisarla.");continue;}
-   if(cloud){cloud.noticed=true;g.mode="investigate";g.searchTime=NOISE_SEARCH;g.lastSeen={x:cloud.x,y:cloud.y};g.route=path(g,g.lastSeen)||[];notify("Un vigilante ve humo y se acerca a revisar.");continue;}
+   if(ajar){ajar.noticed=true;g.closeDoor=key(ajar.x,ajar.y);g.mode="investigate";g.searchTime=NOISE_SEARCH;g.lastSeen=center(ajar.x,ajar.y);g.route=path(g,g.lastSeen)||[];notify("Un vigilante ve una puerta abierta y va a revisarla.");g.why='door';continue;}
+   // Somebody has been through the drawers. All that lies together is one find,
+   // and a forced safe leaves no doubt about who came.
+   const mess=!body&&!target&&!cloud&&g.mode==='patrol'&&!g.dog&&!g.dozing?(state.drawers??[]).find(d=>d.open&&d.front&&!d.noticed&&inView(g,d.front,BODY_SIGHT)&&clearSight(g,d.front)):null;
+   if(mess){
+    for(const d of state.drawers)if(d.open&&dist(d,mess)<=SAME_MESS)d.noticed=true;
+    const forced=!!drawerPiece(mess).noise;if(forced)g.alerted=true;state.warningEvents++;g.why=forced?'safe':'drawer';
+    g.mode='investigate';g.searchTime=NOISE_SEARCH;g.lastSeen={...mess.front};g.route=path(g,g.lastSeen)||[];g.checked=null;
+    notify(forced?'Un vigilante ve la caja fuerte forzada.':'Un vigilante ve que han registrado '+drawerPiece(mess).name+'.');continue;
+   }
+   if(cloud){cloud.noticed=true;g.mode="investigate";g.searchTime=NOISE_SEARCH;g.lastSeen={x:cloud.x,y:cloud.y};g.route=path(g,g.lastSeen)||[];notify("Un vigilante ve humo y se acerca a revisar.");g.why='smoke';continue;}
    if(target){
     if(g.mode!=="suspect"){state.warningEvents++;g.route=[];}
     g.mode="suspect";g.lastSeen={x:target.x,y:target.y};g.searchTime=0;
@@ -2228,7 +2238,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
     if(g.route.length){move(g,(1.55)*paceFactor(g),dt);continue;}
     g.searchTime-=dt;
     if(g.searchTime>0){g.angle+=dt*1.8;continue;}
-    g.mode="patrol";g.route=[];g.lastSeen=null;g.checked=null;
+    g.mode="patrol";g.route=[];g.lastSeen=null;g.checked=null;delete g.why;
    }
    if(turnMode&&onBreak(g)){g.route=[];const mate=state.guards[g.break.with];if(mate)g.angle=Math.atan2(mate.y-g.y,mate.x-g.x);continue;}
    if(!g.route.length){g.route=path(g,center(...g.points[g.index]))||[];g.index=(g.index+1)%g.points.length;}

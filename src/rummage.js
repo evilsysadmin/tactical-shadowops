@@ -2,6 +2,9 @@ import {VALUABLES} from './valuables.js';
 // Drawers, lockers and tool chests: what people leave at work. Dealt when the
 // crew deploys, so loading the night again never deals better ones. Most hold
 // little; now and then there is something that changes the plan.
+// Putting everything back as it was takes one more point; otherwise whoever passes
+// by and sees it knows that somebody has been there.
+export const TIDY_AP=1,SAME_MESS=3.5;
 export const RUMMAGE_REACH=1.25,MAX_DRAWER_CASH=90;
 // Cash as [least, most]; the numbers are chances out of a hundred.
 const PIECES=Object.freeze({
@@ -48,4 +51,4 @@ export function findPops(d,now){
 }
 export const drawerCash=state=>opened(state).reduce((n,d)=>n+(Number.isSafeInteger(d.cash)&&d.cash>0?Math.min(d.cash,drawerPiece(d).cash[1]):0),0);
 export const drawerValuables=state=>opened(state).flatMap(d=>Object.hasOwn(VALUABLES,d.find??'')?[d.find]:[]);
-export const validDrawers=(list,expected)=>Array.isArray(list)&&list.length===expected?.length&&list.every((d,i)=>d?.x===expected[i].x&&d.y===expected[i].y&&d.frame===expected[i].frame&&typeof d.open==='boolean'&&(d.cash===undefined||Number.isSafeInteger(d.cash)&&d.cash>=0)&&(d.find===undefined||Object.hasOwn(FINDS,d.find)));
+export const validDrawers=(list,expected)=>Array.isArray(list)&&list.length===expected?.length&&list.every((d,i)=>d?.x===expected[i].x&&d.y===expected[i].y&&d.frame===expected[i].frame&&typeof d.open==='boolean'&&(d.cash===undefined||Number.isSafeInteger(d.cash)&&d.cash>=0)&&(d.find===undefined||Object.hasOwn(FINDS,d.find))&&(d.front===undefined||Number.isFinite(d.front?.x)&&Number.isFinite(d.front.y)));

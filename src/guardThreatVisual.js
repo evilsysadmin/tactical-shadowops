@@ -25,6 +25,7 @@ export function guardIntent(guard,round){
  if(!(guard?.hp>0)||guard.dog)return '';
  if(guard.alarmRun)return 'Va al panel de alarma';
  if(guard.fleeing!=null)return 'Busca refuerzos';
+ if(guard.watch)return 'Espera a que os mováis';
  if(guard.stalk)return guard.stalk.wait?'Espera al acecho':'Busca el costado';
  if(guard.supportRound!=null&&guard.supportRound>=round-1)return 'Cubre a sus compañeros';
  if(guard.flank?.round>=round-1)return 'Se recoloca para flanquear';

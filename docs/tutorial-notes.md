@@ -67,3 +67,9 @@ cosa, no por sistemas, y ninguno adelanta tramas, nombres ni requisitos.
    enseñar el derribo antes que el disparo.
 4. El segundo encargo fácil no siempre existe: si falla, el juego debe ofrecer
    uno pequeño para levantarse. Lo hace, y se nota poco.
+
+## Qué hay ya en el juego
+
+`src/firstNight.js`: lecciones en el campo (mover, cambiar, acabar turno,
+agacharse, derribo, cuerpo, puerta, encasquillada, disparar, salida) y avisos en
+la guarida y el briefing. Solo en partida nueva y durante los tres primeros golpes.

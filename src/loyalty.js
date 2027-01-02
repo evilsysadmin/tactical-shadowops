@@ -64,6 +64,7 @@ const fallen=(record,id)=>(record?.companyCheckpoint?.roster?.fallen??[]).some(m
 export const turncoats=record=>Object.entries(record?.loyalty??{}).filter(([id,r])=>r.rival&&record.mercenary?.faces?.[exFace(id)]?.end!=='dead').map(([id,r])=>({id,name:aliasOf(id),run:r.gone}));
 // Somebody who knows how the crew works, on the other side tonight.
 export function turncoatTonight(record,run){
+ if(record?.mercenary?.closed?.['rook-on-time']?.success)return null;
  const list=turncoats(record).filter(t=>run-t.run>=TURNCOAT.after&&!(run-(record.mercenary?.faces?.[exFace(t.id)]?.run??-9)<TURNCOAT.after)),roll=mix('ex|'+run);
  return list.length&&roll%100<TURNCOAT.chance?exFace(list[(roll>>>8)%list.length].id):null;
 }

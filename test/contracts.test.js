@@ -33,3 +33,8 @@ test('contracts require successful extraction and their actual conditions',()=>{
  const actual=makeOperation(0);actual.state.phase='won';
  assert.equal(contractOutcome(actual,missionReport(actual.state)).fulfilled,true);
 });
+test('a job about putting people down never asks for clean hands on the side',async()=>{
+ const {wantsHarm}=await import('../src/contracts.js'),{SIDE_JOBS}=await import('../src/mercenarySideJobs.js');
+ assert.ok(SIDE_JOBS.filter(j=>j.showdown||j.requiresNeutralized).every(wantsHarm));assert.ok(!wantsHarm(null)&&!wantsHarm(SIDE_JOBS.find(j=>j.id==='rook-docks')));
+ for(let code=1000;code<1060;code++)assert.ok(!['pacifist','silent-extraction'].includes(missionContract({...fake(code),rough:true}).id));
+});

@@ -9,7 +9,16 @@ export const RIVALS=Object.freeze({name:'Los Puntuales',ids:Object.freeze(['mirl
 const SIGN=Object.freeze({mirlo:'mirlo',salitre:'salitre'});
 const mix=text=>{let h=2166136261;for(const ch of text)h=Math.imul(h^ch.charCodeAt(0),16777619);h=Math.imul(h^(h>>>15),0x5bd1e995);return (h^(h>>>13))>>>0;};
 const faces=record=>record?.mercenary?.faces??{},dead=(record,id)=>faces(record)[id]?.end==='dead';
-export const rivalsLeft=record=>RIVALS.ids.filter(id=>!dead(record,id));
+// One night they stop leaving notes and name a place. It happens once: whoever
+// loses it stops getting up early for other people's work.
+export const DUEL=Object.freeze({id:'rook-on-time',from:45});
+export const duelWon=record=>record?.mercenary?.closed?.[DUEL.id]?.success===true;
+const alive=record=>RIVALS.ids.filter(id=>!dead(record,id));
+export const rivalsLeft=record=>duelWon(record)?[]:alive(record);
+// They only bother with people they have looked in the eye, and who count.
+export const duelReady=record=>!duelWon(record)&&alive(record).length>0&&(record?.mercenary?.reputation??0)>=DUEL.from&&RIVALS.ids.some(id=>faces(record)[id]);
+// Everybody they can bring, which may include somebody who used to eat here.
+export const duelTonight=(record,job)=>job?.id!==DUEL.id?[]:[...alive(record),...turncoats(record).slice(0,1).map(t=>'ex-'+String(t.id).replace(/^merc-/,''))];
 // The crew only knows of them once they have been beaten to something.
 export const rivalsKnown=record=>!!(record?.rush?.gone?.length||turncoats(record).length||RIVALS.ids.some(id=>faces(record)[id]));
 export const whoElse=record=>rivalsKnown(record)&&rivalsLeft(record).length?RIVALS.name:'otra gente';
@@ -31,7 +40,7 @@ const ALONE=Object.freeze({mirlo:'Salitre no va a volver a escribir. No tengo na
 // What they have written, oldest first. Each line stands for something that
 // really happened, so the thread can be read again and never changes.
 export function rivalMessages(record,titleOf=()=>null){
- const out=[],left=rivalsLeft(record);
+ const out=[],left=alive(record),last=Math.max(0,...RIVALS.ids.map(id=>faces(record)[id]?.run??0));
  for(const g of record?.rush?.gone??[]){
   const title=titleOf(g.id),roll=mix(g.id+'|'+g.run),from=RIVALS.ids[roll%2];if(!title||faces(record)[from]?.end==='dead'&&faces(record)[from].run<=g.run)continue;
   out.push({from:SIGN[from],run:g.run,text:TOOK[from][(roll>>>4)%TOOK[from].length].replace('{t}',title)});
@@ -42,5 +51,7 @@ export function rivalMessages(record,titleOf=()=>null){
   else if(met.end==='dead'&&left.length===1)out.push({from:SIGN[left[0]],run:met.run+.5,text:ALONE[left[0]]});
  }
  for(const t of turncoats(record))if(left.length)out.push({from:SIGN[left[0]],run:t.run,text:t.name+' ya está con nosotros. Dice que aquí se cobra a su hora. Le hemos puesto silla.'});
+ if(duelReady(record))out.push({from:SIGN[left[0]],run:last+.7,text:left.length>1?'Nos cansa llegar siempre los primeros y que no haya nadie a quien contárselo. Rook tiene la dirección. Sed puntuales.':'Esto se arregla en persona. Rook tiene la dirección. Sed puntuales.'});
+ if(duelWon(record)&&left.length)out.push({from:SIGN[left[0]],run:record.mercenary.closed[DUEL.id].run+.6,text:'De acuerdo. El despertador, para vosotros. Nosotros vamos a dormir hasta las once.'});
  return out.sort((a,b)=>a.run-b.run);
 }

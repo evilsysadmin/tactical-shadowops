@@ -3,7 +3,7 @@ import {planWalker} from './missionPlan.js';
 import {weaponDefinition} from './loadout.js';
 import {normalizeBlamed} from './framing.js';
 import {hunterTonight} from './bounty.js';
-import {rivalTonight} from './rivalCrew.js';
+import {duelTonight,rivalTonight} from './rivalCrew.js';
 // People with a name. Now and then one of them is on duty where the crew has
 // been sent, and nobody warned them. Whoever walks away remembers it; whoever
 // dies does not come back. A few are paid to find the crew, and only turn up
@@ -56,6 +56,12 @@ export function faceTonight(record,job,run){
  const face=angry??(draw(run,4)%100<FACE_CHANCE?pick(free(job.tier==='street'||job.crew==='bikers'?'street':'paid'),5):null);
  return face?{id:face.id,last:known[face.id]?.end??null}:null;
 }
+// Everybody with a name who is there tonight: one at most, except the night
+// Los Puntuales have asked for.
+export function facesTonight(record,job,run){
+ const duel=duelTonight(record,job);if(!duel.length){const one=faceTonight(record,job,run);return one?[one]:[];}
+ const known=normalizeFaces(record.mercenary?.faces,record.settled);return duel.filter(faceById).map(id=>({id,last:known[id]?.end??null,duel:true}));
+}
 // Takes the place of one of those on duty, never of the man the job is about.
 export function plantFace(state,tonight){
  const face=faceById(tonight?.id);if(!face)return null;
@@ -67,7 +73,7 @@ export function plantFace(state,tonight){
  delete holder.inventory.weaponMarkings;delete holder.steel;
  const slots=Object.fromEntries(Object.entries(holder.bodySlots?.equipment??{}).filter(([k])=>!k.startsWith('weapons:')));
  holder.bodySlots={...holder.bodySlots,equipment:{...slots,['weapons:'+face.gun]:weapon.category==='pistols'?'holster':'hands'}};
- holder.face={id:face.id,...(tonight.last?{last:tonight.last}:{}),...(seeksOut(face)?{hunter:true}:{})};
+ holder.face={id:face.id,...(tonight.last?{last:tonight.last}:{}),...(seeksOut(face)?{hunter:true}:{}),...(tonight.duel?{duel:true}:{})};
  if(tonight.arrives){holder.face.arrives=HUNTER_ARRIVES;holder.outside=true;Object.assign(holder,{x:.5,y:.5,points:[[0,0]],index:0,route:[]});}
  return holder;
 }
@@ -84,7 +90,13 @@ export function faceOutcome(state){
  const g=(state?.guards??[]).find(o=>o.face);if(!g||!faceById(g.face.id))return null;
  const end=g.dead?'dead':g.hp<=0?'down':g.engaged||g.alerted||g.mode==='combat'?'up':null;return end?{id:g.face.id,end}:null;
 }
+// The night of the appointment there are several, and what matters is who stands.
+export function duelOutcome(state){
+ const all=(state?.guards??[]).filter(g=>g.face?.duel&&faceById(g.face.id));if(!all.length)return null;
+ return {up:all.filter(g=>g.hp>0).length,of:all.length,faces:all.map(g=>({id:g.face.id,end:g.dead?'dead':g.hp<=0?'down':'up'}))};
+}
 export function rememberFaces(raw,report,run){
- const known=normalizeFaces(raw,run),met=report?.face;return faceById(met?.id)&&ENDS.includes(met.end)?{...known,[met.id]:{run,end:met.end}}:known;
+ const known=normalizeFaces(raw,run);for(const met of [report?.face,...(Array.isArray(report?.duel?.faces)?report.duel.faces.slice(0,4):[])])if(faceById(met?.id)&&ENDS.includes(met.end))known[met.id]={run,end:met.end};
+ return known;
 }
 export const FACE_WORDS=Object.freeze({dead:'No volverá',down:'Fuera de combate · Se acordará',up:'Sigue en pie · Os ha visto'});

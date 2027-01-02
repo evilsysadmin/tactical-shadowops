@@ -90,8 +90,9 @@ export function pressEdition({front,inside=[]},jobOf=()=>null){
 }
 // What can be read from here: the papers of this town, the new one apart. One
 // bought weeks ago in another town waits until the crew goes back there.
-export function papersIn(days,city){
- const here=days.filter(d=>d.city===city),last=here[0],newest=last?[last.front,...last.inside].reduce((a,b)=>b.run>a.run?b:a):null,fresh=newest&&!newest.read?last:null;
+// Nobody reads tomorrow's paper today: it is there once its day has come.
+export function papersIn(days,city,now=null){
+ const here=days.filter(d=>d.city===city&&(!now||!DAY.test(d.at??'')||d.at<=now)),last=here[0],newest=last?[last.front,...last.inside].reduce((a,b)=>b.run>a.run?b:a):null,fresh=newest&&!newest.read?last:null;
  return {fresh,old:fresh?here.slice(1):here};
 }
 // The paper is thrown away once read; what the street saw is not.

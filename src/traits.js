@@ -4,7 +4,7 @@
 const trait=(id,name,story,good,bad,pro,con)=>Object.freeze({id,name,story,change:Object.freeze({...good,...bad}),pro,con});
 export const TRAITS=Object.freeze([
  trait('lynx','Ojo de lince','Tirador de competición. Las peleas, de lejos.',{marksmanship:12},{melee:-12},'Mejor puntería','Flojo cuerpo a cuerpo'),
- trait('brute','Mala bestia','Portero de discoteca. La puerta era él.',{strength:10,melee:10},{stealth:-15},'Pega y derriba mejor','Se le oye venir'),
+ trait('brute','Mala bestia','Portero de discoteca. Nadie entraba sin permiso.',{strength:10,melee:10},{stealth:-15},'Pega y derriba mejor','Se le oye venir'),
  trait('shadow','Sombra','Años entrando en casas ajenas sin despertar a nadie.',{stealth:15},{resistance:-14},'Cuesta más verle y oírle','Aguanta menos'),
  trait('surgeon','Manos de cirujano','Le quitaron la licencia, no el pulso.',{medicine:20},{marksmanship:-8},'Cura y reanima mejor','Peor puntería'),
  trait('restless','Culo inquieto','No sabe esperar. Ni callado.',{speed:12},{stealth:-10},'Actúa antes que nadie','Hace más ruido'),

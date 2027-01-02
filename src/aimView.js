@@ -22,7 +22,7 @@ export function figureImage(source,cell,doc=document){
   if(x1<x0)return null;
   const w=x1-x0+1,h=y1-y0+1,out=doc.createElement('canvas');out.width=w*2;out.height=h*2;
   const to=out.getContext('2d');to.imageSmoothingQuality='high';to.drawImage(canvas,x0,y0,w,h,0,0,w*2,h*2);
-  return {url:out.toDataURL(),ratio:w/h};
+  return {url:out.toDataURL(),ratio:w/h,box:{x:x0/cell.w,y:y0/cell.h,w:w/cell.w,h:h/cell.h}};
  }catch{return null;}
 }
 export function aimHint(plan,{unknown=false,disrupted=false}={}){
@@ -84,14 +84,21 @@ export function createAimView(doc=document){
  dialog.addEventListener('click',e=>{if(e.target===dialog||e.target===stage)dialog.close();});
  dialog.addEventListener('contextmenu',e=>{e.preventDefault();dialog.close();});
  dialog.addEventListener('close',()=>{now=null;});
- return {dialog,open({art=null,at=null,...shot}){
-  now=shot;zone='torso';measured=null;
+ return {dialog,repaint(art){if(now&&art)for(const layer of [body,...parts])layer.style.backgroundImage='url('+art.url+')';},open({art=null,at=null,over=null,flip=false,...shot}){
+  now=shot;dialog.classList.toggle('on-field',!!over);figure.style.width=over?over.w+'px':'';figure.style.height=over?over.h+'px':'';for(const layer of [body,...parts])layer.style.transform=flip?'scaleX(-1)':'';zone='torso';measured=null;
   figure.classList.toggle('bare',!art);figure.style.aspectRatio=String(art?.ratio??.42);
   for(const layer of [body,...parts])layer.style.backgroundImage=art?'url('+art.url+')':'';
   render();dialog.classList.remove('above');dialog.showModal();
   if(at){
    const view=doc.defaultView,place=aimPlace(at,{width:dialog.offsetWidth,height:dialog.offsetHeight,foot:$('footer').offsetHeight},{width:view.innerWidth,height:view.innerHeight});
    dialog.classList.toggle('above',place.above);dialog.style.left=place.left+'px';dialog.style.top=place.top+'px';
-  }$('form button').blur();
+  }
+  // On the field the figure is the rival itself: everything hangs from where he stands.
+  if(over){
+   const view=doc.defaultView,foot=$('footer').offsetHeight,above=over.y+over.h+foot+12>view.innerHeight,pad=6;dialog.classList.toggle('above',above);
+   dialog.style.left=Math.round(over.x+over.w/2-dialog.offsetWidth/2)+'px';dialog.style.top=Math.round(above?over.y-pad-foot:over.y-pad)+'px';
+   dialog.style.setProperty('--ax',Math.round(over.x+over.w/2)+'px');dialog.style.setProperty('--ay',Math.round(over.y+over.h/2)+'px');
+  }
+  $('form button').blur();
  }};
 }

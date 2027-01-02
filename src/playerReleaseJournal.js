@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'field-aim',kind:'improvement',text:'Apuntar ya no abre otra imagen: la cámara se acerca y eliges dónde darle sobre el propio rival. Al señalarlo ves acierto y daño encima de él.'},
  {id:'rising-penalties',kind:'new',text:'Lo que os pesa en combate sube sobre la cabeza de cada uno: retroceso, brazo herido, distancia, cobertura. Con su cifra, al ocurrir y al apuntar.'},
  {id:'hush-key',kind:'improvement',text:'Cuando el hombre al que os lleváis vivo se pone a gritar, la tecla T y su botón lo duermen otra vez, sin buscarlo en el menú.'},
  {id:'distant-sounds',kind:'new',text:'Mientras todo está en calma, a veces se oye la noche de fuera: un perro, un tren de mercancías, la tele de alguien. Suena una vez y se calla.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'wrecked-gun-advice',kind:'new',text:'Vega y Echo avisan si tenéis un arma ideal para el trabajo pero hecha polvo. Y Rook estrena cara.'},
  {id:'calm-field',kind:'improvement',text:'La sombra de lo que no veis es suave, los daños ya no se pisan y el juego pinta menos cuando nada se mueve: el portátil se calienta menos.'},
  {id:'demands-in-sight',kind:'fix',text:'Lo que pide el cliente para pagar sale en el briefing y se va contando durante la misión. Las balas de cada uno son las que hay de verdad.'},
- {id:'career-pays',kind:'improvement',text:'Los encargos dejan de regalar ópticas y cargadores caros. Los papeles opcionales se cobran aparte y a una cuadrilla sin nombre no le ponen matones de más.'},
 ]);

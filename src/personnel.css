@@ -62,4 +62,6 @@
 #personnel-archive .personnel-contact[open] .personnel-photo{width:112px;height:112px}
 #personnel-archive .personnel-file:not(.personnel-contact)>.personnel-photo{width:88px;height:88px}
 #personnel-fallen .personnel-photo{filter:grayscale(1) brightness(.8)}
-.personnel-mood{font-style:italic;color:#e6cf9a;}.personnel-mood:is([data-trust='0'],[data-trust='1'],[data-trust='2'],[data-trust='3']){color:#ff9d7e;}.personnel-gone .personnel-photo{filter:grayscale(1) brightness(.6);}
+#personnel-archive .personnel-mood{margin:2px 0;font-style:italic;font-weight:700;color:#4a3a1c;}#personnel-archive .personnel-mood:is([data-trust='0'],[data-trust='1'],[data-trust='2'],[data-trust='3']){color:#9c2414;}.personnel-gone .personnel-photo{filter:grayscale(1) brightness(.6);}
+#personnel-archive .personnel-companions summary{color:#3d5560;}
+#personnel-archive [data-share]{width:100%;margin:2px 0 6px;color:#f4e6c4;background:#3b2c17;border:1px solid #5d4524;}#personnel-archive [data-share]:disabled{opacity:1;color:#6b5936;background:none;border-style:dashed;}

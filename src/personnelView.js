@@ -94,19 +94,19 @@ export function createPersonnelView(el,read,actions){
   const url=portraitUrl(String(row.serviceId).replace(/^merc-/,''));let photo=null;
   if(url){photo=doc.createElement('img');photo.alt='';photo.src=url;photo.onerror=()=>photo.remove();}else photo=actions.photo?.(row.serviceId);
   if(photo){photo.className='personnel-photo';article.prepend(photo);}
-  if(identity.history){const history=doc.createElement('p');history.textContent=identity.history;article.append(history);}
-  if(fallen){const operation=doc.createElement('p');operation.textContent='Baja registrada en: '+row.operation;article.append(operation);}
   if(!fallen&&actions.share&&String(row.serviceId).startsWith('merc-')){
    const wallet=read().wallet,quote=shareQuote(wallet,row.serviceId),mood=doc.createElement('p'),name=identity.name;
    mood.className='personnel-mood';mood.dataset.trust=String(trustOf(wallet,row.serviceId));mood.append(moodWords(wallet,row.serviceId));
    if(hasLeft(wallet,row.serviceId)){article.classList.add('personnel-gone');stamp.textContent='YA NO ESTÁ';}
-   article.append(mood);
+   career.before(mood);
    if(!['rival','happy','unknown'].includes(quote.reason)){
     const give=doc.createElement('button');give.type='button';give.className='secondary';give.dataset.share=row.serviceId;give.disabled=!quote.ok;
     give.textContent=quote.reason==='shared'?'Ya tiene su parte':(quote.back?'Pedirle que vuelva':'Darle su parte')+' · '+quote.cost+' €';
-    give.onclick=()=>{const r=actions.share(row.serviceId,quote.cost);render(undefined,r.accepted?r.back?name+' ha vuelto':name+' se guarda el sobre':'No se ha podido pagar');};article.append(give);
+    give.onclick=()=>{const r=actions.share(row.serviceId,quote.cost);render(undefined,r.accepted?r.back?name+' ha vuelto':name+' se guarda el sobre':'No se ha podido pagar');};career.before(give);
    }
   }
+  if(identity.history){const history=doc.createElement('p');history.textContent=identity.history;article.append(history);}
+  if(fallen){const operation=doc.createElement('p');operation.textContent='Baja registrada en: '+row.operation;article.append(operation);}
   if(row.companions.length){
    const details=doc.createElement('details'),summary=doc.createElement('summary'),list=doc.createElement('div');
    details.className='personnel-companions';summary.textContent='Historial compartido · '+row.companions.length;
@@ -207,8 +207,8 @@ export function createPersonnelView(el,read,actions){
   active.replaceChildren();reserve.replaceChildren();fallen.replaceChildren();renderContacts(wallet,openContact);
   if(!archive){status.textContent='Registro de personal no disponible. Revisa el guardado.';}
   else{
-   const deployed=archive.active.filter(row=>!row.reserve),reserves=archive.active.filter(row=>row.reserve);
-   status.textContent=(message?message+' · ':'')+deployed.length+' en servicio · '+reserves.length+' en reserva · '+archive.fallen.length+' bajas registradas';
+   const deployed=archive.active.filter(row=>!row.reserve),reserves=archive.active.filter(row=>row.reserve);const here=reserves.filter(row=>!hasLeft(wallet,row.serviceId)).length;
+   status.textContent=(message?message+' · ':'')+deployed.length+' en servicio · '+here+' en reserva · '+archive.fallen.length+' bajas registradas';
    const renderGroup=(container,rows,empty,isFallen=false)=>{
     if(rows.length)container.append(...rows.map(row=>make(row,isFallen)));
     else{

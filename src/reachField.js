@@ -26,10 +26,21 @@ export function createReachField({now=()=>performance.now(),budget=BUDGET}={}){
   }
  };
 }
+// The floor stays in sight: a breath of colour inside, and a glow that gathers
+// along the rims, where the decision is.
+const GLOW=Object.freeze([[.3,.07],[.17,.1],[.07,.16]]);
+const SIDES=Object.freeze([[0,-1],[0,1],[-1,0],[1,0]]);
 export function paintReach(g,tiles,scale){
  g.clear();if(!tiles?.length)return;
- const {outer,inner}=reachRims(tiles),pad=1;
- for(const t of tiles){g.fillStyle(t.reserve?NEAR:FAR,t.reserve?.2:.19);g.fillRect(Math.floor(t.x)*scale+pad,Math.floor(t.y)*scale+pad,scale-pad*2,scale-pad*2);}
- g.lineStyle(2,NEAR,.55);for(const [a,b,c,d] of inner)g.lineBetween(a*scale,b*scale,c*scale,d*scale);
- for(const {line:[a,b,c,d],near} of outer){g.lineStyle(2,near?NEAR:FAR,.8);g.lineBetween(a*scale,b*scale,c*scale,d*scale);}
+ const {outer,inner}=reachRims(tiles),kind=new Map(tiles.map(t=>[id(t.x,t.y),!!t.reserve]));
+ for(const t of tiles){
+  const x=Math.floor(t.x),y=Math.floor(t.y),color=t.reserve?NEAR:FAR;
+  g.fillStyle(color,t.reserve?.06:.045);g.fillRect(x*scale,y*scale,scale,scale);
+  for(const [dx,dy] of SIDES){
+   const other=kind.get(id(x+dx,y+dy));if(other===!!t.reserve||other!==undefined&&!t.reserve)continue;
+   for(const [deep,alpha] of GLOW){const d=deep*scale;g.fillStyle(color,alpha);g.fillRect((x+(dx>0?1:0))*scale-(dx>0?d:0),(y+(dy>0?1:0))*scale-(dy>0?d:0),dx?d:scale,dy?d:scale);}
+  }
+ }
+ g.lineStyle(1.5,NEAR,.7);for(const [a,b,c,d] of inner)g.lineBetween(a*scale,b*scale,c*scale,d*scale);
+ for(const {line:[a,b,c,d],near} of outer){g.lineStyle(1.5,near?NEAR:FAR,.75);g.lineBetween(a*scale,b*scale,c*scale,d*scale);}
 }

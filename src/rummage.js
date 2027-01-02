@@ -49,6 +49,15 @@ export function findPops(d,now){
  if(!out.length)add('Nada','#aab2ad');
  return out;
 }
+// What was taken off somebody, one line each, the best first. A long list ends
+// in a count: nobody reads six lines in a second.
+const TAKEN={gun:'#ffd27a',card:'#a9dcff',care:'#9fe6a5',cash:'#9fe6a5',rounds:'#f3ead2'},TAKEN_LINES=4;
+export function takenPops(find,now){
+ const list=(find?.list??[]).filter(t=>t?.text),shown=list.length>TAKEN_LINES?list.slice(0,TAKEN_LINES-1):list,lines=shown.map(t=>({text:String(t.text).replace(/^./,c=>c.toUpperCase()),color:TAKEN[t.kind]??TAKEN.rounds}));
+ if(list.length>shown.length)lines.push({text:'y '+(list.length-shown.length)+' cosas más',color:'#aab2ad'});
+ if(!lines.length)lines.push({text:'Nada',color:'#aab2ad'});
+ return lines.map((l,i)=>({x:find.x-.5,y:find.y-.15,at:now+i*.22,order:i,critical:false,seconds:1.9,...l}));
+}
 export const drawerCash=state=>opened(state).reduce((n,d)=>n+(Number.isSafeInteger(d.cash)&&d.cash>0?Math.min(d.cash,drawerPiece(d).cash[1]):0),0);
 export const drawerValuables=state=>opened(state).flatMap(d=>Object.hasOwn(VALUABLES,d.find??'')?[d.find]:[]);
 export const validDrawers=(list,expected)=>Array.isArray(list)&&list.length===expected?.length&&list.every((d,i)=>d?.x===expected[i].x&&d.y===expected[i].y&&d.frame===expected[i].frame&&typeof d.open==='boolean'&&(d.cash===undefined||Number.isSafeInteger(d.cash)&&d.cash>=0)&&(d.find===undefined||Object.hasOwn(FINDS,d.find))&&(d.front===undefined||Number.isFinite(d.front?.x)&&Number.isFinite(d.front.y)));

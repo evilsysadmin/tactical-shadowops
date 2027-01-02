@@ -1,4 +1,5 @@
 import {floorKind} from './environment.js';
+import {builtCell} from './standingThings.js';
 import {WALL_ATLAS_KEY,wallStrip,wallStyle,wallTop} from './wallStyles.js';
 import {ENVIRONMENT_ATLAS_KEY,MATERIALS,atlasRect} from './environmentAtlas.js';
 // The same square plan seen slightly from the south: walls and furniture stand
@@ -10,10 +11,9 @@ const FLAT=new Set(['planter','barrels','motorbike','parkedCar','tyres','sandbag
 // Open country: the edge of the plan is the dark, not a wall around it.
 export const OPEN_COUNTRY=new Set(['coast-road-v1','smugglers-cove-v1','mountain-pass-v1']);
 const SHARP=2,MOST=4096;
-const isWall=(sim,x,y)=>x<0||y<0||x>=sim.w||y>=sim.h||sim.cell(x,y)==='#';
 // Only what somebody could look at: solid rock has no edges to draw.
 export function wallSquares(sim){
- const thin=new Set(sim.geometry.obstacles.filter(o=>o.kind==='partition').map(o=>Math.floor(o.x+o.w/2)+','+Math.floor(o.y+o.h/2))),open=(x,y)=>!isWall(sim,x,y),list=[];
+ const thin=new Set(sim.geometry.obstacles.filter(o=>o.kind==='partition').map(o=>Math.floor(o.x+o.w/2)+','+Math.floor(o.y+o.h/2))),cell=builtCell(sim),open=(x,y)=>x>=0&&y>=0&&x<sim.w&&y<sim.h&&cell(x,y)!=='#',list=[];
  for(let y=0;y<sim.h;y++)for(let x=0;x<sim.w;x++){
   if(open(x,y)||thin.has(x+','+y)||![-1,0,1].some(i=>[-1,0,1].some(j=>open(x+i,y+j))))continue;
   if(OPEN_COUNTRY.has(sim.scenario)&&(!x||!y||x===sim.w-1||y===sim.h-1)){list.push({x,y,edge:true});continue;}

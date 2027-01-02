@@ -135,7 +135,8 @@ export function drawInterior(g,sim,S,renderProp){
    }
   }
   // Built-in equipment sits within the existing wall footprint, never on an open tile.
-  if(p.mounted){g.fillStyle(0x182127);g.fillRect(bx+2,by+5,width-4,S-10);g.lineStyle(1,0x718087,.42);g.strokeRect(bx+2,by+5,width-4,S-10);}
+  // It stands on the floor: a soft shadow under it, not a box around it.
+  if(p.mounted)for(const [grow,alpha] of [[0,.2],[3,.24],[6,.3]]){g.fillStyle(0x05090c,alpha);g.fillRect(bx+2+grow,by+6+grow,width-2-grow*2,S-6-grow*2);}
   else{g.fillStyle(0x0c1418,.42);g.fillRect(bx+5,by+7,S-7,S-7);}
   const size=span>1?56:({desk:44,crate:38,cabinet:41,server:42,lowCabinet:37}[p.frame]||38);
   if(renderProp(p,size))continue;

@@ -3,6 +3,7 @@
 // a scenario id get Black Envelope.
 import {resolveLevel,zoneAt} from './levels.js';
 import {plainThreshold} from './wallStyles.js';
+import {builtCell} from './standingThings.js';
 import {bakeMaterialEnvironment,floorMaterial,wallMaterial,MATERIALS} from './environmentAtlas.js';
 export function floorKind(x,y,scenario){return zoneAt(resolveLevel(scenario),x,y);}
 export function tileNoise(x,y,salt=0){let n=Math.imul(x+19,374761393)^Math.imul(y+31,668265263)^Math.imul(salt+1,1274126177);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296;}
@@ -173,7 +174,7 @@ export function bakeEnvironment(scene,sim,S){
  }
 }
 export function drawEnvironment(g,sim,S,{materials=false}={}){
- const {w,h,cell}=sim,scenario=sim.level??sim.scenario;
+ const {w,h}=sim,cell=builtCell(sim),scenario=sim.level??sim.scenario;
  const partitions=new Map(sim.geometry.obstacles.filter(o=>o.kind==='partition').map(o=>[Math.floor(o.x)+','+Math.floor(o.y),o]));
  const hazards=new Set(materials?resolveLevel(scenario).interior.details.filter(p=>p.kind==='hazard').map(p=>p.x+','+p.y):[]);
  g.fillStyle(0x172127);g.fillRect(0,0,w*S,h*S);

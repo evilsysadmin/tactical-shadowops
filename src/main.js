@@ -142,6 +142,7 @@ import {mountHideoutDock,paintDockAvatar} from './hideoutDock.js';
 import {stampDeploymentTraits} from './deploymentTraits.js';
 import {barkFor,BARK_SECONDS,civilianBark} from './barks.js';
 import {spreadWords} from './fieldWords.js';
+import {builtCell} from './standingThings.js';
 import {casingSpot,keepScars,scarsOf} from './battleScars.js';
 import {STAIN,bodySign,breaths,stainDrops} from './bodySigns.js';
 import {guardThreatState,guardLook,guardIntent} from './guardThreatVisual.js';
@@ -540,7 +541,7 @@ function drawScars(){
  }
 }
 function popDamage(fresh){
- if(fresh?.length)scars.set(sim,keepScars(scars.get(sim)??[],scarsOf(fresh,(x,y)=>sim.cell(Math.floor(x),Math.floor(y))==='#')));
+ if(fresh?.length)scars.set(sim,keepScars(scars.get(sim)??[],scarsOf(fresh,(x,y)=>builtCell(sim)(Math.floor(x),Math.floor(y))==='#')));
  if(!premiumScene)return;
  for(const pop of stackPops([...damagePops(fresh,visualTime),...missPops(fresh,visualTime,shot=>shot.targetKind==='rescue'?sim.state.rescue:(shot.hostile?sim.state.agents:sim.state.guards)[shot.targetIndex])],pops))pops.push({...pop,node:premiumScene.add.text(0,0,pop.text,{fontFamily:'Depot Stencil,Impact,sans-serif',fontSize:pop.critical?'19px':pop.miss?'12px':'15px',color:pop.miss?'#c9cfca':pop.critical?'#ffd84d':pop.hostile?'#ff9a86':'#fff1cf',stroke:'#120c08',strokeThickness:4}).setOrigin(0,.5).setDepth(7).setAlpha(0)});
  while(pops.length>12)pops.shift().node.destroy();

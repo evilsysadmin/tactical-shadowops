@@ -16,6 +16,8 @@ export const knocksDown=(scatter,distance)=>scatter===true&&Number.isFinite(dist
 // lose far more, every single tile (SCATTER). The player asked for these figures.
 const DISTANCE_HIT=1.6;
 export const PAST_OPTIMUM=Object.freeze({tiles:2,damage:.1,hit:7});
+// Points of chance lost for standing further than the gun likes.
+export const farPenalty=(distance,optimal,scatter=false)=>Number.isFinite(distance)&&Number.isFinite(optimal)?Math.round(Math.max(0,distance-optimal)*(scatter?SCATTER.hitLoss:PAST_OPTIMUM.hit/PAST_OPTIMUM.tiles)):0;
 export function shotProfile({distance,optimal,handling=50,recoil=AVERAGE_RECOIL,skill=50,cover='none',crouched=false,aimed=false,round=0,modifier=0,scatter=false}){
  if(!Number.isFinite(distance)||distance<0||!Number.isFinite(optimal)||optimal<=0)return null;
  const h=Number.isFinite(handling)?clamp(handling,0,100):50;

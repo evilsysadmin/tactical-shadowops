@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'rising-penalties',kind:'new',text:'Lo que os pesa en combate sube sobre la cabeza de cada uno: retroceso, brazo herido, distancia, cobertura. Con su cifra, al ocurrir y al apuntar.'},
  {id:'hush-key',kind:'improvement',text:'Cuando el hombre al que os lleváis vivo se pone a gritar, la tecla T y su botón lo duermen otra vez, sin buscarlo en el menú.'},
  {id:'distant-sounds',kind:'new',text:'Mientras todo está en calma, a veces se oye la noche de fuera: un perro, un tren de mercancías, la tele de alguien. Suena una vez y se calla.'},
  {id:'crew-loyalty',kind:'new',text:'Los fichajes llevan la cuenta: si cobran tarde o vuelven heridos piden más, y un día se van. Podéis darles su parte. Hay quien acaba con la competencia.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'calm-field',kind:'improvement',text:'La sombra de lo que no veis es suave, los daños ya no se pisan y el juego pinta menos cuando nada se mueve: el portátil se calienta menos.'},
  {id:'demands-in-sight',kind:'fix',text:'Lo que pide el cliente para pagar sale en el briefing y se va contando durante la misión. Las balas de cada uno son las que hay de verdad.'},
  {id:'career-pays',kind:'improvement',text:'Los encargos dejan de regalar ópticas y cargadores caros. Los papeles opcionales se cobran aparte y a una cuadrilla sin nombre no le ponen matones de más.'},
- {id:'weather-counts',kind:'new',text:'El tiempo ya cuenta: con niebla se ve menos al raso, vosotros y ellos, y en la nieve cruje cada paso y las huellas se siguen.'},
 ]);

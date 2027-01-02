@@ -12,6 +12,7 @@ import {DOG} from './securityDog.js';
 import {openInfiltrationPlanner} from './infiltrationPlannerView.js';
 import {chooseEntry,entryOf,entryPoints,entryWord} from './entryPoints.js';
 import {renderEntryPicker} from './entryPicker.js';
+import {makeRises,riseSpot} from './risingConditions.js';
 import {crewTalk,startTalk} from './crewTalk.js';
 import './entryPicker.css';
 import {infiltrationEntryClear,applyInfiltrationPlan,pendingPlanWaypoint} from './infiltrationPlan.js';
@@ -527,6 +528,19 @@ function popDamage(fresh){
 function movePops(){
  pops=pops.filter(pop=>{const f=popFrame(pop,visualTime,reducedMotion.matches);if(f.done){pop.node.destroy();return false;}pop.node.setPosition(pop.x*S+24,pop.y*S+14-f.rise).setAlpha(f.alpha).setScale(f.scale);return true;});
 }
+// What weighs on each of them, rising over their heads (risingConditions.js).
+const rises=makeRises(),riseNodes=new Map();
+function moveRises(){
+ const s=sim.state,on=!!premiumScene&&!briefing&&s.phase==='active';if(!on)rises.reset();else rises.watch(s.agents,sim.aimCosts,visualTime);
+ const shown=new Set();
+ for(const f of rises.frame(visualTime,reducedMotion.matches)){
+  shown.add(f.rise);let node=riseNodes.get(f.rise);
+  if(!node){node=premiumScene.add.text(0,0,f.rise.text,{fontFamily:'Depot Stencil,Impact,sans-serif',fontSize:'14px',color:'#ffb27a',stroke:'#120c08',strokeThickness:4}).setOrigin(.5,1).setDepth(8);riseNodes.set(f.rise,node);}
+  const view=camera.worldView,px=el('game').clientWidth/view.width,spot=riseSpot({x:(f.rise.agent.x*S-view.x)*px,y:(f.rise.agent.y*S-view.y)*px,up:f.up,width:node.width*px,zoom:px,viewWidth:el('game').clientWidth});
+  node.setPosition(view.x+spot.x/px,view.y+spot.y/px).setAlpha(f.alpha).setScale(f.scale);
+ }
+ for(const [rise,node] of riseNodes)if(!shown.has(rise)){node.destroy();riseNodes.delete(rise);}
+}
 function feelSquadHits(fresh){
  const k=squadHitSeverity(fresh);if(!k||briefing)return;
  if(!reducedMotion.matches)camera?.shake(110+90*k,.0018+.0032*k);
@@ -909,7 +923,7 @@ function updateAttackPreview(index){
  clearPreview();
  if(!previewAvailable()||!squadObservesGuard(sim,sim.state.guards[index]))return null;
  const p=sim.previewAttack(index);if(!p)return null;
- attackPreview=p;const reach=strikePlan(index);p.strikeAp=reach?.ok?reach.ap:null;p.strikeChance=reach?.chance??null;const fists=brawlPlan(index);p.brawl=fists?.ok?fists:null;
+ attackPreview=p;{const s=sim.state,a=sim.selection()[0];if(a)rises.aim(a,index,s.turn?.round??0,sim.aimCosts(a),p,visualTime,{scatter:activeWeapon(a.loadout)?.category==='shotguns'});}const reach=strikePlan(index);p.strikeAp=reach?.ok?reach.ap:null;p.strikeChance=reach?.chance??null;const fists=brawlPlan(index);p.brawl=fists?.ok?fists:null;
  const node=el('move-preview');node.hidden=false;node.dataset.affordable=String(p.ok);node.dataset.attack=String(p.ok);
  const reason=attackBlockLabel(p.reason);
  const cover={none:'Sin cobertura',partial:'Cobertura parcial · menor probabilidad de impacto',full:'Cobertura total'}[p.cover];
@@ -2610,7 +2624,7 @@ function renderRescueFigure(target,base,overlay){
 function render(){fieldArt();ensureWalkArt(sim.state.agents);ensureIdleArt([...sim.state.agents,...sim.state.guards,...(sim.state.civilians??[])]);ensureAimArt(sim.state.agents);ensureSquadArt(sim.state.agents);refreshTerrainFog();renderObjectiveLabels();const s=sim.state,observed=new Set(observedGuards(sim));
  const sightClouds=smokeMode&&smokeAim?.ok?[...s.smokes,smokeAim]:s.smokes;
  const sightGeometry=smokeClippedGeometry(sim.geometry,sightClouds);
- movePops();prepareGaits();frameShots=[...combatFx.active(visualTime),...blowFx.active(visualTime)];gfx.clear();overlay.clear();drawSmoke(smokeGfx,s);const base=gfx;lightTheNight(s,sightGeometry);drawSky(s);
+ movePops();moveRises();prepareGaits();frameShots=[...combatFx.active(visualTime),...blowFx.active(visualTime)];gfx.clear();overlay.clear();drawSmoke(smokeGfx,s);const base=gfx;lightTheNight(s,sightGeometry);drawSky(s);
  drawVents(gfx,s);
  for(const d of sim.doors.values())drawDoor(gfx,d,sim.cell(d.x,d.y-1)==='#'&&sim.cell(d.x,d.y+1)==='#',S,sim.doorTime);
  refreshBeacon(beacon,sim,S);
@@ -2704,8 +2718,8 @@ window.addEventListener('keydown',e=>{
 // camera in flight.
 const stillField=()=>{
  if(briefing||selectingMission)return true;const s=sim.state;
- if(s.phase!=='active')return !pops.length;
- return (s.paused||s.mode==='turns'&&s.turn?.stage==='player')&&!pops.length&&!pulses.length&&!frameShots.length&&el('game').dataset.combatCameraMoving!=='true'&&!s.agents.some(a=>a.route?.length);
+ if(s.phase!=='active')return !pops.length&&!rises.count();
+ return (s.paused||s.mode==='turns'&&s.turn?.stage==='player')&&!pops.length&&!rises.count()&&!pulses.length&&!frameShots.length&&el('game').dataset.combatCameraMoving!=='true'&&!s.agents.some(a=>a.route?.length);
 };
 wakeOnInput(pacer);
 paceGame(new Phaser.Game({input:{keyboard:false},audio:{noAudio:true},type:Phaser.AUTO,parent:'game',width:W,height:H,backgroundColor:'#182127',scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:{preload(){preloadEnvironmentAtlas(this,import.meta.env.BASE_URL);preloadPaintedSet(this,scenario.id,import.meta.env.BASE_URL);if(sim.state.guards.some(g=>g.dog)&&spriteBase!=='off'){this.load.spritesheet('security-dog',assetUrl(import.meta.env.BASE_URL+'art/enemies/security-dog.webp'),{frameWidth:256,frameHeight:256});this.load.spritesheet('security-dog-motion',assetUrl(import.meta.env.BASE_URL+'art/enemies/security-dog-motion.webp'),{frameWidth:DOG_CELL,frameHeight:DOG_CELL});}if(sim.state.rescue&&spriteBase!=='off'){this.load.spritesheet('rescue-walk',assetUrl(import.meta.env.BASE_URL+'art/crew/rescue-civilian-motion.webp'),{frameWidth:RESCUE_CELL,frameHeight:RESCUE_CELL});this.load.image('rescue-down',assetUrl(import.meta.env.BASE_URL+'art/crew/rescue-civilian-down.webp'));}},create(){premiumScene=this;camera=this.cameras.main;el('game').dataset.atmosphere=applyFieldAtmosphere(camera);applyView(cameraModel.fit());this.input.mouse?.disableContextMenu();const environment=bakeEnvironment(this,sim,S);lampEdges=drawLampEdges(this);lampScene=this;lampKey='';el('game').dataset.environmentRender=environment.baked?'texture':'graphics';el('game').dataset.environmentMaterials=environment.materials?'atlas-v1':'fallback';beacon=this.add.graphics().setDepth(-.5);refreshBeacon(beacon,sim,S);interior=this.add.graphics().setDepth(-.75);setLayer=addPaintedSet(this,sim,S);raisedLayer=raiseScene(this,sim,S);el('game').dataset.paintedSet=setLayer?'true':'false';refreshInterior();for(const label of scenario.rooms)this.add.text(label.x*S,label.y*S,label.text.replace(/^\d+\s*\/\s*/,''),ROOM_LABEL_STYLE).setOrigin(.5).setAlpha(ROOM_LABEL_ALPHA).setDepth(-.6);el('game').dataset.environment='static-v8';el('game').dataset.fittedFurniture=String(sim.geometry.obstacles.filter(o=>o.kind==='furniture'&&o.frame).length);el('game').dataset.thinWalls=String(sim.geometry.obstacles.filter(o=>o.kind==='partition').length);gfx=this.add.graphics();terrainFog=this.add.image(0,0,'__DEFAULT').setDepth(1.5).setVisible(false);skyGround=this.add.graphics().setDepth(-.5);skyPrints=this.add.graphics().setDepth(-.44);skyFall=this.add.graphics().setDepth(3);glow=this.add.graphics().setDepth(1.6).setBlendMode(Phaser.BlendModes.ADD);combatShadeGfx=this.add.graphics().setDepth(1.6);overlay=this.add.graphics().setDepth(4);smokeGfx=this.add.graphics().setDepth(2.5);previewLabel=this.add.text(0,0,'',{fontFamily:'monospace',fontSize:'12px',backgroundColor:'#142027',padding:{x:4,y:2}}).setOrigin(.5,1).setDepth(5).setVisible(false);reachLabel=this.add.text(0,0,'',{fontFamily:'monospace',fontSize:'11px',color:'#ffb39e',backgroundColor:'#142027d0',padding:{x:4,y:1}}).setOrigin(.5,0).setDepth(5).setVisible(false);for(const id of ['objective','exit'])objectiveLabels[id]=this.add.text(0,0,'',{fontFamily:'monospace',fontSize:'10px',backgroundColor:'#142027',padding:{x:4,y:2}}).setOrigin(.5,1).setDepth(2.9).setVisible(false);objectLabel=this.add.text(0,0,'',{fontFamily:'monospace',fontSize:'11px',color:'#d2e9e2',backgroundColor:'#142027',padding:{x:4,y:2}}).setOrigin(.5,1).setDepth(7).setVisible(false);el('game').addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'&&!touchCandidate)clearPreview();});const unsubscribeArtMetrics=directionalArtMetrics(this).subscribe(stats=>{el('game').dataset.directionalArtStats=JSON.stringify(stats);});this.events.once('shutdown',unsubscribeArtMetrics);if(spriteBase!=='off')fieldArt=fieldArtTurn(()=>{ensureIdleArt=loadDirectionalIdle(this,import.meta.env.VITE_IDLE_SPRITE_BASE,idleSheets,[...sim.state.agents,...sim.state.guards,...(sim.state.civilians??[])]);heldWeapons.load(this);loadObstacles(this,assetUrl(import.meta.env.BASE_URL+'art/environment/obstacles-v2.webp'),()=>{obstaclesReady=true;refreshInterior();});loadFurnitureArt(this,assetUrl(import.meta.env.BASE_URL+'art/environment/furniture-variants-v1.webp'),()=>{furnitureReady=true;refreshInterior();});ensureSquadArt=loadSquadArt(this,squadSheets,sim.state.agents);ensureWalkArt=loadDirectionalWalk(this,import.meta.env.VITE_WALK_SPRITE_BASE,walkSheets,sim.state.agents);ensureAimArt=loadDirectionalAim(this,import.meta.env.VITE_AIM_SPRITE_BASE,aimSheets,sim.state.agents);});loadPremium(this,spriteBase,(sheets,done)=>{const hadProps=loadedSheets.has('props');loadedSheets=new Set(sheets);updatePortraits(this,sheets);if(!hadProps&&loadedSheets.has('props'))refreshInterior();el('game').dataset.spriteSheets=String(sheets.size);el('game').dataset.spriteState=done?(sheets.size===4?'premium':sheets.size?'partial':'fallback'):'loading';el('asset-status').textContent=done?(sheets.size===4?'Arte premium':sheets.size?'Arte parcial':'Arte básico'):'Cargando arte…';});labels=['VEGA','ECHO'].map(name=>this.add.text(0,0,name,NAMEPLATE_STYLE) .setOrigin(.5,0).setDepth(3));this.input.on('wheel',(p,_objects,_dx,dy)=>{if(!sessionLocked()&&!briefing&&dy)zoomBy(dy<0?.25:-.25,p.x,p.y);});

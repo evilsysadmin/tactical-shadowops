@@ -142,6 +142,7 @@ import {mountHideoutDock,paintDockAvatar} from './hideoutDock.js';
 import {stampDeploymentTraits} from './deploymentTraits.js';
 import {barkFor,BARK_SECONDS,civilianBark} from './barks.js';
 import {spreadWords} from './fieldWords.js';
+import {casingSpot,keepScars,scarsOf} from './battleScars.js';
 import {STAIN,bodySign,breaths,stainDrops} from './bodySigns.js';
 import {guardThreatState,guardLook,guardIntent} from './guardThreatVisual.js';
 import {PERKS} from './perks.js';
@@ -531,7 +532,15 @@ function founderPortrait(agent){
 let pops=[];
 // Words on the field stop growing once the camera is close.
 const wordScale=()=>1/Math.max(1,(view?.zoom??1)/1.8)**.7;
+const scars=new WeakMap();
+function drawScars(){
+ for(const m of scars.get(sim)??[]){
+  const x=m.x*S,y=m.y*S;if(m.kind==='drop'){gfx.fillStyle(STAIN.color,.8);gfx.fillCircle(x,y,m.r);continue;}
+  gfx.fillStyle(0xc9c2b2,.5);gfx.fillCircle(x-.5,y-.6,m.r+1.1);gfx.fillStyle(0x0c0e10,.95);gfx.fillCircle(x,y,m.r);
+ }
+}
 function popDamage(fresh){
+ if(fresh?.length)scars.set(sim,keepScars(scars.get(sim)??[],scarsOf(fresh,(x,y)=>sim.cell(Math.floor(x),Math.floor(y))==='#')));
  if(!premiumScene)return;
  for(const pop of stackPops([...damagePops(fresh,visualTime),...missPops(fresh,visualTime,shot=>shot.targetKind==='rescue'?sim.state.rescue:(shot.hostile?sim.state.agents:sim.state.guards)[shot.targetIndex])],pops))pops.push({...pop,node:premiumScene.add.text(0,0,pop.text,{fontFamily:'Depot Stencil,Impact,sans-serif',fontSize:pop.critical?'19px':pop.miss?'12px':'15px',color:pop.miss?'#c9cfca':pop.critical?'#ffd84d':pop.hostile?'#ff9a86':'#fff1cf',stroke:'#120c08',strokeThickness:4}).setOrigin(0,.5).setDepth(7).setAlpha(0)});
  while(pops.length>12)pops.shift().node.destroy();
@@ -2760,7 +2769,7 @@ function renderRescueFigure(target,base,overlay){
 function render(){fieldArt();ensureWalkArt(sim.state.agents);ensureIdleArt([...sim.state.agents,...sim.state.guards,...(sim.state.civilians??[])]);ensureAimArt(sim.state.agents);ensureSquadArt(sim.state.agents);refreshTerrainFog();renderObjectiveLabels();const s=sim.state,observed=new Set(observedGuards(sim));
  const sightClouds=smokeMode&&smokeAim?.ok?[...s.smokes,smokeAim]:s.smokes;
  const sightGeometry=smokeClippedGeometry(sim.geometry,sightClouds);
- movePops();moveRises();prepareGaits();frameShots=[...combatFx.active(visualTime),...blowFx.active(visualTime)];gfx.clear();overlay.clear();drawSmoke(smokeGfx,s);const base=gfx;lightTheNight(s,sightGeometry);drawSky(s);
+ movePops();moveRises();prepareGaits();frameShots=[...combatFx.active(visualTime),...blowFx.active(visualTime)];gfx.clear();overlay.clear();drawSmoke(smokeGfx,s);const base=gfx;if(!briefing)drawScars();lightTheNight(s,sightGeometry);drawSky(s);
  drawVents(gfx,s);
  for(const d of sim.doors.values())drawDoor(gfx,d,sim.cell(d.x,d.y-1)==='#'&&sim.cell(d.x,d.y+1)==='#',S,sim.doorTime,doorStyle(sim.scenario??'black-envelope'));
  refreshBeacon(beacon,sim,S);
@@ -2784,7 +2793,7 @@ function render(){fieldArt();ensureWalkArt(sim.state.agents);ensureIdleArt([...s
  for(const a of s.agents)if(!selected.includes(a))drawAgentRoute(gfx,a,false,S);
  for(const a of selected)drawAgentRoute(gfx,a,true,S);
  heldWeapons.begin();
- for(const c of s.casings??[]){if(c.collected)continue;const x=c.x*S,y=c.y*S;overlay.fillStyle(0xd7b86d,.95);overlay.fillRect(x-3,y+10,3,7);overlay.lineStyle(1,0x151913,.9);overlay.strokeRect(x-3,y+10,3,7);}
+ for(const c of s.casings??[]){if(c.collected)continue;const q=casingSpot(c),x=q.x*S,y=q.y*S,u=Math.cos(q.turn)*3,v=Math.sin(q.turn)*3;overlay.lineStyle(4,0x151913,.8);overlay.lineBetween(x-u,y-v,x+u,y+v);overlay.lineStyle(2,0xe0bf6c,1);overlay.lineBetween(x-u*.85,y-v*.85,x+u*.85,y+v*.85);}
  for(const g of s.guards){if(!observed.has(g)){actorSprites.get(g)?.setVisible(false);continue;}actor(g,g.mode==="suspect"||g.mode==="combat"?0xce7659:0x925a50,true);gfx=overlay;if(!lean)drawBodySearchMarker(gfx,g,S);if(bodyPicker.hover===g){gfx.lineStyle(3,0xffc766,.95);gfx.strokeCircle(g.x*S,g.y*S,24);}drawGuardThreat(gfx,g);if(onBreak(g))drawBreak(gfx,g,S,visualTime,reducedMotion.matches);drawHeistMark(gfx,g);if(g===planMark(s))drawPlanMark(gfx,g);if(g.hp>0&&g.tacticalStep){gfx.lineStyle(2,0x9ab9df,.85);gfx.strokeCircle(g.x*S,g.y*S,20);}if(s.mode==='turns'&&patrolHesitating(g,s.turn.round)){gfx.lineStyle(2,0xe5c47d,.95);gfx.strokeCircle(g.x*S,g.y*S,23);gfx.lineBetween(g.x*S,g.y*S-29,g.x*S,g.y*S-24);}if(s.mode==='turns'&&guardDisrupted(g,s.turn.round)){gfx.lineStyle(2,0xe5c47d,.95);gfx.lineBetween(g.x*S-8,g.y*S+23,g.x*S+8,g.y*S+23);}if(g.hp>0&&g.hp<100){gfx.fillStyle(0x131b20);gfx.fillRect(g.x*S-12,g.y*S+18,24,3);gfx.fillStyle(0xdb8b6b);gfx.fillRect(g.x*S-12,g.y*S+18,24*g.hp/100,3);}gfx=base;}
  for(const c of s.civilians??[]){
   const seen=squadObservesGuard(sim,c);civilianTag(c,seen);

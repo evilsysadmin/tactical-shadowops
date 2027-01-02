@@ -1,5 +1,5 @@
 import {floorKind} from './environment.js';
-import {WALL_ATLAS_KEY,wallStrip,wallStyle} from './wallStyles.js';
+import {WALL_ATLAS_KEY,wallStrip,wallStyle,wallTop} from './wallStyles.js';
 import {ENVIRONMENT_ATLAS_KEY,MATERIALS,atlasRect} from './environmentAtlas.js';
 // The same square plan seen slightly from the south: walls and furniture stand
 // up, show a front and throw a shadow. It is one more picture of the floor,
@@ -54,9 +54,10 @@ export function paintRaised(c,sim,S,{atlas=null,set=null,fronts=null}={}){
    c.drawImage(set,x*k,y*k,w*k,h*k,x,y-lift,w,h);c.fillStyle='rgba(255,255,255,.16)';c.fillRect(x,y+h-lift-1,w,1);
   }
  }
+ const [top,edge]=wallTop(sim.scenario??'black-envelope');
  for(const w of walls){
   const x=w.x*S,y=w.y*S-up,h=w.face?S:S+up;
-  c.fillStyle='#1b2429';c.fillRect(x,y,S,h);if(atlas){c.globalAlpha=.16;c.drawImage(atlas,...atlasRect(MATERIALS.wallConcrete),x,y,S,S);c.globalAlpha=1;}
+  c.fillStyle=top;c.fillRect(x,y,S,h);if(atlas){c.globalAlpha=.16;c.drawImage(atlas,...atlasRect(MATERIALS.wallConcrete),x,y,S,S);c.globalAlpha=1;}
   if(w.face){
    // The front stays inside the wall's own square: no floor is hidden by it.
    const t=y+S+up-front,g=c.createLinearGradient(0,t,0,t+front);g.addColorStop(0,'#c9cbbf');g.addColorStop(.1,'#a5a99f');g.addColorStop(.75,'#787f80');g.addColorStop(1,'#454e51');c.fillStyle=g;c.fillRect(x,t,S,front);
@@ -67,7 +68,7 @@ export function paintRaised(c,sim,S,{atlas=null,set=null,fronts=null}={}){
    c.fillStyle='rgba(16,22,24,.55)';c.fillRect(x,t+front*.78,S,1);c.fillStyle='rgba(10,14,16,.5)';c.fillRect(x,t+front-3,S,3);
    c.fillStyle='rgba(235,240,232,.5)';c.fillRect(x,t-1,S,1.5);
   }
-  c.fillStyle='rgba(225,238,235,.42)';if(w.north)c.fillRect(x,y,S,1);if(w.west)c.fillRect(x,y,1.2,h);if(w.east)c.fillRect(x+S-1.2,y,1.2,h);
+  c.fillStyle=`rgba(${edge},.42)`;if(w.north)c.fillRect(x,y,S,1);if(w.west)c.fillRect(x,y,1.2,h);if(w.east)c.fillRect(x+S-1.2,y,1.2,h);
  }
  // A thin partition is drawn as thin as it is: its real sides decide who sees whom.
  const panels=sim.geometry.obstacles.filter(o=>o.kind==='partition').sort((a,b)=>a.y-b.y);

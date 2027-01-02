@@ -1,3 +1,4 @@
+import {hasLeft} from './loyalty.js';
 import {ROSTER_SLOTS} from './operativeRoster.js';
 import {companyFromLegacyRoster,validateCompanyRoster,planCompanyDeployment} from './companyRoster.js';
 import {normalizeRecruitment} from './mercenaryRecruitment.js';
@@ -18,7 +19,7 @@ function eligibleCompany(roster,wallet){
 export function deploymentCandidates(roster,wallet){
  const eligible=eligibleCompany(roster,wallet);
  if(!eligible)return null;
- return eligible.company.members.map(row=>({serviceId:row.serviceId,alias:row.callsign,origin:eligible.contracted.has(row.serviceId)?'contract':'roster'}));
+ return eligible.company.members.filter(row=>!hasLeft(wallet,row.serviceId)).map(row=>({serviceId:row.serviceId,alias:row.callsign,origin:eligible.contracted.has(row.serviceId)?'contract':'roster'}));
 }
 export function normalizeDeploymentSelection(value){
  if(value?.version!==1||!Number.isSafeInteger(value.run)||value.run<1||!Array.isArray(value.positions)||value.positions.length!==ROSTER_SLOTS.length)return null;
@@ -41,6 +42,7 @@ export function planDeploymentSelection(roster,wallet,selectedIds){
  if(!eligible)return {ok:false,reason:'invalid-personnel'};
  if(wallet.issued!==wallet.settled)return {ok:false,reason:'deployed'};
  if(wallet.issued===Number.MAX_SAFE_INTEGER)return {ok:false,reason:'overflow'};
+ if(Array.isArray(selectedIds)&&selectedIds.some(id=>hasLeft(wallet,id)))return {ok:false,reason:'invalid-selection'};
  const planned=planCompanyDeployment(eligible.company,eligible.company.revision,selectedIds);
  if(!planned.ok)return {ok:false,reason:planned.reason==='overflow'?'overflow':'invalid-selection'};
  const selection=normalizeDeploymentSelection({version:1,run:wallet.issued+1,positions:planned.company.deployed});

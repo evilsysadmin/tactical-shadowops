@@ -1,3 +1,4 @@
+import {turncoatTonight} from './loyalty.js';
 import {planWalker} from './missionPlan.js';
 import {weaponDefinition} from './loadout.js';
 import {normalizeBlamed} from './framing.js';
@@ -21,7 +22,14 @@ export const FACES=Object.freeze([
  person('corto','«Yuri el Corto»','of-east','makarov',76,'Nosotros no fuimos. Vosotros sí.','Segunda visita. No habrá tercera.','Me levanto despacio. Pero me levanto.'),
  person('tata','«La Tata»','of-street','mustang-380',70,'¡A mis niños no los culpa nadie!','¡Que os he visto, sinvergüenzas!','¡Con lo mayor que soy y me tiráis al suelo!'),
  person('mirlo','«Mirlo»','crew','p220',76,'Buenas noches. Este trabajo ya tiene dueño.','Llegáis tarde. Otra vez.','Hoy no me pilláis mirando a otro lado.'),
- person('salitre','«Salitre»','crew','cz75',74,'¿Vosotros? Qué puntuales, para variar.','Os guardaba el sitio.','La última vez me debéis una siesta.')
+ person('salitre','«Salitre»','crew','cz75',74,'¿Vosotros? Qué puntuales, para variar.','Os guardaba el sitio.','La última vez me debéis una siesta.'),
+ // Whoever left the crew for the competition (loyalty.js).
+ person('ex-marea','Marea','ex','glock19',70,'No he venido a coseros. Hoy no.','Otra vez. Apartaos.','Me curé yo sola. Como siempre.'),
+ person('ex-lince','Lince','ex','cz-p10',74,'Esta entrada os la habría enseñado yo.','Seguís pisando igual de fuerte.','La próxima elijo yo el terreno.'),
+ person('ex-bruma','Bruma','ex','ppk',68,'Os oigo desde que aparcasteis.','Misma frecuencia, mismos errores.','Se me cortó la señal. Ya ha vuelto.'),
+ person('ex-sable','Sable','ex','p226',70,'Ahora trabajo con gente que llega a su hora.','Canal abierto. Hablad rápido.','Tomé nota de todo. También del golpe.'),
+ person('ex-brick','Brick','ex','hk45',74,'Nada personal. Bueno, un poco.','Aquí se cobra los viernes.','Tengo la cabeza dura. Ya lo sabíais.'),
+ person('ex-lumen','Lumen','ex','p22',66,'Retiraos y hoy no sangra nadie.','Os lo dije por las buenas.','Me he dado los puntos yo misma.')
 ]);
 // Somebody else went down for what the crew did. Each time it was done makes it
 // likelier that his people work it out; whoever comes does not come for money.
@@ -44,6 +52,7 @@ export function faceTonight(record,job,run){
  const other=rivalTonight(record,job,run);if(other&&!angry)return {id:other,last:known[other]?.end??null};
  // Whoever is on the trail comes in from the street, in his own time.
  const trail=hunterTonight(record,run);if(trail&&!angry)return {id:trail,last:known[trail]?.end??null,arrives:true};
+ const former=angry?null:turncoatTonight(record,run);if(former)return {id:former,last:known[former]?.end??null};
  const face=angry??(draw(run,4)%100<FACE_CHANCE?pick(free(job.tier==='street'||job.crew==='bikers'?'street':'paid'),5):null);
  return face?{id:face.id,last:known[face.id]?.end??null}:null;
 }

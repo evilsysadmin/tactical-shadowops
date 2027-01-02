@@ -87,7 +87,7 @@ import {renderSquadStock} from './squadStockView.js';
 import {createNexoServices} from './nexoServices.js';
 import {jammerDeploymentPlan,jammerRecoveryEvidence,lootedJammerRecovery} from './gadgetStock.js';
 import {loadMarketBackdrop} from './art.js';
-import {settleHunt,buyPreparation,restCrew,discardAwayWeapons,homewardGuns,sceneGuns,leaveAtScene,blameGang,choosePapers,tradeWithNexo,decideLooseEnd,settleRent,travelTo,travelHome,changeBlade,changeMask,changeSupply,crewCraft,crewGunsmith,repairShopKnown,changeArmor,commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,lostContractRecoveryStatus,recoverLostContract,corruptContractRecoveryStatus,recoverCorruptContract,identifyEquipmentUnit,maintainEquipmentUnit,renameEquipmentUnit,changeMagazines,tagEquipmentUnit,upgradeEquipmentUnit,convertEquipmentCaliber,quoteMercenaryTreatment,treatMercenary,readMercenaryClinicPatients,quoteStoredCompanyHire,signStoredCompanyHire,readCompanyBriefing,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,tradeWithBroker,sellWeaponUnit,crossHome,raidFacts,settleRaid,recordCampaignTrust,layLowNight} from './economy.js';
+import {settleHunt,shareWith,buyPreparation,restCrew,discardAwayWeapons,homewardGuns,sceneGuns,leaveAtScene,blameGang,choosePapers,tradeWithNexo,decideLooseEnd,settleRent,travelTo,travelHome,changeBlade,changeMask,changeSupply,crewCraft,crewGunsmith,repairShopKnown,changeArmor,commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,lostContractRecoveryStatus,recoverLostContract,corruptContractRecoveryStatus,recoverCorruptContract,identifyEquipmentUnit,maintainEquipmentUnit,renameEquipmentUnit,changeMagazines,tagEquipmentUnit,upgradeEquipmentUnit,convertEquipmentCaliber,quoteMercenaryTreatment,treatMercenary,readMercenaryClinicPatients,quoteStoredCompanyHire,signStoredCompanyHire,readCompanyBriefing,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,tradeWithBroker,sellWeaponUnit,crossHome,raidFacts,settleRaid,recordCampaignTrust,layLowNight} from './economy.js';
 import {readAudioPreferences,writeAudioPreferences,audioChannelEnabled} from './audioPreferences.js';
 import {planMagazines,changeSpares} from './magazines.js';
 import {deploymentRoundNeeds,applyDeploymentRounds,deploymentRoundSummary,unarmedOperatives,carriedRoundsEvidence} from './deploymentRounds.js';
@@ -373,7 +373,7 @@ const missionHeists=wallet=>campaignStage===null&&!followupId?heistsAt(wallet,sc
 const heistMark=g=>{const st=heistStatus(g,squadObservesGuard(sim,g));return st&&brokerById(g.heist.broker).name+' · '+weaponDefinition(g.heist.model).name+' · '+HEIST_LABELS[st];};
 // Nobody posts extra muscle against a crew nobody has heard of.
 const NAMED=8,unheardOf=()=>!!sideJob&&(readEconomy(deploymentStorage()).mercenary?.reputation??0)<NAMED;
-const createMission=(legacyGang=unheardOf())=>{const m=scenario.make({mode:'turns',extraMelee:!legacyGang,code:opCode,extraction,security,rescue:sideJob?.rescue,plan:sideJob?.plan,patrolsLate:patrolsLate(sideJob),contractRequiresIntel:sideJob?.requiresIntel===true,...missionEncounter()});prepareStarterDeployment(m);if(betranReconMatches(readEconomy(deploymentStorage()),sideJob))m.state.betranRecon=true;if(sideJob){const w=readEconomy(deploymentStorage());m.state.contractCache=contractCache(sideJob,w.settled+1,w.mercenary?.reputation??0);}if(bindRosterToMission(m,loadedRoster)){refreshPreparationCareer(m);}m.state.difficulty=difficulty;return m;};
+const createMission=(legacyGang=unheardOf())=>{const m=scenario.make({mode:'turns',extraMelee:!legacyGang,code:opCode,extraction,security,rescue:sideJob?.rescue,plan:sideJob?.plan,patrolsLate:patrolsLate(sideJob),contractRequiresIntel:sideJob?.requiresIntel===true,...missionEncounter()});m.contractIntel=sideJob?.requiresIntel===true;prepareStarterDeployment(m);if(betranReconMatches(readEconomy(deploymentStorage()),sideJob))m.state.betranRecon=true;if(sideJob){const w=readEconomy(deploymentStorage());m.state.contractCache=contractCache(sideJob,w.settled+1,w.mercenary?.reputation??0);}if(bindRosterToMission(m,loadedRoster)){refreshPreparationCareer(m);}m.state.difficulty=difficulty;return m;};
 const pacer=makePacer();
 let briefing=true,selectingMission=!sideSelection.requested&&campaignStage===null&&!followupId,economyRun=null;
 let fieldWeaponIdentities=null;
@@ -1352,10 +1352,10 @@ function renderCompanyBriefing(anchor){
  if(stored===null){if(companyBriefingPanel)companyBriefingPanel.hidden=true;return;}
  if(!companyBriefingPanel){
   const fieldset=document.createElement('fieldset');fieldset.id='company-briefing-lineup';fieldset.className='briefing-note';
-  const legend=document.createElement('legend');legend.textContent='Quién sale a la misión';fieldset.append(legend);
+  const legend=document.createElement('legend');legend.textContent='Quién sale';fieldset.append(legend);
   for(let i=0;i<2;i++){
    const label=document.createElement('label'),select=document.createElement('select');
-   select.id='company-seat-'+i;label.htmlFor=select.id;label.append('Plaza '+(i+1)+' ',select);fieldset.append(label);
+   select.id='company-seat-'+i;label.htmlFor=select.id;select.setAttribute('aria-label','Plaza '+(i+1));label.append(select);fieldset.append(label);
    select.onchange=()=>{
     if(!briefing||!companyChoice)return;
     companyChoice.selectedIds[i]=select.value||null;renderEconomyBalance();sync();
@@ -1382,7 +1382,7 @@ function renderCompanyBriefing(anchor){
   select.value=ids[i]??'';
  }
  const valid=new Set(ids).size===2&&ids.every(id=>stored.candidates.some(row=>row.serviceId===id));
- el('company-briefing-status').textContent=valid?'Quienes no salgan se quedan en reserva.':'Elige dos operativos distintos.';
+ el('company-briefing-status').textContent=valid?'':'Elige dos operativos distintos.';
  const history=el('company-pair-history'),historyText=valid?companyPairLabel(companyPairSummary(ids,career)):'';
  if(history.textContent!==historyText)history.textContent=historyText;
  history.hidden=!historyText;
@@ -1781,7 +1781,7 @@ function hunterBelow(record,then=()=>{},asked=false){
  const facts=huntFacts(record);if(!facts||!asked&&!facts.news||document.getElementById('hunt'))return false;
  openHunt({facts,balance:record.balance,settle:choice=>{const r=settleHunt(deploymentStorage(),record.settled,choice);tone(r.accepted?300:125);return r;},done:()=>{renderEconomyBalance();lastStatus='';sync();showBase();then();}});return true;
 }
-el('whereabouts').addEventListener('click',e=>{if(e.target.closest?.('.hunt-warning'))hunterBelow(readEconomy(deploymentStorage()),()=>{},true);});
+el('whereabouts').addEventListener('click',e=>{if(e.target.closest?.('.crew-news'))el('open-personnel-selection').click();else if(e.target.closest?.('.hunt-warning'))hunterBelow(readEconomy(deploymentStorage()),()=>{},true);});
 function openAwayDisposal(){
  const w=readEconomy(deploymentStorage());if(!w.away||w.issued!==w.settled||document.getElementById('away-disposal'))return;
  const dialog=document.createElement('dialog');dialog.id='away-disposal';dialog.className='heat-city-dialog';const title=document.createElement('h2');title.textContent='Deshacerse del hierro · '+w.away.city;const form=document.createElement('div'),selected=new Set();
@@ -1966,6 +1966,7 @@ el('hub-lay-low').onclick=()=>{const night=layLowNight(deploymentStorage());el('
  const personnel=createPersonnelView(el,()=>({roster:readRoster(deploymentStorage()),career:readCareer(deploymentStorage()),wallet:readEconomy(deploymentStorage())}),{
   quote:id=>briefing&&!personnelResumeBlocked?quoteStoredCompanyHire(deploymentStorage(),id):{ok:false},
   hire:(id,quote)=>briefing&&!personnelResumeBlocked?signStoredCompanyHire(deploymentStorage(),id,quote):{accepted:false},
+  share:(id,cost)=>{const r=briefing&&!personnelResumeBlocked?shareWith(deploymentStorage(),id,cost):{accepted:false};tone(r.accepted?300:125);if(r.accepted){renderEconomyBalance();lastStatus='';sync();}return r;},
   onFunds:updateCrewPurses,photo:id=>['Vega','Echo'].includes(id)?portraitCopy({name:id}):null
  });
  el('open-personnel-selection').onclick=()=>{

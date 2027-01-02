@@ -142,6 +142,7 @@ import {mountHideoutDock,paintDockAvatar} from './hideoutDock.js';
 import {stampDeploymentTraits} from './deploymentTraits.js';
 import {barkFor,BARK_SECONDS,civilianBark} from './barks.js';
 import {spreadWords} from './fieldWords.js';
+import {STAIN,bodySign,breaths,stainDrops} from './bodySigns.js';
 import {guardThreatState,guardLook,guardIntent} from './guardThreatVisual.js';
 import {PERKS} from './perks.js';
 import {NOISE,NOISE_VISIBLE,SMOKE,BLEED} from './noise.js';
@@ -2660,12 +2661,23 @@ function drawSecurityDog(p,x,y,angle,fx){
  }
  if(!down&&p.engaged){overlay.lineStyle(2,0xff9475,.85);overlay.strokeCircle(x,y,19);}
 }
+const fallenAt=new WeakMap();
+function drawBodySign(p,x,y){
+ const sign=bodySign(p,sim.state.turn?.round);if(!sign){fallenAt.delete(p);return;}
+ if(sign==='stain'){
+  if(!fallenAt.has(p))fallenAt.set(p,visualTime);const grown=reducedMotion.matches?1:(visualTime-fallenAt.get(p))/STAIN.seconds,drops=stainDrops(sim.state.guards.indexOf(p)+1,grown);
+  gfx.fillStyle(STAIN.edge,.5);for(const d of drops)gfx.fillCircle(x+d.dx,y+9+d.dy,d.r+1);gfx.fillStyle(STAIN.color,.85);for(const d of drops)gfx.fillCircle(x+d.dx,y+9+d.dy,d.r);return;
+ }
+ if(sign==='stirring'){const beat=reducedMotion.matches?.6:.35+.35*Math.abs(Math.sin(visualTime*4));overlay.lineStyle(2,0xffc45e,beat);overlay.strokeEllipse(x,y+3,40,25);return;}
+ for(const b of breaths(visualTime,reducedMotion.matches)){const u=x+b.dx,v=y+b.dy,k=b.size;overlay.lineStyle(1.4,0xcfe4ee,b.alpha);overlay.lineBetween(u-k,v-k,u+k,v-k);overlay.lineBetween(u+k,v-k,u-k,v+k);overlay.lineBetween(u-k,v+k,u+k,v+k);}
+}
 function actor(p,color,hostile=false){
  if(p.stashed){actorSprites.get(p)?.setVisible(false);return;}
  const fx=actorCombatFrame(frameShots,(hostile?sim.state.guards:sim.state.agents).indexOf(p),hostile,visualTime,reducedMotion.matches);
  const x=p.x*S+fx.dx,y=p.y*S+fx.dy,angle=angles.get(p)??p.angle??0,cs=Math.cos(angle),sn=Math.sin(angle);
  if(!hostile)drawActionFeedback(overlay,x,y,actionFeedback.sample(p,visualTime,reducedMotion.matches));
  if(p.dog){drawSecurityDog(p,x,y,angle,fx);return;}
+ if(hostile&&p.hp===0)drawBodySign(p,x,y);
  if(!hostile&&p.downed)drawBleed(x,y,p.bleed/(sim.state.mode==='turns'?BLEED.rounds:BLEED.seconds));
  if(premiumActor(p,hostile,fx)){gfx.fillStyle(0x080e13,.45);if(p.hp>0&&!p.downed&&p.mode!=='subdued'){if(p.hidden==null)drawShadows(gfx,x,y+FEET,S,shadowsOf(p,nightLights,(a,b)=>sim.geometry.sight(a,b)),!!p.crouch);gfx.fillEllipse(x+1,y+FEET+1,27,11);}else gfx.fillEllipse(x+2,y+4,30,22);const layer=gfx;gfx=overlay;if(hostile&&p.hp>0){if((p.mode==='suspect'||p.mode==='combat')&&!p.haltWarning){gfx.lineStyle(2,0xff9475);gfx.strokeCircle(x,y,20);gfx.fillStyle(0xff9475);gfx.fillRect(x-2,y-32,4,9);gfx.fillCircle(x,y-20,2);}else if(p.mode==='investigate'){gfx.lineStyle(1,0xe7c06a,.8);gfx.strokeCircle(x,y,19);drawInvestigation(gfx,p,x,y);}}else if(hostile&&p.discovered){gfx.lineStyle(2,0xef5555,.75);gfx.strokeCircle(x,y,17);}gfx=layer;return;}
  if(p.hp===0&&(fx.fall===null||fx.fall>=.55)){gfx.fillStyle(0x111b21,.75);gfx.fillEllipse(x,y,29,15);gfx.lineStyle(2,0x74838b,.7);gfx.lineBetween(x-8,y-5,x+8,y+5);gfx.lineBetween(x-8,y+5,x+8,y-5);return;}

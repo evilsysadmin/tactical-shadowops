@@ -22,3 +22,6 @@
 #target-tag u::before,#target-tag s{content:'';position:absolute;inset:0 auto 0 0;}#target-tag u::before{width:var(--hp);background:#ffe3a1;animation:tag-blink .9s ease-in-out infinite alternate;}#target-tag s{width:var(--after);background:#d2674c;}
 @keyframes tag-blink{to{opacity:.35;}}
 @media(prefers-reduced-motion:reduce){#target-tag u::before,#aimed-shot-dialog.on-field *,#aimed-shot-dialog.on-field .aim-figure::before{animation:none;}}
+#mission-clock{position:absolute;top:50px;left:50%;transform:translateX(-50%);z-index:3;pointer-events:none;color:#d9d3bf;opacity:.72;font:500 11px/1 system-ui,sans-serif;letter-spacing:.05em;text-shadow:0 1px 3px #000,0 0 6px #000;white-space:nowrap;}
+#mission-clock[hidden]{display:none;}#mission-clock b{font:600 14px/1 ui-monospace,monospace;font-variant-numeric:tabular-nums;color:#f1e8cc;letter-spacing:.02em;}
+@media(max-width:900px){#mission-clock{font-size:0;top:6px;}#mission-clock b{font-size:12px;}}

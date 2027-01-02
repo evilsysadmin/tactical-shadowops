@@ -234,6 +234,7 @@ import './hideoutLife.css';
 import './hideoutHalo.css';
 import {addPaintedSet,preloadPaintedSet} from './paintedSets.js';
 import {FACE,raiseScene} from './raisedView.js';
+import {doorStyle} from './wallStyles.js';
 import {preloadEnvironmentAtlas} from './environmentAtlas.js';
 import {drawInterior,roomLabels} from './interior.js';
 import {SCENARIOS,scenarioById,BLACK_ENVELOPE_ID} from './scenarios.js';
@@ -2719,7 +2720,7 @@ function render(){fieldArt();ensureWalkArt(sim.state.agents);ensureIdleArt([...s
  const sightGeometry=smokeClippedGeometry(sim.geometry,sightClouds);
  movePops();moveRises();prepareGaits();frameShots=[...combatFx.active(visualTime),...blowFx.active(visualTime)];gfx.clear();overlay.clear();drawSmoke(smokeGfx,s);const base=gfx;lightTheNight(s,sightGeometry);drawSky(s);
  drawVents(gfx,s);
- for(const d of sim.doors.values())drawDoor(gfx,d,sim.cell(d.x,d.y-1)==='#'&&sim.cell(d.x,d.y+1)==='#',S,sim.doorTime);
+ for(const d of sim.doors.values())drawDoor(gfx,d,sim.cell(d.x,d.y-1)==='#'&&sim.cell(d.x,d.y+1)==='#',S,sim.doorTime,doorStyle(sim.scenario??'black-envelope'));
  refreshBeacon(beacon,sim,S);
  beacon.setAlpha(.85+.15*ambientPulse(visualTime,reducedMotion.matches));
  if(!s.rescueOnly&&!s.plan&&s.carrier===null){gfx.fillStyle(0xe5bd60,.12+ambientPulse(visualTime,reducedMotion.matches)*.08);gfx.fillCircle(sim.objective.x*S,sim.objective.y*S,19);gfx.lineStyle(1,0xeacb82,.7);gfx.strokeCircle(sim.objective.x*S,sim.objective.y*S,18);}

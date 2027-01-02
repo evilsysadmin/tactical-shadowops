@@ -142,6 +142,8 @@ import {mountHideoutDock,paintDockAvatar} from './hideoutDock.js';
 import {stampDeploymentTraits} from './deploymentTraits.js';
 import {barkFor,BARK_SECONDS,civilianBark} from './barks.js';
 import {spreadWords} from './fieldWords.js';
+import {casingSpot,keepScars,scarsOf} from './battleScars.js';
+import {STAIN,bodySign,breaths,stainDrops} from './bodySigns.js';
 import {guardThreatState,guardLook,guardIntent} from './guardThreatVisual.js';
 import {PERKS} from './perks.js';
 import {NOISE,NOISE_VISIBLE,SMOKE,BLEED} from './noise.js';
@@ -530,7 +532,15 @@ function founderPortrait(agent){
 let pops=[];
 // Words on the field stop growing once the camera is close.
 const wordScale=()=>1/Math.max(1,(view?.zoom??1)/1.8)**.7;
+const scars=new WeakMap();
+function drawScars(){
+ for(const m of scars.get(sim)??[]){
+  const x=m.x*S,y=m.y*S;if(m.kind==='drop'){gfx.fillStyle(STAIN.color,.8);gfx.fillCircle(x,y,m.r);continue;}
+  gfx.fillStyle(0xc9c2b2,.5);gfx.fillCircle(x-.5,y-.6,m.r+1.1);gfx.fillStyle(0x0c0e10,.95);gfx.fillCircle(x,y,m.r);
+ }
+}
 function popDamage(fresh){
+ if(fresh?.length)scars.set(sim,keepScars(scars.get(sim)??[],scarsOf(fresh,(x,y)=>sim.cell(Math.floor(x),Math.floor(y))==='#')));
  if(!premiumScene)return;
  for(const pop of stackPops([...damagePops(fresh,visualTime),...missPops(fresh,visualTime,shot=>shot.targetKind==='rescue'?sim.state.rescue:(shot.hostile?sim.state.agents:sim.state.guards)[shot.targetIndex])],pops))pops.push({...pop,node:premiumScene.add.text(0,0,pop.text,{fontFamily:'Depot Stencil,Impact,sans-serif',fontSize:pop.critical?'19px':pop.miss?'12px':'15px',color:pop.miss?'#c9cfca':pop.critical?'#ffd84d':pop.hostile?'#ff9a86':'#fff1cf',stroke:'#120c08',strokeThickness:4}).setOrigin(0,.5).setDepth(7).setAlpha(0)});
  while(pops.length>12)pops.shift().node.destroy();
@@ -850,7 +860,7 @@ const ACTION_REASONS={unarmed:'Sin navaja ni balas',watched:'Te vería llegar',b
 function menuButton(parent,label,detail,ok,run,data={}){
  const button=document.createElement('button');button.type='button';button.className='context-action';button.setAttribute('aria-disabled',String(!ok));Object.assign(button.dataset,data);button.dataset.label=label;button.dataset.detail=detail;button.title=label+' · '+detail;button.setAttribute('aria-label',label+'. '+detail);
  const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');
- const kind=data.mode==='aim'?'fire':data.mode?'rounds-'+data.mode:({smoke:'smoke',lure:'lure',overwatch:'overwatch','cover-me':'cover',suppress:'fire',intimidate:'shout','find-cover':'shield','rescue-escort':'person','rescue-treatment':'interact',door:'door','hack-device':'interact',takedown:'stealth',brawl:'person',finish:'fire',subdue:'stealth',knockout:'stealth',hush:'stealth',frisk:'search',rummage:'search','rummage-tidy':'search',drop:'move',drag:'move',carry:'move','set-down':'move',search:'search',disguise:'stealth',reload:'reload',vent:'move',stash:'stealth',enter:'stealth',exit:'move'}[data.action]||(/abrir|cerrar|puerta/i.test(label)?'door':/hack/i.test(label)?'hack':/seleccionar/i.test(label)?'person':/disparar|atacar/i.test(label)?'fire':/agacharse|levantarse/i.test(label)?'stance':/detener/i.test(label)?'stop':/mover/i.test(label)?'move':'interact'));
+ const kind=data.mode==='aim'?'fire':data.mode?'rounds-'+data.mode:({smoke:'smoke',lure:'lure',overwatch:'overwatch','cover-me':'cover',suppress:'fire',intimidate:'shout','find-cover':'shield','rescue-escort':'person','rescue-treatment':'interact',door:'door',listen:'search','hack-device':'interact',takedown:'stealth',brawl:'person',finish:'fire',subdue:'stealth',knockout:'stealth',hush:'stealth',frisk:'search',rummage:'search','rummage-tidy':'search',drop:'move',drag:'move',carry:'move','set-down':'move',search:'search',disguise:'stealth',reload:'reload',vent:'move',stash:'stealth',enter:'stealth',exit:'move'}[data.action]||(/abrir|cerrar|puerta/i.test(label)?'door':/hack/i.test(label)?'hack':/seleccionar/i.test(label)?'person':/disparar|atacar/i.test(label)?'fire':/agacharse|levantarse/i.test(label)?'stance':/detener/i.test(label)?'stop':/mover/i.test(label)?'move':'interact'));
  const paths={'rounds-single':'<path d="M9 21V10c0-3 1.5-5 3-7 1.5 2 3 4 3 7v11zM9 17h6"/>','rounds-burst':'<path d="M3 20V11c0-2 1-4 2-5 1 1 2 3 2 5v9zM10 20V11c0-2 1-4 2-5 1 1 2 3 2 5v9zM17 20V11c0-2 1-4 2-5 1 1 2 3 2 5v9z"/>','rounds-auto':'<path d="M2 7h9M5 12h9M2 17h9"/><path d="M14 5h4c2 0 3 1 3 2s-1 2-3 2h-4zM17 10h2c2 0 3 1 3 2s-1 2-3 2h-2zM14 15h4c2 0 3 1 3 2s-1 2-3 2h-4z"/>',smoke:'<path d="M7 18a4 4 0 0 1-1-8 5 5 0 0 1 9-3 4.5 4.5 0 0 1 3 8M4 21h9M16 21h4M9 14h8"/>',lure:'<circle cx="6" cy="18" r="2.5"/><path d="M9 12a7 7 0 0 1 4 6M10 7a12 12 0 0 1 8 11M11 2a17 17 0 0 1 12 16"/>',overwatch:'<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/>',cover:'<circle cx="6" cy="6" r="2.5"/><path d="M2 20v-4a4 4 0 0 1 8 0v4M13 9h9M13 14h6M13 19h9"/>',shield:'<path d="M12 2 4 5v6c0 5 3 9 8 11 5-2 8-6 8-11V5z"/>',shout:'<path d="M3 10v4h4l8 5V5l-8 5zM18 9a4 4 0 0 1 0 6M20.5 6a8 8 0 0 1 0 12"/>',fire:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/>',move:'<path d="M12 3v18M3 12h18M12 3l-3 3m3-3 3 3M21 12l-3-3m3 3-3 3M12 21l-3-3m3 3 3-3M3 12l3-3m-3 3 3 3"/>',stance:'<circle cx="12" cy="5" r="2"/><path d="m9 10 3-2 3 2-2 4h-4zm0 4-3 6m7-6 4 6M3 21h18"/>',stop:'<rect x="5" y="5" width="14" height="14" rx="2"/>',door:'<path d="M5 21V4l13-2v19M5 21h15M10 12h.01"/>',hack:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4m-5-9 3-3 2 2 3-4"/>',stealth:'<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/><path d="m4 4 16 16"/>',person:'<circle cx="12" cy="7" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2z"/>',search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M8 10h5m-2.5-2.5v5"/>',reload:'<path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9a7 7 0 0 1 12-2L20 12M4 12l2.5 5a7 7 0 0 0 12-2"/>',interact:'<path d="M12 3v18M3 12h18"/>'};icon.innerHTML=paths[kind]||paths.interact;
  const text=document.createElement('span');text.className='context-action-label';text.textContent=label+' · '+detail;button.append(icon,text);
  const hint=el('fire-menu-weapon');button.addEventListener('mouseenter',()=>{hint.textContent=label+'\n'+detail;});button.addEventListener('focus',()=>{hint.textContent=label+'\n'+detail;});
@@ -902,6 +912,8 @@ function contextActions(index,wx,wy){
   const clicked=s.hideSpots.some(p=>near(p,.7)),text={stash:['Guardar cuerpo','En el archivador, fuera de vista'],enter:['Esconderse','Invisible hasta moverse o actuar'],exit:['Salir del escondite','']}[hidePlan.action];
   if(hidePlan.ok||clicked)out.push({id:'hide-'+hidePlan.action,label:text[0],detail:detail(hidePlan,text[1]),ok:hidePlan.ok,run:commit(()=>sim.hide(index))});
  }
+ const dx=Math.floor(wx),dy=Math.floor(wy),ear=sim.previewListen?.(index,dx,dy);
+ if(ear)out.push({id:'listen',label:'Escuchar tras la puerta',detail:detail(ear,'Sin hacer ruido'),ok:ear.ok,run:commit(()=>sim.listen(index,dx,dy))});
  const drawer=(s.drawers??[]).findIndex(d=>near(d,.7)),rummage=drawer>=0?sim.previewRummage(index,drawer):null;
  if(rummage)out.push({id:'rummage',label:'Registrar '+rummage.name,detail:detail(rummage,rummage.noise?'Hay que forzarla. Se oirá':'Quedará revuelto'),ok:rummage.ok,run:commit(()=>sim.rummage(index,drawer))});
  const careful=rummage&&!rummage.noise?sim.previewRummage(index,drawer,true):null;
@@ -2660,12 +2672,30 @@ function drawSecurityDog(p,x,y,angle,fx){
  }
  if(!down&&p.engaged){overlay.lineStyle(2,0xff9475,.85);overlay.strokeCircle(x,y,19);}
 }
+const fallenAt=new WeakMap();
+// Somebody is about there: a soft ring, no face and no name.
+function drawHeard(observed){
+ for(const m of sim.heardMarks?.()??[]){
+  if([...observed].some(g=>Math.hypot(g.x-m.x,g.y-m.y)<1.2))continue;
+  const x=m.x*S,y=m.y*S,t=reducedMotion.matches?.5:visualTime/1.6%1;overlay.lineStyle(2,0xd9c9ff,.75);overlay.strokeCircle(x,y,7);overlay.fillStyle(0xd9c9ff,.35);overlay.fillCircle(x,y,7);overlay.lineStyle(1.5,0xd9c9ff,.6*(1-t));overlay.strokeCircle(x,y,8+t*15);
+ }
+}
+function drawBodySign(p,x,y){
+ const sign=bodySign(p,sim.state.turn?.round);if(!sign){fallenAt.delete(p);return;}
+ if(sign==='stain'){
+  if(!fallenAt.has(p))fallenAt.set(p,visualTime);const grown=reducedMotion.matches?1:(visualTime-fallenAt.get(p))/STAIN.seconds,drops=stainDrops(sim.state.guards.indexOf(p)+1,grown);
+  gfx.fillStyle(STAIN.edge,.5);for(const d of drops)gfx.fillCircle(x+d.dx,y+9+d.dy,d.r+1);gfx.fillStyle(STAIN.color,.85);for(const d of drops)gfx.fillCircle(x+d.dx,y+9+d.dy,d.r);return;
+ }
+ if(sign==='stirring'){const beat=reducedMotion.matches?.6:.35+.35*Math.abs(Math.sin(visualTime*4));overlay.lineStyle(2,0xffc45e,beat);overlay.strokeEllipse(x,y+3,40,25);return;}
+ for(const b of breaths(visualTime,reducedMotion.matches)){const u=x+b.dx,v=y+b.dy,k=b.size;overlay.lineStyle(1.4,0xcfe4ee,b.alpha);overlay.lineBetween(u-k,v-k,u+k,v-k);overlay.lineBetween(u+k,v-k,u-k,v+k);overlay.lineBetween(u-k,v+k,u+k,v+k);}
+}
 function actor(p,color,hostile=false){
  if(p.stashed){actorSprites.get(p)?.setVisible(false);return;}
  const fx=actorCombatFrame(frameShots,(hostile?sim.state.guards:sim.state.agents).indexOf(p),hostile,visualTime,reducedMotion.matches);
  const x=p.x*S+fx.dx,y=p.y*S+fx.dy,angle=angles.get(p)??p.angle??0,cs=Math.cos(angle),sn=Math.sin(angle);
  if(!hostile)drawActionFeedback(overlay,x,y,actionFeedback.sample(p,visualTime,reducedMotion.matches));
  if(p.dog){drawSecurityDog(p,x,y,angle,fx);return;}
+ if(hostile&&p.hp===0)drawBodySign(p,x,y);
  if(!hostile&&p.downed)drawBleed(x,y,p.bleed/(sim.state.mode==='turns'?BLEED.rounds:BLEED.seconds));
  if(premiumActor(p,hostile,fx)){gfx.fillStyle(0x080e13,.45);if(p.hp>0&&!p.downed&&p.mode!=='subdued'){if(p.hidden==null)drawShadows(gfx,x,y+FEET,S,shadowsOf(p,nightLights,(a,b)=>sim.geometry.sight(a,b)),!!p.crouch);gfx.fillEllipse(x+1,y+FEET+1,27,11);}else gfx.fillEllipse(x+2,y+4,30,22);const layer=gfx;gfx=overlay;if(hostile&&p.hp>0){if((p.mode==='suspect'||p.mode==='combat')&&!p.haltWarning){gfx.lineStyle(2,0xff9475);gfx.strokeCircle(x,y,20);gfx.fillStyle(0xff9475);gfx.fillRect(x-2,y-32,4,9);gfx.fillCircle(x,y-20,2);}else if(p.mode==='investigate'){gfx.lineStyle(1,0xe7c06a,.8);gfx.strokeCircle(x,y,19);drawInvestigation(gfx,p,x,y);}}else if(hostile&&p.discovered){gfx.lineStyle(2,0xef5555,.75);gfx.strokeCircle(x,y,17);}gfx=layer;return;}
  if(p.hp===0&&(fx.fall===null||fx.fall>=.55)){gfx.fillStyle(0x111b21,.75);gfx.fillEllipse(x,y,29,15);gfx.lineStyle(2,0x74838b,.7);gfx.lineBetween(x-8,y-5,x+8,y+5);gfx.lineBetween(x-8,y+5,x+8,y-5);return;}
@@ -2739,7 +2769,7 @@ function renderRescueFigure(target,base,overlay){
 function render(){fieldArt();ensureWalkArt(sim.state.agents);ensureIdleArt([...sim.state.agents,...sim.state.guards,...(sim.state.civilians??[])]);ensureAimArt(sim.state.agents);ensureSquadArt(sim.state.agents);refreshTerrainFog();renderObjectiveLabels();const s=sim.state,observed=new Set(observedGuards(sim));
  const sightClouds=smokeMode&&smokeAim?.ok?[...s.smokes,smokeAim]:s.smokes;
  const sightGeometry=smokeClippedGeometry(sim.geometry,sightClouds);
- movePops();moveRises();prepareGaits();frameShots=[...combatFx.active(visualTime),...blowFx.active(visualTime)];gfx.clear();overlay.clear();drawSmoke(smokeGfx,s);const base=gfx;lightTheNight(s,sightGeometry);drawSky(s);
+ movePops();moveRises();prepareGaits();frameShots=[...combatFx.active(visualTime),...blowFx.active(visualTime)];gfx.clear();overlay.clear();drawSmoke(smokeGfx,s);const base=gfx;if(!briefing)drawScars();lightTheNight(s,sightGeometry);drawSky(s);
  drawVents(gfx,s);
  for(const d of sim.doors.values())drawDoor(gfx,d,sim.cell(d.x,d.y-1)==='#'&&sim.cell(d.x,d.y+1)==='#',S,sim.doorTime,doorStyle(sim.scenario??'black-envelope'));
  refreshBeacon(beacon,sim,S);
@@ -2763,7 +2793,7 @@ function render(){fieldArt();ensureWalkArt(sim.state.agents);ensureIdleArt([...s
  for(const a of s.agents)if(!selected.includes(a))drawAgentRoute(gfx,a,false,S);
  for(const a of selected)drawAgentRoute(gfx,a,true,S);
  heldWeapons.begin();
- for(const c of s.casings??[]){if(c.collected)continue;const x=c.x*S,y=c.y*S;overlay.fillStyle(0xd7b86d,.95);overlay.fillRect(x-3,y+10,3,7);overlay.lineStyle(1,0x151913,.9);overlay.strokeRect(x-3,y+10,3,7);}
+ for(const c of s.casings??[]){if(c.collected)continue;const q=casingSpot(c),x=q.x*S,y=q.y*S,u=Math.cos(q.turn)*3,v=Math.sin(q.turn)*3;overlay.lineStyle(4,0x151913,.8);overlay.lineBetween(x-u,y-v,x+u,y+v);overlay.lineStyle(2,0xe0bf6c,1);overlay.lineBetween(x-u*.85,y-v*.85,x+u*.85,y+v*.85);}
  for(const g of s.guards){if(!observed.has(g)){actorSprites.get(g)?.setVisible(false);continue;}actor(g,g.mode==="suspect"||g.mode==="combat"?0xce7659:0x925a50,true);gfx=overlay;if(!lean)drawBodySearchMarker(gfx,g,S);if(bodyPicker.hover===g){gfx.lineStyle(3,0xffc766,.95);gfx.strokeCircle(g.x*S,g.y*S,24);}drawGuardThreat(gfx,g);if(onBreak(g))drawBreak(gfx,g,S,visualTime,reducedMotion.matches);drawHeistMark(gfx,g);if(g===planMark(s))drawPlanMark(gfx,g);if(g.hp>0&&g.tacticalStep){gfx.lineStyle(2,0x9ab9df,.85);gfx.strokeCircle(g.x*S,g.y*S,20);}if(s.mode==='turns'&&patrolHesitating(g,s.turn.round)){gfx.lineStyle(2,0xe5c47d,.95);gfx.strokeCircle(g.x*S,g.y*S,23);gfx.lineBetween(g.x*S,g.y*S-29,g.x*S,g.y*S-24);}if(s.mode==='turns'&&guardDisrupted(g,s.turn.round)){gfx.lineStyle(2,0xe5c47d,.95);gfx.lineBetween(g.x*S-8,g.y*S+23,g.x*S+8,g.y*S+23);}if(g.hp>0&&g.hp<100){gfx.fillStyle(0x131b20);gfx.fillRect(g.x*S-12,g.y*S+18,24,3);gfx.fillStyle(0xdb8b6b);gfx.fillRect(g.x*S-12,g.y*S+18,24*g.hp/100,3);}gfx=base;}
  for(const c of s.civilians??[]){
   const seen=squadObservesGuard(sim,c);civilianTag(c,seen);
@@ -2786,7 +2816,7 @@ function render(){fieldArt();ensureWalkArt(sim.state.agents);ensureIdleArt([...s
  const planned=pendingPlanWaypoint(sim);if(!briefing&&planned){overlay.lineStyle(2,0xe3c88e,.9);overlay.strokeCircle(planned.x*S,planned.y*S,10);overlay.lineBetween(planned.x*S-5,planned.y*S,planned.x*S+5,planned.y*S);overlay.lineBetween(planned.x*S,planned.y*S-5,planned.x*S,planned.y*S+5);}
  drawReach(observed);if(reachGfx?.scene)reachGfx.setVisible(!lean);drawMovePreview();
  renderFieldObject();
- updateBarks(s,observed);partWords();
+ if(!briefing&&!lean)drawHeard(observed);updateBarks(s,observed);partWords();
  const visible=String([...observed].filter(g=>g.hp>0).length);if(el('game').dataset.visibleGuards!==visible)el('game').dataset.visibleGuards=visible;
  const count=String(actorSprites.size);if(el('game').dataset.spriteActors!==count)el('game').dataset.spriteActors=count;
 }

@@ -123,8 +123,14 @@ export function damagePops(fresh,now){
  }
  return out;
 }
+// A new figure goes above the ones still hanging over the same person.
+export function stackPops(fresh,live){
+ const out=[];
+ for(const pop of fresh){let order=pop.order;const near=[...live,...out].filter(o=>Math.hypot(o.x-pop.x,o.y-pop.y)<.9&&pop.at-o.at<POP_SECONDS);while(near.some(o=>o.order===order))order++;out.push({...pop,order});}
+ return out;
+}
 export function popFrame(pop,now,reduced=false){
  const age=now-pop.at;if(age<0)return {alpha:0,done:false,rise:0,scale:1};
  const t=age/POP_SECONDS;
- return {done:t>=1,alpha:t<.6?1:Math.max(0,1-(t-.6)/.4),rise:(reduced?14:14+18*(1-(1-t)**2))+pop.order*13,scale:reduced||!pop.critical?1:1+.45*Math.max(0,1-age/.16)};
+ return {done:t>=1,alpha:t<.6?1:Math.max(0,1-(t-.6)/.4),rise:(reduced?14:14+18*(1-(1-t)**2))+pop.order*17,scale:reduced||!pop.critical?1:1+.45*Math.max(0,1-age/.16)};
 }

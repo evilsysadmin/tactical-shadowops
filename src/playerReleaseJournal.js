@@ -3,14 +3,14 @@
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'bounty-hunter',kind:'new',text:'Si os buscan mucho, alguien puede poneros precio: os sigue de ciudad en ciudad y una noche entra por vuestra puerta. Se le para, se le paga o se le despista.'},
  {id:'modern-pistols',kind:'new',text:'Seis pistolas modernas para cuadrillas con nombre: Walther P99, USP Compact, Px4 Storm, FN 509, CZ P-10 y SIG P365, cada una con su carácter.'},
+ {id:'wrecked-gun-advice',kind:'new',text:'Vega y Echo avisan si tenéis un arma ideal para el trabajo pero hecha polvo. Y Rook estrena cara.'},
+ {id:'calm-field',kind:'improvement',text:'La sombra de lo que no veis es suave, los daños ya no se pisan y el juego pinta menos cuando nada se mueve: el portátil se calienta menos.'},
+ {id:'demands-in-sight',kind:'fix',text:'Lo que pide el cliente para pagar sale en el briefing y se va contando durante la misión. Las balas de cada uno son las que hay de verdad.'},
+ {id:'career-pays',kind:'improvement',text:'Los encargos dejan de regalar ópticas y cargadores caros. Los papeles opcionales se cobran aparte y a una cuadrilla sin nombre no le ponen matones de más.'},
  {id:'weather-counts',kind:'new',text:'El tiempo ya cuenta: con niebla se ve menos al raso, vosotros y ellos, y en la nieve cruje cada paso y las huellas se siguen.'},
  {id:'rival-crew',kind:'new',text:'Los encargos que dejáis pasar los hace otra cuadrilla, y ahora tiene nombre: Los Puntuales. Escriben por el BBS, y alguno aparecerá.'},
  {id:'lighter-hideout',kind:'improvement',text:'La guarida y el briefing van mucho más ligeros: el ordenador trabaja menos y se calienta menos.'},
  {id:'wide-map-view',kind:'fix',text:'En los mapas anchos la cámara abre más cerca y os sigue: las fichas ya no tapan a la escuadra al empezar.'},
  {id:'crew-talk',kind:'new',text:'Vega y Echo se hablan en voz baja durante la misión: del frío, del perro, del susto. Cada cual a su manera.'},
  {id:'recruit-faces',kind:'improvement',text:'Los reclutas estrenan retrato, con la misma luz que Vega y Echo.'},
- {id:'other-ways-in',kind:'new',text:'En el plano del briefing se elige por dónde entrar: la puerta o una ventana. La salida no se mueve, así que pensad la vuelta.'},
- {id:'living-hideout',kind:'improvement',text:'La guarida respira: las lámparas parpadean, las pantallas se mueven, hay polvo en el aire y el café humea.'},
- {id:'visible-weather',kind:'new',text:'El tiempo se ve y se oye en las misiones al aire libre: lluvia, charcos, relámpagos, niebla y nieve que guarda las huellas.'},
- {id:'guard-breaks-light',kind:'new',text:'Los guardias hacen pausas: fuman, miran el móvil o charlan, y vigilan peor. Las lámparas dan sombra y los disparos iluminan la sala.'},
 ]);

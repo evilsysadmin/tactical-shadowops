@@ -57,7 +57,7 @@ export const PUBLISHED_ART=Object.freeze({
  "art/cities/naples-v1.webp":"6677e0c373",
  "art/cities/perpignan-v1.webp":"97a55ae56d",
  "art/clients/ferran-portrait.webp":"82dfa47bca",
- "art/clients/rook-portrait.webp":"2b41646a49",
+ "art/clients/rook-portrait.webp":"a18c7ca651",
  "art/crew/brick_down.webp":"0005e21ae8",
  "art/crew/brick_figure.webp":"a3d11a612f",
  "art/crew/brick_fire_8x8.webp":"4d7fc31abb",

@@ -8,6 +8,8 @@ const guards=Object.freeze({
 });
 const sensor=Object.freeze({color:0x8fd3ff,fill:.11,edge:.58});
 const sensorAlert=Object.freeze({color:0xff6b6b,fill:.22,edge:.85});
+// A gun kept on a place: the one cone that answers in the squad's own turn.
+export const watchStyle=Object.freeze({color:0xffb52e,fill:.3,edge:1});
 export const guardVisionStyle=mode=>Object.hasOwn(guards,mode)?guards[mode]:patrol;
 export const sensorVisionStyle=alerted=>alerted?sensorAlert:sensor;
 

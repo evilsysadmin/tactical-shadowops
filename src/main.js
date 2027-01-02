@@ -202,7 +202,8 @@ import {companyPairSummary,companyPairLabel} from './companyPairHistory.js';
 import {commitSettledCareer} from './settledCareer.js';
 import {SKILLS,maxHealth,skillsFromTotals} from './skills.js';
 import {sensorAngle} from './security.js';
-import {drawVisionFan,guardVisionStyle,sensorVisionStyle} from './visionVisual.js';
+import {WATCH,rememberedWatches,watchReach,watching} from './rivalWatch.js';
+import {watchStyle,drawVisionFan,guardVisionStyle,sensorVisionStyle} from './visionVisual.js';
 import {applyFieldAtmosphere,ROOM_LABEL_STYLE,ROOM_LABEL_ALPHA} from './fieldAtmosphere.js';
 import {createFieldBanner,bannerState,bannerEvent} from './fieldBanner.js';
 import {smokeClippedGeometry} from './smokeVision.js';
@@ -622,7 +623,7 @@ function loadOperativePortraits(){
 }
 loadOperativePortraits();
 const hoverQueue=makeHoverQueue();
-let movePreview=null,destinationCover=null,destinationSight=null,destinationCamera=null,routeRisk=null,attackPreview=null,previewStamp='',touchCandidate=null,previewLabel;
+let movePreview=null,destinationCover=null,destinationSight=null,destinationCamera=null,routeRisk=null,watchCross=0,attackPreview=null,previewStamp='',touchCandidate=null,previewLabel;
 function setFieldCursor(value='default'){const field=el('game');if(field.dataset.cursor!==value)field.dataset.cursor=value;}
 let coverHover=null,coverMeMode=false,coverMePlan=null;
 let objectLabel,objectPoint=null,objectiveLabels={};
@@ -1016,6 +1017,7 @@ function updatePreview(x,y,force=false){
  node.textContent=p?.reason==='locked'?'Bloqueada por cerradura electrónica · '+acts+' desde la puerta':p?.reason==='occupied'?'Ruta bloqueada · '+acts:p?.route.length?p.ap+' AP · '+squares(p.distance)+(acts?' · '+acts:'')+' · '+(p.ok?(p.available-p.ap)+' AP restantes':p.reason==='stationary'?'Sin desplazamiento':'AP insuficientes'):'Ruta no disponible';if(p?.ok){const mover=sim.selection()[0];node.textContent+=' · '+(mover.crouch?'Silencioso':'Pasos audibles a '+(mover.gait==='walk'?NOISE.walk:NOISE.step).toString().replace('.',',')+' u');if(sim.lightAt(p.destination.x,p.destination.y)>=.5)node.textContent+=' · Bajo un foco'+(mover.crouch?': agachado se te ve como de pie':'');}
  if(p?.partial)node.textContent+=' · Avance parcial · Destino completo: '+p.requestedAp+' AP · Confirma con otro clic/toque';
  if(routeRisk?.segments.length)node.textContent+=' · Ruta expuesta ahora: '+[routeRisk.guards?routeRisk.guards+' vigilante'+(routeRisk.guards===1?'':'s'):'',routeRisk.cameras?routeRisk.cameras+' cámara'+(routeRisk.cameras===1?'':'s'):''].filter(Boolean).join(', ');
+ watchCross=p?.ok?sim.watchCrossed(sim.selection()[0],p.route,[...observed,...rememberedWatches(sim.state.guards,observed)]).length:0;if(watchCross)node.textContent+=' · Os disparan al pasar: '+(watchCross===1?'uno espera':watchCross+' esperan')+' con el arma en alto';
  if(destinationSight)node.textContent+=' · Destino visto ahora por '+destinationSight+crew(' vigilante'+(destinationSight===1?'':'s'));
  if(destinationCamera)node.textContent+=' · Destino bajo '+destinationCamera+' cámara'+(destinationCamera===1?'':'s')+' ahora';
  if(destinationCover){
@@ -1090,7 +1092,7 @@ function drawMovePreview(){
  obstacleLabels(p.obstacles||[]);
  if(destinationCover){const color={exposed:0xff947e,partial:0x9ab9df,full:0x81d6b9,outside:0x9aa9ac}[destinationCover.status];overlay.lineStyle(2,color,.95);overlay.strokeCircle(p.destination.x*S,p.destination.y*S,12);}
  if(coverHover){const o=coverHover.object;overlay.lineStyle(2,coverHover.ok?0x81d6b9:0x9aa9ac,.8);overlay.strokeRect((o.x-.46)*S,(o.y-.46)*S,S*.92,S*.92);if(coverHover.ok)drawCoverShield(overlay,p.destination.x*S,p.destination.y*S,coverHover.cover);}
- previewLabel.setText(coverHover&&(coverHover.ok||p.reason!=='locked')?coverLabel(coverHover)+(destinationSight?' · VISTO':'')+(destinationCamera?' · CÁMARA':''):p.reason==='locked'?'Cerradura':p.reason==='occupied'?'Bloqueada':p.ap+' AP'+(p.partial?' · parcial':'')+(destinationSight?' · VISTO':'')+(destinationCamera?' · CÁMARA':'')).setColor(destinationSight||destinationCamera?'#ffd0ab':p.ok?'#baf5d8':'#ffad98').setPosition(Math.max(24,Math.min(W-24,p.destination.x*S)),Math.max(12,p.destination.y*S-15)).setVisible(true);
+ previewLabel.setText(coverHover&&(coverHover.ok||p.reason!=='locked')?coverLabel(coverHover)+(destinationSight?' · VISTO':'')+(destinationCamera?' · CÁMARA':''):p.reason==='locked'?'Cerradura':p.reason==='occupied'?'Bloqueada':p.ap+' AP'+(p.partial?' · parcial':'')+(watchCross?' · OS DISPARAN':'')+(destinationSight?' · VISTO':'')+(destinationCamera?' · CÁMARA':'')).setColor(watchCross?'#ffc14d':destinationSight||destinationCamera?'#ffd0ab':p.ok?'#baf5d8':'#ffad98').setPosition(Math.max(24,Math.min(W-24,p.destination.x*S)),Math.max(12,p.destination.y*S-15)).setVisible(true);
 }
 const mobileMapZoom=document.createElement('button');mobileMapZoom.id='mobile-map-zoom';mobileMapZoom.type='button';mobileMapZoom.hidden=true;
 mobileMapZoom.textContent='Vista táctica';mobileMapZoom.setAttribute('aria-pressed','false');
@@ -2430,7 +2432,7 @@ el('report-missions').onclick=returnToMissionSelection;
 el('report-resume-save').onclick=()=>{const report=el('report');if(!report.hidden&&report.dataset.settlementPending==='true'){skipMainMenuOnce(sessionStorage);location.reload();}};
 mountKnownMap({anchor:el('game').parentElement,getSim:()=>sim,getRecord:()=>contractRecord,canOpen:()=>(touchPhone.matches||desktopHudMedia.matches)&&!sessionLocked()&&!briefing&&sim.state.phase==='active',onOpen:()=>{cancelTouchOrders();clearPreview();},canFocus:()=>desktopHudMedia.matches||touchPhone.matches,onFocus:focusKnownObjective,onFocusPoint:focusKnownPoint});
 showOperation();renderEconomyBalance();
-function cone(g,geometry){if(g.hp===0)return;const style=guardVisionStyle(g.mode);if(g.dog)drawVisionFan(gfx,geometry,{x:g.x,y:g.y,angle:g.angle,arc:Math.PI,range:DOG.scent,samples:32,scale:S,style});drawVisionFan(gfx,geometry,{x:g.x,y:g.y,angle:g.angle,arc:g.dog?DOG.arc:.62,range:g.dozing?DOZE_SIGHT:g.dog?DOG.sight:Math.min(4.3,breakSight(g)),samples:32,scale:S,style});}
+function cone(g,geometry,remembered=false){if(g.hp===0)return;if(watching(g)){drawVisionFan(gfx,geometry,{x:g.x,y:g.y,angle:g.watch.angle,arc:WATCH.arc,range:watchReach(g,sim.guardReach(g)),samples:28,scale:S,style:{...watchStyle,edge:remembered?.6:1,fill:watchStyle.fill*(remembered?.45:1)*(reducedMotion.matches?1:.8+.2*Math.sin(visualTime*4))}});return;}const style=guardVisionStyle(g.mode);if(g.dog)drawVisionFan(gfx,geometry,{x:g.x,y:g.y,angle:g.angle,arc:Math.PI,range:DOG.scent,samples:32,scale:S,style});drawVisionFan(gfx,geometry,{x:g.x,y:g.y,angle:g.angle,arc:g.dog?DOG.arc:.62,range:g.dozing?DOZE_SIGHT:g.dog?DOG.sight:Math.min(4.3,breakSight(g)),samples:32,scale:S,style});}
 // Sensors sweep with mission time; disabled sensors and compromised terminals turn grey/green.
 // Noise bubbles grow from their source and fade; guards inside them investigate.
 const NOISE_COLORS={lure:0x8fd3c4,takedown:0xb8a6e6,step:0xd9e6ee,door:0xe6c578,shot:0xff9a5c,hostile:0xff6b6b};
@@ -2684,7 +2686,7 @@ function render(){fieldArt();ensureWalkArt(sim.state.agents);ensureIdleArt([...s
  if(s.siege&&!siegeDone(s))drawSiegeRoom(gfx,s.siege);
  const dossierRendered=premiumProp('dossier',s.siege?'server':'dossier',sim.objective.x*S,sim.objective.y*S,s.siege?34:28,!s.rescueOnly&&!s.plan&&s.carrier===null);
  if(!s.rescueOnly&&!s.plan&&s.carrier===null&&!dossierRendered){gfx.fillStyle(0xecc36b);gfx.fillRect(sim.objective.x*S-11,sim.objective.y*S-8,22,16);gfx.lineStyle(1,0x785a26);gfx.lineBetween(sim.objective.x*S-11,sim.objective.y*S-8,sim.objective.x*S,sim.objective.y*S);}
- for(const g of observed)cone(g,sightGeometry);
+ for(const g of observed)cone(g,sightGeometry);for(const g of rememberedWatches(s.guards,observed))cone(g,sightGeometry,true);
  drawAlarmRun(new Set(observed));
  drawSecurity(s,sightGeometry);
  // Draw the flashlight after the blackout overlay, only for observed guards.

@@ -53,6 +53,7 @@ import {attackProtection,destinationProtection} from './cover.js';
 import {chooseCover} from './findCover.js';
 import {bestCoverSpot,shelterAt,braceAt} from './coverSpot.js';
 import {COVER_ME,guardPinned} from './coverMe.js';
+import {WATCH,cornerOf,covers,crosses,holdsFire,startWatch,watchedRoute,watching} from './rivalWatch.js';
 import {MELEE,BRAWL,meleeOdds,resolveMelee,brawlOdds,resolveBrawl} from './melee.js';
 import {reflexFactor,paceFactor} from './enemyRanks.js';
 import {initiativeOrder,initiativeLine,guardActs,guardSlot} from './initiative.js';
@@ -237,6 +238,21 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    a.overwatch=false;fire(a,g,false,true);notify(a.name+': disparo de reacción.'+(guardDisrupted(g,state.turn.round)?' Enemigo desestabilizado esta fase.':''));
   }
  }
+ // Their side of it: somebody walks through what a seasoned rival is covering.
+ const watchSees=(g,a)=>!a.crouch||sees(g,a);
+ function watchersReact(strides){
+  if(!turnMode||state.turn.stage!=='action')return;
+  for(const g of state.guards){
+   if(!watching(g))continue;
+   if(guardDisrupted(g,state.turn.round)||guardPinned(g,state.turn.round)){delete g.watch;continue;}
+   for(const [i,a] of state.agents.entries()){
+    const step=(a.stride||0)-strides[i];if(!(step>0)||a.hp<=0||a.hidden!=null||passes(a,dist(g,a))||!covers(g,a,guardReach(g),clearSight)||!watchSees(g,a)||!crosses(g,i,step))continue;
+    delete g.watch;g.engaged=true;g.alerted=true;g.mode='combat';g.lastSeen={x:a.x,y:a.y};state.compromised=true;undoStack=[];
+    const before=a.hp;fire(g,a,true,true);notify((g.profile?.name??'Un rival')+' os esperaba y dispara a '+a.name+(a.hp<before?' · −'+(before-a.hp)+' de salud.':'. Falla.'));break;
+   }
+   if(state.phase!=='active')return;
+  }
+ }
  // Hand the turn to the next block of the combat order that can still act.
  function beginBlock(slot){
   const {order}=state.turn;undoStack=[];
@@ -251,7 +267,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    }
    if(!b.env&&!b.members.some(i=>state.guards[i].hp>0))continue;
    state.turn.slot=slot;state.turn.stage='enemy';state.turn.remaining=ENEMY_SECONDS;
-   state.guards.forEach((g,i)=>{if(guardActs(state.turn,i)){g.cooldown=0;g.tacticalStep=null;}});
+   state.guards.forEach((g,i)=>{if(guardActs(state.turn,i)){g.cooldown=0;g.tacticalStep=null;delete g.watch;}});
    notify('Fase enemiga.');return true;
   }
   return false;
@@ -262,7 +278,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(!turnMode||!ready())return false;
   if(state.turn.order){for(const i of state.turn.order[state.turn.slot].members)state.agents[i].ap=0;return beginBlock(state.turn.slot+1);}
   undoStack=[];state.turn.stage='enemy';state.turn.remaining=ENEMY_SECONDS;
-  for(const g of state.guards){g.cooldown=0;g.tacticalStep=null;}
+  for(const g of state.guards){g.cooldown=0;g.tacticalStep=null;delete g.watch;}
   notify('Fase enemiga.');return true;
  }
  const objective=center(objectiveTile.x,objectiveTile.y),exit=center(exitTile.x,exitTile.y);
@@ -1730,7 +1746,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  function pullBack(g,dt){
   if(!pullsBack(g)||guardDisrupted(g,state.turn.round))return false;
   const route=backRoute({...geometry,sight:clearSight},g,state.agents.filter(a=>a.hp>0),p=>path(g,p),{occupied:p=>[...state.agents,...state.guards].some(o=>o!==g&&o.hp>0&&dist(o,p)<.6)});if(!route)return false;
-  g.backed=state.turn.round;g.tacticalStep='back';g.route=route;g.cooldown=ENEMY_SECONDS+1;g.engaged=false;g.mode='suspect';
+  g.backed=state.turn.round;g.backedSeen=state.agents.some(a=>a.hp>0&&clearSight(a,g));g.tacticalStep='back';g.route=route;g.cooldown=ENEMY_SECONDS+1;g.engaged=false;g.mode='suspect';
   notify((g.profile?.name??'Un rival')+' está herido y se retira. Os espera a la vuelta.');move(g,GUARD_TACTICS.speed*paceFactor(g)*BACK.pace,dt);return true;
  }
  // Nobody runs through a person: an operative in the doorway shuts it.
@@ -2009,7 +2025,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(hostile&&wear.jam&&rivalJams(source,wear.jam))return false;
   const weapon=hostile?null:activeWeapon(source.loadout),distance=dist(source,target);
   const protection=attackProtection(geometry,source,target);
-  const profile=shotProfile({distance,optimal:hostile?guardFireRange(source):weaponRange(source),handling:(weapon??enemyWeaponModel(source))?.handling,recoil:(weapon??enemyWeaponModel(source))?.recoil,skill:(source.skills??source.ability)?.marksmanship,cover:protection.kind,crouched:source.crouch,round:volleyRound,scatter:isScatter(hostile?enemyWeaponModel(source):weapon),modifier:(hostile?0:reachBonus(source.loadout.weapon,distance,weaponRange(source)))-wear.hit-aimWound(source)-(hostile||reaction?0:kickOn(source))-(hostile&&turnMode&&guardPinned(source,state.turn.round)?COVER_ME.hitPenalty:0)});
+  const profile=shotProfile({distance,optimal:hostile?guardFireRange(source):weaponRange(source),handling:(weapon??enemyWeaponModel(source))?.handling,recoil:(weapon??enemyWeaponModel(source))?.recoil,skill:(source.skills??source.ability)?.marksmanship,cover:protection.kind,crouched:source.crouch,round:volleyRound,scatter:isScatter(hostile?enemyWeaponModel(source):weapon),modifier:(hostile?0:reachBonus(source.loadout.weapon,distance,weaponRange(source)))-wear.hit-aimWound(source)-(hostile||reaction?0:kickOn(source))-(hostile&&reaction?WATCH.penalty:0)-(hostile&&turnMode&&guardPinned(source,state.turn.round)?COVER_ME.hitPenalty:0)});
   const baseDamage=Math.round((hostile?enemyGameDamage(source):weapon.damage*round.damage*(spec?.damageScale??1))*wear.damage*profile.damageMultiplier);
   if(!Number.isSafeInteger(state.combatRollSeed))state.combatRollSeed=Math.floor(Math.random()*4294967296);
   const hit=aimed?aimed.hit:gameShotRoll(state.combatRollSeed,state.shotCount,3)<profile.hitChance;
@@ -2028,7 +2044,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const damage=taken?.critical?sparedDamage(target,dealt):dealt;
   if(covered&&dealt<rawDamage){damageArmor(target,rawDamage-dealt);notify(target.name+': '+armorTag(target)+' · frena '+(rawDamage-dealt)+' de daño.');}
   if(armor&&damage<rawDamage)target.armorAbsorbed=(target.armorAbsorbed??0)+rawDamage-damage;
-  const before=target.hp??100;target.hp=Math.max(0,before-damage);
+  const before=target.hp??100;target.hp=Math.max(0,before-damage);if(!hostile&&before>target.hp)delete target.watch;
   const actual=before-target.hp,isCivilian=hostile&&target===state.rescue;if(hostile){if(!isCivilian)target.record.damageTaken+=actual;}else{source.record.shots++;source.record.damageDealt+=actual;if(before>0&&target.hp===0)source.record.neutralizations++;}
   if(!hostile&&before>0&&target.hp===0&&dies({zone:hitZone,over:damage-before,critical},state.combatRollSeed,state.shotCount))target.dead=true;
   const struck=taken?.zone??hitZone;if(struck&&actual>0&&target.hp>0){const was=limbWords(target).join(),limbs=limbsAfter(target.limbs,struck,critical);if(limbs)target.limbs=limbs;const now=limbWords(target);if(hostile&&now.join()!==was)notify(target.name+': '+now.join(' · ').toLowerCase()+'.');}
@@ -2073,7 +2089,9 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   progressHacks(dt);
   tread(state,openAir);
   for(const a of state.agents)if(a.hidden!=null&&(a.route.length||a.hack||a.target!=null||a.hp<=0))unhide(a);
+  const strides=state.agents.map(a=>a.stride||0);
   for(const a of state.agents){move(a,a.dragging!=null||a.carrying!=null?MOVE_SPEED.drag:state.rescue?.leader===state.agents.indexOf(a)?MOVE_SPEED.sneak*rescueSpeedFactor(state.rescue):a.crouch?MOVE_SPEED.sneak:a.gait==='walk'?MOVE_SPEED.walk:MOVE_SPEED.run,dt);trailBody(a);trailTeammate(a);const step=Math.floor((a.stride||0)/NOISE_STRIDE);if(step>(a.noiseStep||0)){a.noiseStep=step;if(!a.crouch&&a.hp>0)emitNoise(a,a.gait==='walk'?NOISE.walk:NOISE.step,'step');}while(a.waypoints.length&&(dist(a,a.waypoints[0])<.08||!a.route.some(p=>dist(p,a.waypoints[0])<.001)))a.waypoints.shift();}
+  watchersReact(strides);if(state.phase!=='active')return;
   if(state.rescue)followRescueTarget(state.rescue,state.agents,MOVE_SPEED.sneak*rescueSpeedFactor(state.rescue)*dt,geometry.clearWalk,findRescuePath);
   for(const a of state.agents){if(a.target===null||a.hp===0)continue;if(a.loadout.magazine<=0){a.target=null;notify(a.name+': cargador vacío.');continue;}const g=state.guards[a.target];if(!g||g.hp===0){a.target=null;continue;}if(clearSight(a,g)&&a.cooldown===0){const before=state.shotCount;fire(a,g,false);if(state.shotCount>before&&Number.isInteger(a.targetRounds)&&--a.targetRounds<=0)a.target=null;}}
   for(const a of state.agents){if(a.target!==null&&state.guards[a.target]?.hp===0)a.target=null;}
@@ -2097,7 +2115,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
     g.tacticalStep=null;
    }
    if(turnMode&&stalk(g,dt))continue;
-   if(turnMode&&g.backed!=null&&state.turn.round-g.backed<=BACK.holds&&!state.agents.some(a=>a.hp>0&&sees(g,a))){if(g.lastSeen)g.angle=Math.atan2(g.lastSeen.y-g.y,g.lastSeen.x-g.x);continue;}
+   if(turnMode&&g.backed!=null&&state.turn.round-g.backed<=BACK.holds&&!state.agents.some(a=>a.hp>0&&sees(g,a))){if(g.lastSeen&&!g.watch&&!startWatch(g,cornerOf(g,path(g,g.lastSeen),clearSight)??g.lastSeen,state.turn.round,g.backedSeen===true))g.angle=Math.atan2(g.lastSeen.y-g.y,g.lastSeen.x-g.x);continue;}
    if(g.engaged){const candidates=state.rescue?.released&&state.rescue.hp>0?[...state.agents,state.rescue]:state.agents;const target=chooseGuardTarget({...geometry,sight:clearSight},g,candidates,{range:guardReach(g),turnBased:turnMode,escort:state.rescue});if(target){g.mode="combat";g.route=[];g.lastSeen={x:target.x,y:target.y};
     if(turnMode&&g.tacticalRound!==state.turn.round&&g.cooldown===0){
      g.tacticalRound=state.turn.round;
@@ -2126,6 +2144,9 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
      if(dive){
       g.dive=state.turn.round;g.diving=!dive.done;g.tacticalStep='dive';g.route=dive.route;
       move(g,GUARD_TACTICS.speed*paceFactor(g)*DIVE.pace,dt);continue;
+     }
+     if(!shaken&&!guardDisrupted(g,state.turn.round)&&!guardPinned(g,state.turn.round)&&holdsFire({...geometry,sight:clearSight},g,target,state.guards,state.turn.round,guardReach(g))&&startWatch(g,target,state.turn.round,state.agents.some(a=>a.hp>0&&clearSight(a,g)))){
+      g.cooldown=ENEMY_SECONDS+1;if(state.agents.some(a=>a.hp>0&&clearSight(a,g)))notify((g.profile?.name??'Un rival')+' no dispara: espera a que os mováis.');continue;
      }
      const step=guardDisrupted(g,state.turn.round)?null:chooseGuardStep({...geometry,sight:clearSight},g,target,{range:guardReach(g),knownThreats:state.agents.filter(a=>sees(g,a)),shaken,maxStep:Math.min(GUARD_TACTICS.maxStep,Math.max(0,(state.turn.remaining-dt)*GUARD_TACTICS.speed*paceFactor(g))),occupied:p=>[...candidates,...state.guards].some(o=>o!==g&&o.hp>0&&dist(o,p)<.6)});
      const rush=charges(g)&&!guardDisrupted(g,state.turn.round)?chargeRoute(g,target,path(g,{x:target.x,y:target.y}),{occupied:p=>[...candidates,...state.guards].some(o=>o!==g&&o.hp>0&&dist(o,p)<.6)}):null;
@@ -2235,6 +2256,6 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   notify('Retirada ordenada. Operación abandonada.');
   return true;
  }
-  api={aimCosts:a=>({kick:kickOn(a),wear:gunWear(a).hit}),openAt:(x,y)=>openAir(center(x,y)),previewHush,hush,inFog:(a,b)=>fogEyes(state,openAir,a,b)<1,previewRummage,rummage,previewCasingCleanup,collectCasings,previewAsk,ask,previewKnockout,knockout,previewFinish,finish,previewCivilianOrder,orderCivilian,runner:()=>{const g=turnMode?state.guards.find(o=>o.hp>0&&Number.isInteger(o.fleeing)):null;return g?{guard:g,to:state.guards[g.fleeing]}:null;},initiative:()=>initiativeLine(state.turn),previewStrike,strike,previewBrawl,brawl,alarmRunner,previewIntimidate,intimidate,abortMission,previewUndo,undo,previewRescue,escortRescue,previewRescueTreatment,treatRescue,previewCarry,carry,previewRevive,revive,previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,currentWatch,previewSearch,searchBody,previewLootAccessory,useLootAccessory,previewLootWeapon,useLootWeapon,previewRestoreStowed,restoreStowed,previewDiscardLoot,discardLoot,previewTransferLoot,transferLoot,previewContainerMove,moveContainerItem,snapshot,restore:snap=>{undoStack=[];return restore(snap);},previewHide,hide,lightAt,cameraPowered,guardFlashlight,detectRange,state,geometry,previewHack,hack,previewCameraShot,shootCamera,previewCameraJam,jamCamera,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,toggleGait,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,movementWindow,canOrderMove,previewMove,reachableSamples,previewFindCover,findCover,previewCoverAt,takeCover,previewCoverMe,coverMe,previewSubdue,subdue,previewFrisk,frisk,previewAttack,previewAimedAttack,aimedAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,armoryAccessory,sealDeployment};
+  api={guardReach,watchCrossed:(a,route,known)=>!turnMode?[]:watchedRoute(a,route,known.filter(g=>!guardDisrupted(g,state.turn.round)&&!guardPinned(g,state.turn.round)),{reach:guardReach,sight:clearSight,sees:(g,p)=>watchSees(g,{...a,x:p.x,y:p.y})}),aimCosts:a=>({kick:kickOn(a),wear:gunWear(a).hit}),openAt:(x,y)=>openAir(center(x,y)),previewHush,hush,inFog:(a,b)=>fogEyes(state,openAir,a,b)<1,previewRummage,rummage,previewCasingCleanup,collectCasings,previewAsk,ask,previewKnockout,knockout,previewFinish,finish,previewCivilianOrder,orderCivilian,runner:()=>{const g=turnMode?state.guards.find(o=>o.hp>0&&Number.isInteger(o.fleeing)):null;return g?{guard:g,to:state.guards[g.fleeing]}:null;},initiative:()=>initiativeLine(state.turn),previewStrike,strike,previewBrawl,brawl,alarmRunner,previewIntimidate,intimidate,abortMission,previewUndo,undo,previewRescue,escortRescue,previewRescueTreatment,treatRescue,previewCarry,carry,previewRevive,revive,previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,currentWatch,previewSearch,searchBody,previewLootAccessory,useLootAccessory,previewLootWeapon,useLootWeapon,previewRestoreStowed,restoreStowed,previewDiscardLoot,discardLoot,previewTransferLoot,transferLoot,previewContainerMove,moveContainerItem,snapshot,restore:snap=>{undoStack=[];return restore(snap);},previewHide,hide,lightAt,cameraPowered,guardFlashlight,detectRange,state,geometry,previewHack,hack,previewCameraShot,shootCamera,previewCameraJam,jamCamera,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,toggleGait,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,movementWindow,canOrderMove,previewMove,reachableSamples,previewFindCover,findCover,previewCoverAt,takeCover,previewCoverMe,coverMe,previewSubdue,subdue,previewFrisk,frisk,previewAttack,previewAimedAttack,aimedAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,armoryAccessory,sealDeployment};
  return api;
 }

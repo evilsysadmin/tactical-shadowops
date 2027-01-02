@@ -3,6 +3,7 @@
 export const PUBLISHED_ART=Object.freeze({
  "art/border/desert-v1.webp":"6a2f6de738",
  "art/border/hall-v1.webp":"365ba29604",
+ "art/border/hunter-v1.webp":"be886ce8da",
  "art/border/raid-v1.webp":"dd741bac22",
  "art/border/river-v1.webp":"17273b5aeb",
  "art/border/road-v1.webp":"673e6c61f4",
@@ -56,7 +57,7 @@ export const PUBLISHED_ART=Object.freeze({
  "art/cities/naples-v1.webp":"6677e0c373",
  "art/cities/perpignan-v1.webp":"97a55ae56d",
  "art/clients/ferran-portrait.webp":"82dfa47bca",
- "art/clients/rook-portrait.webp":"2b41646a49",
+ "art/clients/rook-portrait.webp":"a18c7ca651",
  "art/crew/brick_down.webp":"0005e21ae8",
  "art/crew/brick_figure.webp":"a3d11a612f",
  "art/crew/brick_fire_8x8.webp":"4d7fc31abb",

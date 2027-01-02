@@ -25,7 +25,7 @@ test('Helix dossier requires completed Mantis contract and recovered secondary i
  const other=deploy(s,rook);assert.equal(finish(s,other.id,rook).accepted,true);
  assert.equal(helixDossier(readEconomy(s)),null);
  const fresh=storage(),correct=deploy(fresh);const result=finish(fresh,correct.id);
- assert.equal(result.accepted,true);assert.equal(result.payment.total,owed({mercenary:{reputation:20}},SIDE_JOBS.find(j=>j.id===job.id)));
+ assert.equal(result.accepted,true);assert.equal(result.payment.total,owed({mercenary:{reputation:20}},SIDE_JOBS.find(j=>j.id===job.id),{intelSecured:true}));
  assert.equal(helixDossier(readEconomy(fresh)).run,correct.id);
  assert.equal(helixDossier(readEconomy(fresh)).choices.length,3);
  assert.equal(finish(fresh,correct.id).accepted,false);

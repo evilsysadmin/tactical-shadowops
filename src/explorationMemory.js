@@ -32,6 +32,27 @@ export function rememberTerrain(sim){
 export function terrainShade(index,{visible,explored}){
  return visible.has(index)?0:explored.has(index)?.24:.56;
 }
+// The same shade as a small picture, SHADE_CELL dots per tile: it fades from one
+// floor tile to the next, stops dead at the walls, and a shelf is as well known
+// as the best known floor next to it. "face" is how much of a wall's tile shows
+// its front, which is as dark as the floor it looks onto.
+export const SHADE_CELL=8;
+export function terrainMap(sim,memory,face=0){
+ const {w,h}=sim,wall=(x,y)=>x<0||y<0||x>=w||y>=h||sim.cell(x,y)==='#',own=new Float32Array(w*h),R=SHADE_CELL;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(!wall(x,y))own[y*w+x]=terrainShade(y*w+x,memory);
+ const shade=own.slice();
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(!wall(x,y)&&own[y*w+x]&&sim.opaque?.(x,y))for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]])if(!wall(x+u,y+v)&&!sim.opaque(x+u,y+v))shade[y*w+x]=Math.min(shade[y*w+x],own[(y+v)*w+x+u]);
+ const at=(x,y,mine)=>wall(x,y)?mine:shade[y*w+x],out=new Uint8ClampedArray(w*R*h*R);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  if(wall(x,y)){const a=face&&!wall(x,y+1)?shade[(y+1)*w+x]*.6:0;if(a)for(let j=Math.round(R*(1-face));j<R;j++)for(let i=0;i<R;i++)out[(y*R+j)*w*R+x*R+i]=a*255;continue;}
+  const mine=shade[y*w+x];
+  for(let j=0;j<R;j++)for(let i=0;i<R;i++){
+   const u=(i+.5)/R-.5,v=(j+.5)/R-.5,sx=Math.sign(u),sy=Math.sign(v),fu=Math.abs(u),fv=Math.abs(v),side=at(x+sx,y,mine),up=at(x,y+sy,mine),far=wall(x+sx,y)&&wall(x,y+sy)?mine:at(x+sx,y+sy,(side+up)/2);
+   out[(y*R+j)*w*R+x*R+i]=255*((mine*(1-fu)+side*fu)*(1-fv)+(up*(1-fu)+far*fu)*fv);
+  }
+ }
+ return {alpha:out,width:w*R,height:h*R};
+}
 
 // The plan canvas uses object-fit:contain; ignore letterbox gutters and
 // return only actual explored/visible tile centers. Never mutate memory here.

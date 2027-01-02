@@ -48,3 +48,9 @@ test('plan navigation handles horizontal letterbox and bad bounds',()=>{
  assert.deepEqual(knownPlanPoint(sim,rect,350,150),{x:1.5,y:1.5});
  assert.equal(knownPlanPoint(sim,{...rect,width:0},350,150),null);
 });
+test('the shade fades between floors, stops at walls and knows the near side of a shelf',async()=>{
+ const {terrainMap,SHADE_CELL:R}=await import('../src/explorationMemory.js'),rows=['#####','#...#','#####'],sim={w:5,h:3,cell:(x,y)=>rows[y][x],opaque:(x,y)=>x===2};
+ const map=terrainMap(sim,{visible:new Set([6]),explored:new Set([6])},.5),at=(x,y)=>map.alpha[Math.floor(y*R)*map.width+Math.floor(x*R)];
+ assert.equal(at(1.5,1.5),0);assert.equal(at(2.4,1.5),0,'the shelf is as known as the floor in front of it');assert.ok(at(3.9,1.5)>130);assert.ok(at(3.1,1.5)>at(2.6,1.5)&&at(3.1,1.5)<at(3.6,1.5));
+ assert.equal(at(1.5,.2),0);assert.ok(at(3.5,.8)>60,'the front of a wall is as dark as its floor');assert.equal(at(3.5,.1),0);
+});

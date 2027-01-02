@@ -9,3 +9,7 @@ test('only rounds that hurt show a number, stacked by target, and a critical say
 test('a number waits for the bullet, rises and goes away',()=>{
  const [pop]=damagePops([shot()],1);assert.equal(popFrame(pop,1).alpha,0);const a=popFrame(pop,1.2),b=popFrame(pop,1.6);assert.equal(a.alpha,1);assert.ok(b.rise>a.rise);assert.equal(popFrame(pop,1.1+POP_SECONDS).done,true);
 });
+test('a new figure never lands on one still in the air',async()=>{
+ const {stackPops}=await import('../src/combatFx.js'),live=[{x:3,y:3,at:1,order:0}],pop={x:3.1,y:3,at:1.3,order:0};
+ assert.deepEqual(stackPops([pop,{...pop}],live).map(p=>p.order),[1,2]);assert.equal(stackPops([{...pop,at:9}],live)[0].order,0);assert.equal(stackPops([{...pop,x:8}],live)[0].order,0);
+});
